@@ -73,6 +73,13 @@
       '<path d="M21 20a13 13 0 0 1 0 18" />' +
       '<line x1="38" y1="8" x2="38" y2="40" />' +
       "</svg>",
+    atom:
+      '<svg viewBox="0 0 48 48" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<circle cx="24" cy="24" r="3.5" fill="currentColor" />' +
+      '<ellipse cx="24" cy="24" rx="17" ry="6.5" />' +
+      '<ellipse cx="24" cy="24" rx="17" ry="6.5" transform="rotate(60 24 24)" />' +
+      '<ellipse cx="24" cy="24" rx="17" ry="6.5" transform="rotate(-60 24 24)" />' +
+      "</svg>",
     default:
       '<svg viewBox="0 0 48 48" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<polygon points="24,6 40,15 40,33 24,42 8,33 8,15" />' +

@@ -64,6 +64,26 @@
       ]
     },
     {
+      "id": "physics-ch12-rutherford",
+      "title": "Rutherford α-Particle Scattering (3D)",
+      "subject": "Physics",
+      "class": "Class 12",
+      "chapterNumber": 12,
+      "chapter": "Ch. 12: Atoms",
+      "topic": "Alpha Scattering & Nuclear Model",
+      "status": "live",
+      "icon": "atom",
+      "path": "sims/physics-ch12-rutherford/index.html",
+      "description": "Fire alpha particles at a gold nucleus and control impact parameter, kinetic energy, and atomic number (Z).",
+      "explanation": "Most alpha particles pass straight through a gold foil, showing that an atom is mostly empty space, while a tiny fraction deflect sharply off a dense, positively charged nucleus.",
+      "derivationPlaceholder": "Distance of Closest Approach: r₀ = (2kZe²) / K  |  Scattering: b = (kZe² / K) cot(θ/2)",
+      "concepts": [
+        "Small impact parameter (b) brings the α-particle closer to the nucleus, causing large-angle deflection.",
+        "A head-on collision (b = 0) stops the α-particle at distance r₀ and reflects it back by 180°.",
+        "Higher target atomic number (Z) produces a stronger Coulomb repulsive force."
+      ]
+    },
+    {
       "id": "physics-ch04-magnetic-field",
       "title": "Magnetic Field Lines (3D)",
       "subject": "Physics",

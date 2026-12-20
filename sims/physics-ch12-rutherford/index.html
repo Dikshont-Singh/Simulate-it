@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rutherford α-Particle Scattering (3D) — Simulate It</title>
+  <meta
+    name="description"
+    content="Interactive 3D Rutherford alpha-particle scattering simulation for NCERT Class 12 Physics Chapter 12."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="../../assets/css/classroom.css" />
+  <script src="../../assets/js/classroom.js" defer></script>
+
+  <style>
+    /* Page-scoped layout & smartboard controls for Rutherford Scattering */
+    .sim-topbar {
+      background-color: var(--surface);
+      border-bottom: var(--border-width) solid var(--border);
+    }
+
+    .sim-topbar__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1rem;
+      padding-block: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-height: var(--touch-target);
+      padding: 0.5rem 0.95rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .back-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    .sim-heading {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .sim-heading__title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+    }
+
+    .sim-layout {
+      flex: 1 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
+      gap: 1.25rem;
+      padding-block: 1.25rem 2rem;
+      align-items: start;
+    }
+
+    /* 3D Stage */
+    .stage-card {
+      position: relative;
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stage-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: clamp(390px, 65vh, 660px);
+      background-color: #F1F5F9;
+      touch-action: none;
+    }
+
+    html[data-projector="true"] .stage-canvas-wrap {
+      background-color: #FFFFFF;
+    }
+
+    #scene-container,
+    #scene-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .stage-overlay-top {
+      position: absolute;
+      top: 0.85rem;
+      left: 0.85rem;
+      right: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.78rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.86rem;
+      font-weight: 700;
+      background-color: rgba(255, 255, 255, 0.94);
+      color: var(--text);
+      border: var(--border-width) solid var(--border-strong);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-pill--angle {
+      border-color: var(--accent);
+      color: var(--accent);
+      background-color: rgba(239, 246, 255, 0.96);
+    }
+
+    .hud-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background-color: #EAB308;
+      border: 1px solid rgba(15, 23, 42, 0.3);
+      flex-shrink: 0;
+    }
+
+    html[data-projector="true"] .hud-pill {
+      background-color: #FFFFFF;
+      border-color: var(--text);
+      box-shadow: none;
+      font-size: 0.95rem;
+    }
+
+    html[data-projector="true"] .hud-pill--angle {
+      background-color: #DBEAFE;
+      border-color: #1D4ED8;
+      color: #020617;
+    }
+
+    .stage-overlay-bottom {
+      position: absolute;
+      bottom: 0.85rem;
+      left: 0.85rem;
+      right: 0.85rem;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.75rem;
+      pointer-events: none;
+    }
+
+    .stage-hint {
+      padding: 0.35rem 0.7rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      background-color: rgba(255, 255, 255, 0.9);
+      border: var(--border-width) solid var(--border);
+    }
+
+    html[data-projector="true"] .stage-hint {
+      color: var(--text);
+      border-color: var(--text);
+      background-color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .stage-actions {
+      display: flex;
+      gap: 0.45rem;
+      pointer-events: auto;
+    }
+
+    .stage-btn {
+      min-height: var(--touch-target);
+      padding: 0.45rem 0.85rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: rgba(255, 255, 255, 0.96);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .stage-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    .stage-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem 1.2rem;
+      padding: 0.75rem 1rem;
+      border-top: var(--border-width) solid var(--border);
+      background-color: var(--surface);
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .swatch--alpha {
+      background-color: #F43F5E;
+      border: 1.5px solid #9F1239;
+    }
+
+    .swatch--nucleus {
+      background-color: #EAB308;
+      border: 1.5px solid #854D0E;
+    }
+
+    .swatch--space {
+      background-color: rgba(37, 99, 235, 0.14);
+      border: 1.5px dashed #2563EB;
+    }
+
+    .swatch--angle {
+      background-color: #2563EB;
+      border-radius: 2px;
+      width: 14px;
+      height: 4px;
+    }
+
+    /* Collapsible "Try This in Class" card */
+    .try-card {
+      margin-top: 1rem;
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .try-card__summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      min-height: 52px;
+      padding: 0.75rem 1.2rem;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+      user-select: none;
+    }
+
+    .try-card__summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .try-card__summary:hover {
+      background-color: var(--bg);
+    }
+
+    .try-card__summary-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .try-card__badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.15rem 0.55rem;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border: var(--border-width) solid var(--accent-soft-border);
+    }
+
+    .try-card__chevron {
+      width: 18px;
+      height: 18px;
+      transition: transform 150ms ease;
+      flex-shrink: 0;
+    }
+
+    .try-card[open] .try-card__chevron {
+      transform: rotate(180deg);
+    }
+
+    .try-card__body {
+      padding: 0 1.2rem 1.2rem;
+      border-top: var(--border-width) solid var(--border);
+    }
+
+    .try-list {
+      margin: 0.9rem 0 0;
+      padding-left: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .try-list li::marker {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Side Control Panel */
+    .control-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .panel-card {
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.1rem 1.2rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-card__label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 0.65rem;
+    }
+
+    /* 4-Tile Readout Panel */
+    .readout-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+    }
+
+    .readout-tile {
+      background-color: var(--bg);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.65rem 0.75rem;
+    }
+
+    .readout-tile--accent {
+      background-color: var(--accent-soft);
+      border-color: var(--accent-soft-border);
+    }
+
+    .readout-tile__label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    .readout-tile__value {
+      margin-top: 0.25rem;
+      font-size: 1.28rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      line-height: 1.15;
+    }
+
+    .readout-tile--accent .readout-tile__value {
+      color: var(--accent);
+    }
+
+    .readout-tile__unit {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-left: 0.16rem;
+    }
+
+    .readout-note {
+      margin-top: 0.6rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Mode Toggle & Action Buttons */
+    .mode-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.45rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .mode-btn,
+    .action-btn {
+      min-height: var(--touch-target);
+      padding: 0.5rem 0.75rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .mode-btn:hover,
+    .action-btn:hover {
+      background-color: var(--surface-muted);
+      color: var(--text);
+    }
+
+    .mode-btn.is-active {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 0.45rem;
+      margin-bottom: 1rem;
+    }
+
+    .action-btn--primary {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .action-btn--primary:hover {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+      color: #FFFFFF;
+    }
+
+    .action-btn--primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Controls */
+    .control-group {
+      margin-bottom: 0.95rem;
+    }
+
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.94rem;
+      color: var(--text);
+      margin-bottom: 0.35rem;
+    }
+
+    .target-select {
+      width: 100%;
+      min-height: var(--touch-target);
+    }
+
+    .slider-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .slider-val {
+      font-weight: 700;
+      font-size: 0.94rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      background-color: var(--accent-soft);
+      border: var(--border-width) solid var(--accent-soft-border);
+      border-radius: var(--radius-sm);
+      padding: 0.15rem 0.55rem;
+      white-space: nowrap;
+    }
+
+    .touch-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: var(--touch-target);
+      margin: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .touch-slider::-webkit-slider-runnable-track {
+      height: 10px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-muted);
+      border: var(--border-width) solid var(--border-strong);
+    }
+
+    .touch-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      margin-top: -10px;
+      border-radius: 50%;
+      background-color: var(--accent);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+    }
+
+    .touch-slider::-moz-range-track {
+      height: 10px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-muted);
+      border: var(--border-width) solid var(--border-strong);
+    }
+
+    .touch-slider::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background-color: var(--accent);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+    }
+
+    html[data-projector="true"] .touch-slider::-webkit-slider-thumb {
+      border-color: #020617;
+      width: 32px;
+      height: 32px;
+      margin-top: -12px;
+    }
+
+    html[data-projector="true"] .touch-slider::-moz-range-thumb {
+      border-color: #020617;
+      width: 32px;
+      height: 32px;
+    }
+
+    .slider-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-top: -0.2rem;
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.35rem;
+      margin-top: 0.45rem;
+    }
+
+    .preset-row--3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .preset-btn {
+      min-height: var(--touch-target);
+      padding: 0.25rem 0.25rem;
+      border-radius: var(--radius-sm);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--bg);
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .preset-btn:hover {
+      background-color: var(--accent-soft);
+      border-color: var(--accent-soft-border);
+      color: var(--accent);
+    }
+
+    .is-dimmed {
+      opacity: 0.5;
+    }
+
+    .equation-box {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      background-color: var(--bg);
+      border: var(--border-width) dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 0.65rem 0.85rem;
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .webgl-fallback {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 2rem;
+      text-align: center;
+      color: var(--text);
+      background-color: var(--surface);
+    }
+
+    @media (max-width: 1024px) {
+      .sim-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .stage-canvas-wrap {
+        height: clamp(330px, 52vh, 490px);
+      }
+    }
+
+    @media (max-width: 560px) {
+      .sim-heading {
+        order: 3;
+        width: 100%;
+      }
+
+      .stage-hint {
+        display: none;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Fixed Design Corners Top Bar -->
+  <header class="sim-topbar">
+    <div class="container sim-topbar__inner">
+      <a href="../../index.html" class="back-btn">← Back to Simulate It</a>
+
+      <div class="sim-heading">
+        <h1 class="sim-heading__title">Rutherford α-Particle Scattering (3D)</h1>
+        <span class="badge badge--chapter">Physics · Ch 12</span>
+      </div>
+
+      <button
+        type="button"
+        id="projector-toggle"
+        class="projector-toggle"
+        aria-pressed="false"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="4" width="20" height="13" rx="2" />
+          <path d="M8 21h8" />
+          <path d="M12 17v4" />
+        </svg>
+        <span class="projector-toggle__label">Projector Mode</span>
+        <span class="projector-toggle__state" id="projector-state">Off</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container sim-layout">
+    <!-- Left Column: Interactive 3D Atomic Scattering Stage + Try This in Class -->
+    <div class="stage-column">
+      <section class="stage-card" aria-label="Interactive 3D Rutherford alpha scattering stage">
+        <div class="stage-canvas-wrap">
+          <div id="scene-container"></div>
+
+          <div class="stage-overlay-top">
+            <span class="hud-pill">
+              <span class="hud-dot" id="hud-nuc-dot" aria-hidden="true"></span>
+              <span id="hud-nuc-label">Gold Nucleus (+79e)</span>
+            </span>
+            <span class="hud-pill hud-pill--angle" id="hud-angle-pill">θ = 91.9°</span>
+          </div>
+
+          <div class="stage-overlay-bottom">
+            <span class="stage-hint">Drag to rotate · Pinch / scroll to zoom</span>
+            <div class="stage-actions">
+              <button type="button" id="reset-view-btn" class="stage-btn">Reset View</button>
+            </div>
+          </div>
+
+          <div id="webgl-fallback" class="webgl-fallback" hidden>
+            <div>
+              <p><strong>Could not start the 3D scene.</strong></p>
+              <p style="margin-top:0.4rem;color:var(--text-muted);font-size:0.9rem;">
+                Check your internet connection (Three.js loads from jsDelivr CDN) and ensure WebGL is enabled in your browser.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-legend" aria-label="Scene legend">
+          <span class="legend-item"><span class="swatch swatch--alpha" aria-hidden="true"></span>α-Particles (+2e) &amp; Trails</span>
+          <span class="legend-item"><span class="swatch swatch--nucleus" id="legend-nuc-dot" aria-hidden="true"></span>Target Nucleus (+Ze)</span>
+          <span class="legend-item"><span class="swatch swatch--space" aria-hidden="true"></span>Empty Atomic Space</span>
+          <span class="legend-item"><span class="swatch swatch--angle" aria-hidden="true"></span>Scattering Angle (θ)</span>
+        </div>
+      </section>
+
+      <!-- Collapsible "Try This in Class" Card (3 NCERT Ch. 12 Questions) -->
+      <details class="try-card" open>
+        <summary class="try-card__summary">
+          <span class="try-card__summary-left">
+            Try This in Class
+            <span class="try-card__badge">3 NCERT Questions</span>
+          </span>
+          <svg class="try-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </summary>
+        <div class="try-card__body">
+          <ol class="try-list">
+            <li>In <strong>Single Shot Mode</strong>, select <strong>Gold (<code>Z = 79</code>)</strong>, set <strong><code>K = 5.5 MeV</code></strong>, and <strong><code>b = 0 fm</code></strong>. Where does the α-particle stop and what is its scattering angle <code>θ</code>?</li>
+            <li>Keep <strong><code>K = 5.5 MeV</code></strong> and <strong><code>b = 20 fm</code></strong>, then switch the nucleus from <strong>Gold (<code>Z = 79</code>)</strong> to <strong>Copper (<code>Z = 29</code>)</strong>. Why does the deflection angle drop sharply?</li>
+            <li>Switch to <strong>Continuous Beam Mode</strong>. Why do most α-particles pass nearly straight through while only a tiny fraction scatter sharply or rebound?</li>
+          </ol>
+        </div>
+      </details>
+    </div>
+
+    <!-- Right Column: Live Readouts & Touch-Friendly Controls -->
+    <aside class="control-panel" aria-label="Scattering controls and live measurements">
+      <!-- Live Readout Panel -->
+      <section class="panel-card" aria-label="Live scattering readouts">
+        <p class="panel-card__label">Live Readouts</p>
+        <div class="readout-grid">
+          <div class="readout-tile">
+            <p class="readout-tile__label">Atomic No. (Z)</p>
+            <p class="readout-tile__value" id="readout-Z">79</p>
+          </div>
+          <div class="readout-tile">
+            <p class="readout-tile__label">Kinetic Energy (K)</p>
+            <p class="readout-tile__value" id="readout-K">5.5<span class="readout-tile__unit">MeV</span></p>
+          </div>
+          <div class="readout-tile readout-tile--accent">
+            <p class="readout-tile__label">Scattering Angle (θ)</p>
+            <p class="readout-tile__value" id="readout-theta">91.9<span class="readout-tile__unit">°</span></p>
+          </div>
+          <div class="readout-tile">
+            <p class="readout-tile__label">Closest Approach (r₀)</p>
+            <p class="readout-tile__value" id="readout-r0">41.4<span class="readout-tile__unit">fm</span></p>
+          </div>
+        </div>
+        <p class="readout-note" id="readout-note">
+          Head-on limit r₀ = 41.4 fm · Actual closest distance at b = 20 fm: 49.5 fm.
+        </p>
+      </section>
+
+      <!-- Mode, Target Nucleus & Sliders -->
+      <section class="panel-card" aria-label="Experiment controls">
+        <p class="panel-card__label">Beam Mode &amp; Parameters</p>
+
+        <div class="mode-toggle" role="group" aria-label="Beam firing mode">
+          <button type="button" class="mode-btn is-active" data-mode="single" aria-pressed="true">Single Shot</button>
+          <button type="button" class="mode-btn" data-mode="beam" aria-pressed="false">Continuous Beam</button>
+        </div>
+
+        <div class="action-row">
+          <button type="button" id="fire-btn" class="action-btn action-btn--primary">Fire α-Particle</button>
+          <button type="button" id="clear-btn" class="action-btn">Clear Trails</button>
+        </div>
+
+        <div class="control-group">
+          <label for="nucleus-select" class="field-label">Target Nucleus</label>
+          <select id="nucleus-select" class="filter-select target-select">
+            <option value="Au" selected>Gold (Au) — Z = 79</option>
+            <option value="Ag">Silver (Ag) — Z = 47</option>
+            <option value="Cu">Copper (Cu) — Z = 29</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="slider-header">
+            <label for="energy-slider" class="field-label" style="margin:0;">Kinetic Energy (K)</label>
+            <span class="slider-val" id="energy-val">5.5 MeV</span>
+          </div>
+          <input
+            type="range"
+            id="energy-slider"
+            class="touch-slider"
+            min="2.0"
+            max="10.0"
+            step="0.1"
+            value="5.5"
+          />
+          <div class="slider-scale">
+            <span>2.0 MeV</span>
+            <span>6.0 MeV</span>
+            <span>10.0 MeV</span>
+          </div>
+          <div class="preset-row preset-row--3" aria-label="Quick kinetic energy presets">
+            <button type="button" class="preset-btn" data-k="3.0">3.0 MeV</button>
+            <button type="button" class="preset-btn" data-k="5.5">5.5 MeV</button>
+            <button type="button" class="preset-btn" data-k="8.0">8.0 MeV</button>
+          </div>
+        </div>
+
+        <div class="control-group" id="b-group">
+          <div class="slider-header">
+            <label for="b-slider" class="field-label" style="margin:0;">Impact Parameter (b)</label>
+            <span class="slider-val" id="b-val">20 fm</span>
+          </div>
+          <input
+            type="range"
+            id="b-slider"
+            class="touch-slider"
+            min="0"
+            max="100"
+            step="1"
+            value="20"
+          />
+          <div class="slider-scale">
+            <span>0 fm (Head-on)</span>
+            <span>50 fm</span>
+            <span>100 fm</span>
+          </div>
+          <div class="preset-row" aria-label="Quick impact parameter presets">
+            <button type="button" class="preset-btn" data-b="0">0 fm</button>
+            <button type="button" class="preset-btn" data-b="20">20 fm</button>
+            <button type="button" class="preset-btn" data-b="50">50 fm</button>
+            <button type="button" class="preset-btn" data-b="100">100 fm</button>
+          </div>
+        </div>
+
+        <div class="equation-box">
+          <strong>r₀ = 2kZe² / K</strong> &nbsp;|&nbsp; <strong>b = (kZe² / K) cot(θ/2)</strong><br />
+          <span>Coulomb constant: ke² ≈ 1.44 MeV·fm</span>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    /* ----------------------------------------------------------------------
+       Rutherford Physics Constants (exact MeV–fm units)
+       ---------------------------------------------------------------------- */
+    const K_E2 = 1.439964; // e² / (4πε₀) in MeV·fm
+    const FM_TO_WORLD = 1 / 26; // 100 fm ≈ 3.85 world units
+    const EMIT_X_FM = -165;
+    const BOUNDS_FM = 195;
+
+    const NUCLEI = {
+      Au: { name: "Gold", symbol: "Au", Z: 79, color: 0xeab308, projColor: 0xffb000, radius: 0.34 },
+      Ag: { name: "Silver", symbol: "Ag", Z: 47, color: 0x94a3b8, projColor: 0x475569, radius: 0.29 },
+      Cu: { name: "Copper", symbol: "Cu", Z: 29, color: 0xc87544, projColor: 0xb45309, radius: 0.26 }
+    };
+
+    const simState = {
+      targetKey: "Au",
+      energyMev: 5.5,
+      impactFm: 20,
+      mode: "single", // "single" | "beam"
+      r0Fm: 41.37,
+      thetaDeg: 91.9,
+      rMinFm: 49.45
+    };
+
+    function computeTheory(targetKey, K, b) {
+      const Z = NUCLEI[targetKey].Z;
+      const r0 = (2 * K_E2 * Z) / K; // head-on distance of closest approach (fm)
+      const a = r0 / 2; // kZe² / K
+      const thetaRad = b <= 0.001 ? Math.PI : 2 * Math.atan(a / b);
+      const thetaDeg = (thetaRad * 180) / Math.PI;
+      const rMin = a + Math.sqrt(a * a + b * b);
+      return { Z, r0, a, thetaRad, thetaDeg, rMin };
+    }
+
+    function isProjector() {
+      return document.documentElement.getAttribute("data-projector") === "true";
+    }
+
+    /* ----------------------------------------------------------------------
+       DOM References
+       ---------------------------------------------------------------------- */
+    const ui = {
+      container: document.getElementById("scene-container"),
+      fallback: document.getElementById("webgl-fallback"),
+      nucSelect: document.getElementById("nucleus-select"),
+      energySlider: document.getElementById("energy-slider"),
+      bSlider: document.getElementById("b-slider"),
+      bGroup: document.getElementById("b-group"),
+      energyVal: document.getElementById("energy-val"),
+      bVal: document.getElementById("b-val"),
+      rZ: document.getElementById("readout-Z"),
+      rK: document.getElementById("readout-K"),
+      rTheta: document.getElementById("readout-theta"),
+      rR0: document.getElementById("readout-r0"),
+      rNote: document.getElementById("readout-note"),
+      hudNucDot: document.getElementById("hud-nuc-dot"),
+      hudNucLabel: document.getElementById("hud-nuc-label"),
+      hudAnglePill: document.getElementById("hud-angle-pill"),
+      legendNucDot: document.getElementById("legend-nuc-dot"),
+      modeBtns: document.querySelectorAll(".mode-btn[data-mode]"),
+      fireBtn: document.getElementById("fire-btn"),
+      clearBtn: document.getElementById("clear-btn"),
+      resetViewBtn: document.getElementById("reset-view-btn"),
+      kPresets: document.querySelectorAll(".preset-btn[data-k]"),
+      bPresets: document.querySelectorAll(".preset-btn[data-b]")
+    };
+
+    /* ----------------------------------------------------------------------
+       Canvas Badge Sprite Helper
+       ---------------------------------------------------------------------- */
+    function makeBadgeTexture(text, bgColor, fgColor, borderColor, w = 256, h = 76, fontSize = 36) {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, w, h);
+
+      const r = h * 0.28;
+      const m = 6;
+      ctx.beginPath();
+      ctx.moveTo(m + r, m);
+      ctx.lineTo(w - m - r, m);
+      ctx.quadraticCurveTo(w - m, m, w - m, m + r);
+      ctx.lineTo(w - m, h - m - r);
+      ctx.quadraticCurveTo(w - m, h - m, w - m - r, h - m);
+      ctx.lineTo(m + r, h - m);
+      ctx.quadraticCurveTo(m, h - m, m, h - m - r);
+      ctx.lineTo(m, m + r);
+      ctx.quadraticCurveTo(m, m, m + r, m);
+      ctx.closePath();
+
+      ctx.fillStyle = bgColor;
+      ctx.fill();
+      if (borderColor) {
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 7;
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = fgColor;
+      ctx.font = `700 ${fontSize}px Inter, system-ui, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, w / 2, h / 2 + 2);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    /* ----------------------------------------------------------------------
+       Three.js Scene Setup
+       ---------------------------------------------------------------------- */
+    let scene, camera, renderer, controls;
+    let nucleusMesh, nucleusMat, nucleusGlowMat, nucleusLabel;
+    let atomShellMat, atomRingMat, axisLineMat;
+    let emitterGroup, impactLine, impactLabel;
+    let r0Ring, r0RingMat;
+    let angleArcLine, angleRayLine, angleLabel;
+    let alphaMat;
+    const sharedAlphaGeo = new THREE.SphereGeometry(0.115, 12, 12);
+
+    // Active & finished particle trails
+    const particles = [];
+    const trailLines = [];
+    const MAX_TRAILS = 46;
+    const MAX_ACTIVE = 34;
+    let beamSpawnAccum = 0;
+
+    function initThree() {
+      try {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(isProjector() ? 0xffffff : 0xf1f5f9);
+
+        const w = ui.container.clientWidth || 800;
+        const h = ui.container.clientHeight || 520;
+        camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 120);
+        camera.position.set(-0.6, 4.2, 14.2);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h);
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        ui.container.appendChild(renderer.domElement);
+
+        controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.07;
+        controls.target.set(-0.5, 0, 0);
+        controls.minDistance = 4.5;
+        controls.maxDistance = 28;
+        controls.update();
+
+        // Bright studio lighting
+        scene.add(new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.2));
+        const key = new THREE.DirectionalLight(0xffffff, 1.0);
+        key.position.set(7, 10, 9);
+        scene.add(key);
+
+        buildAtomStage();
+        buildEmitter();
+        buildAngleAndImpactGuides();
+        applyThemeAndTarget();
+
+        window.addEventListener("resize", handleResize);
+        window.addEventListener("projector-mode-change", applyThemeAndTarget);
+        ui.resetViewBtn.addEventListener("click", resetCameraView);
+
+        return true;
+      } catch (err) {
+        console.error("Three.js init error:", err);
+        ui.fallback.hidden = false;
+        return false;
+      }
+    }
+
+    function resetCameraView() {
+      if (!camera || !controls) return;
+      camera.position.set(-0.6, 4.2, 14.2);
+      controls.target.set(-0.5, 0, 0);
+      controls.update();
+    }
+
+    function buildAtomStage() {
+      // Dense Target Nucleus (+Ze)
+      nucleusMat = new THREE.MeshStandardMaterial({
+        color: NUCLEI.Au.color,
+        emissive: NUCLEI.Au.color,
+        emissiveIntensity: 0.35,
+        metalness: 0.55,
+        roughness: 0.22
+      });
+      nucleusMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 24), nucleusMat);
+      scene.add(nucleusMesh);
+
+      // Subtle glowing electrostatic halo around the nucleus
+      nucleusGlowMat = new THREE.MeshBasicMaterial({
+        color: NUCLEI.Au.color,
+        transparent: true,
+        opacity: 0.18,
+        depthWrite: false
+      });
+      const halo = new THREE.Mesh(new THREE.SphereGeometry(1.75, 20, 20), nucleusGlowMat);
+      nucleusMesh.add(halo);
+
+      // Translucent outer atomic sphere & 3 great-circle rings (empty atomic space)
+      const atomRadius = 4.5;
+      atomShellMat = new THREE.MeshBasicMaterial({
+        color: 0x2563eb,
+        transparent: true,
+        opacity: 0.055,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      scene.add(new THREE.Mesh(new THREE.SphereGeometry(atomRadius, 32, 24), atomShellMat));
+
+      atomRingMat = new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.32 });
+      const makeRing = (rx, ry) => {
+        const pts = [];
+        for (let i = 0; i <= 72; i++) {
+          const t = (i / 72) * Math.PI * 2;
+          pts.push(new THREE.Vector3(Math.cos(t) * atomRadius, Math.sin(t) * atomRadius, 0));
+        }
+        const ring = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), atomRingMat);
+        ring.rotation.set(rx, ry, 0);
+        scene.add(ring);
+      };
+      makeRing(0, 0); // X-Y equatorial plane
+      makeRing(Math.PI / 2, 0); // X-Z plane
+      makeRing(0, Math.PI / 2); // Y-Z plane
+
+      // Reference central horizontal axis (b = 0 line)
+      const axisGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(EMIT_X_FM * FM_TO_WORLD, 0, 0),
+        new THREE.Vector3(7.0, 0, 0)
+      ]);
+      axisLineMat = new THREE.LineDashedMaterial({ color: 0x64748b, dashSize: 0.25, gapSize: 0.18 });
+      const axisLine = new THREE.Line(axisGeo, axisLineMat);
+      axisLine.computeLineDistances();
+      scene.add(axisLine);
+
+      // Subtle r₀ head-on closest-approach circle in X-Y plane
+      r0RingMat = new THREE.LineDashedMaterial({ color: 0xb45309, dashSize: 0.16, gapSize: 0.12 });
+      const rPts = [];
+      for (let i = 0; i <= 64; i++) {
+        const t = (i / 64) * Math.PI * 2;
+        rPts.push(new THREE.Vector3(Math.cos(t), Math.sin(t), 0));
+      }
+      r0Ring = new THREE.Line(new THREE.BufferGeometry().setFromPoints(rPts), r0RingMat);
+      r0Ring.computeLineDistances();
+      scene.add(r0Ring);
+
+      // Nucleus label sprite
+      nucleusLabel = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
+      nucleusLabel.position.set(0, -0.92, 0);
+      nucleusLabel.scale.set(2.05, 0.5, 1);
+      scene.add(nucleusLabel);
+
+      // Shared material for alpha particles
+      alphaMat = new THREE.MeshStandardMaterial({
+        color: 0xf43f5e,
+        emissive: 0xe11d48,
+        emissiveIntensity: 0.35,
+        roughness: 0.25
+      });
+    }
+
+    function buildEmitter() {
+      emitterGroup = new THREE.Group();
+      const bodyGeo = new THREE.CylinderGeometry(0.42, 0.48, 1.35, 20);
+      bodyGeo.rotateZ(Math.PI / 2);
+      const body = new THREE.Mesh(
+        bodyGeo,
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.4 })
+      );
+      body.position.x = -0.68;
+      emitterGroup.add(body);
+
+      const nozzle = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.18, 0.24, 16).rotateZ(Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+      );
+      nozzle.position.x = 0.06;
+      emitterGroup.add(nozzle);
+
+      emitterGroup.position.set(EMIT_X_FM * FM_TO_WORLD, 0, 0);
+      scene.add(emitterGroup);
+
+      const srcLabel = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: makeBadgeTexture("α Source", "#0F172A", "#F8FAFC", "#475569", 240, 72, 34),
+          transparent: true
+        })
+      );
+      srcLabel.position.set(EMIT_X_FM * FM_TO_WORLD - 0.65, -0.92, 0);
+      srcLabel.scale.set(1.7, 0.48, 1);
+      scene.add(srcLabel);
+    }
+
+    function buildAngleAndImpactGuides() {
+      // Impact parameter vertical guide line at x = EMIT_X + 18 fm
+      const impGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(0, 1, 0)
+      ]);
+      impactLine = new THREE.Line(
+        impGeo,
+        new THREE.LineBasicMaterial({ color: 0x2563eb, transparent: true, opacity: 0.85 })
+      );
+      scene.add(impactLine);
+
+      impactLabel = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
+      impactLabel.scale.set(1.65, 0.44, 1);
+      scene.add(impactLabel);
+
+      // Scattering angle θ arc & outgoing direction ray (Single Shot Mode)
+      angleArcLine = new THREE.Line(
+        new THREE.BufferGeometry(),
+        new THREE.LineBasicMaterial({ color: 0x2563eb })
+      );
+      scene.add(angleArcLine);
+
+      angleRayLine = new THREE.Line(
+        new THREE.BufferGeometry(),
+        new THREE.LineDashedMaterial({ color: 0x2563eb, dashSize: 0.2, gapSize: 0.14 })
+      );
+      scene.add(angleRayLine);
+
+      angleLabel = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
+      angleLabel.scale.set(1.65, 0.48, 1);
+      scene.add(angleLabel);
+    }
+
+    function updateSingleShotGuides() {
+      if (!scene || !impactLine || !emitterGroup || !r0Ring) return;
+      const show = simState.mode === "single";
+      impactLine.visible = show;
+      impactLabel.visible = show;
+      angleArcLine.visible = show;
+      angleRayLine.visible = show;
+      angleLabel.visible = show;
+      r0Ring.visible = show;
+
+      // Emitter tracks impact parameter b in Single Shot, centers in Beam mode
+      const bWorld = show ? simState.impactFm * FM_TO_WORLD : 0;
+      emitterGroup.position.y = bWorld;
+
+      if (!show) return;
+
+      // r₀ head-on closest approach ring
+      const r0World = Math.max(0.25, simState.r0Fm * FM_TO_WORLD);
+      r0Ring.scale.set(r0World, r0World, 1);
+
+      // Impact parameter guide line
+      const gx = EMIT_X_FM * FM_TO_WORLD + 0.55;
+      impactLine.geometry.setFromPoints([
+        new THREE.Vector3(gx, 0, 0),
+        new THREE.Vector3(gx, Math.max(0.01, bWorld), 0)
+      ]);
+      impactLine.visible = simState.impactFm > 1;
+      impactLabel.position.set(gx + 0.95, Math.max(0.45, bWorld / 2), 0);
+
+      const proj = isProjector();
+      const bKey = simState.impactFm + "|" + proj;
+      if (impactLabel.userData.key !== bKey) {
+        impactLabel.userData.key = bKey;
+        if (impactLabel.material.map) impactLabel.material.map.dispose();
+        impactLabel.material.map = makeBadgeTexture(
+          "b = " + simState.impactFm + " fm",
+          proj ? "#DBEAFE" : "#EFF6FF",
+          proj ? "#020617" : "#1D4ED8",
+          proj ? "#1D4ED8" : "#93C5FD",
+          256, 72, 34
+        );
+        impactLabel.material.needsUpdate = true;
+      }
+
+      // Scattering angle θ arc from +X axis toward outgoing direction
+      const thetaRad = (simState.thetaDeg * Math.PI) / 180;
+      const arcR = 2.05;
+      const arcPts = [];
+      const segs = 40;
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * thetaRad;
+        arcPts.push(new THREE.Vector3(Math.cos(a) * arcR, Math.sin(a) * arcR, 0));
+      }
+      angleArcLine.geometry.dispose();
+      angleArcLine.geometry = new THREE.BufferGeometry().setFromPoints(arcPts);
+
+      const rayLen = 5.4;
+      angleRayLine.geometry.dispose();
+      angleRayLine.geometry = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(Math.cos(thetaRad) * rayLen, Math.sin(thetaRad) * rayLen, 0)
+      ]);
+      angleRayLine.computeLineDistances();
+
+      const midA = thetaRad / 2;
+      angleLabel.position.set(
+        Math.cos(midA) * (arcR + 0.85),
+        Math.sin(midA) * (arcR + 0.85),
+        0
+      );
+      const tKey = simState.thetaDeg.toFixed(1) + "|" + proj;
+      if (angleLabel.userData.key !== tKey) {
+        angleLabel.userData.key = tKey;
+        if (angleLabel.material.map) angleLabel.material.map.dispose();
+        angleLabel.material.map = makeBadgeTexture(
+          "θ = " + simState.thetaDeg.toFixed(1) + "°",
+          proj ? "#DBEAFE" : "#EFF6FF",
+          proj ? "#020617" : "#1D4ED8",
+          proj ? "#0055FF" : "#2563EB",
+          256, 74, 34
+        );
+        angleLabel.material.needsUpdate = true;
+      }
+    }
+
+    function applyThemeAndTarget() {
+      const nuc = NUCLEI[simState.targetKey];
+      const proj = isProjector();
+      const nucHex = proj ? nuc.projColor : nuc.color;
+      const cssNuc = "#" + nucHex.toString(16).padStart(6, "0");
+
+      ui.hudNucDot.style.backgroundColor = cssNuc;
+      ui.legendNucDot.style.backgroundColor = cssNuc;
+      ui.hudNucLabel.textContent = nuc.name + " Nucleus (+" + nuc.Z + "e)";
+
+      if (!scene) return;
+      scene.background = new THREE.Color(proj ? 0xffffff : 0xf1f5f9);
+      nucleusMat.color.setHex(nucHex);
+      nucleusMat.emissive.setHex(nucHex);
+      nucleusMat.emissiveIntensity = proj ? 0.25 : 0.35;
+      nucleusGlowMat.color.setHex(nucHex);
+      nucleusGlowMat.opacity = proj ? 0.24 : 0.18;
+      nucleusMesh.scale.setScalar(nuc.radius);
+
+      atomShellMat.opacity = proj ? 0.04 : 0.055;
+      atomRingMat.color.setHex(proj ? 0x020617 : 0x64748b);
+      atomRingMat.opacity = proj ? 0.55 : 0.32;
+      axisLineMat.color.setHex(proj ? 0x020617 : 0x64748b);
+      alphaMat.color.setHex(proj ? 0xe60026 : 0xf43f5e);
+      alphaMat.emissive.setHex(proj ? 0xb91c1c : 0xe11d48);
+
+      const accentHex = proj ? 0x0055ff : 0x2563eb;
+      impactLine.material.color.setHex(accentHex);
+      angleArcLine.material.color.setHex(accentHex);
+      angleRayLine.material.color.setHex(accentHex);
+      r0RingMat.color.setHex(proj ? 0xb45309 : 0xca8a04);
+
+      if (nucleusLabel.material.map) nucleusLabel.material.map.dispose();
+      nucleusLabel.material.map = makeBadgeTexture(
+        nuc.symbol + " (+" + nuc.Z + "e)",
+        proj ? "#FEF3C7" : "#FEFCE8",
+        proj ? "#020617" : "#78350F",
+        proj ? "#020617" : "#CA8A04",
+        270, 72, 34
+      );
+      nucleusLabel.material.needsUpdate = true;
+
+      // Update active/stored trail base colors
+      for (const tr of trailLines) {
+        tr.line.material.color.setHex(proj ? 0xe60026 : 0xf43f5e);
+      }
+
+      updateSingleShotGuides();
+    }
+
+    function handleResize() {
+      if (!renderer || !camera) return;
+      const w = ui.container.clientWidth || 640;
+      const h = ui.container.clientHeight || 400;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    /* ----------------------------------------------------------------------
+       Exact RK4 Coulomb Trajectory Integrator (in physical fm & MeV units)
+       ---------------------------------------------------------------------- */
+    function coulombAccel(x, y, z, twoKZe2) {
+      const r2 = x * x + y * y + z * z;
+      const r = Math.max(Math.sqrt(r2), 0.3);
+      const factor = twoKZe2 / (r * r * r);
+      return [factor * x, factor * y, factor * z];
+    }
+
+    function rk4Step(p, h, twoKZe2) {
+      const [x, y, z] = [p.x, p.y, p.z];
+      const [vx, vy, vz] = [p.vx, p.vy, p.vz];
+
+      const [ax1, ay1, az1] = coulombAccel(x, y, z, twoKZe2);
+
+      const x2 = x + 0.5 * h * vx, y2 = y + 0.5 * h * vy, z2 = z + 0.5 * h * vz;
+      const vx2 = vx + 0.5 * h * ax1, vy2 = vy + 0.5 * h * ay1, vz2 = vz + 0.5 * h * az1;
+      const [ax2, ay2, az2] = coulombAccel(x2, y2, z2, twoKZe2);
+
+      const x3 = x + 0.5 * h * vx2, y3 = y + 0.5 * h * vy2, z3 = z + 0.5 * h * vz2;
+      const vx3 = vx + 0.5 * h * ax2, vy3 = vy + 0.5 * h * ay2, vz3 = vz + 0.5 * h * az2;
+      const [ax3, ay3, az3] = coulombAccel(x3, y3, z3, twoKZe2);
+
+      const x4 = x + h * vx3, y4 = y + h * vy3, z4 = z + h * vz3;
+      const vx4 = vx + h * ax3, vy4 = vy + h * ay3, vz4 = vz + h * az3;
+      const [ax4, ay4, az4] = coulombAccel(x4, y4, z4, twoKZe2);
+
+      p.x += (h / 6) * (vx + 2 * vx2 + 2 * vx3 + vx4);
+      p.y += (h / 6) * (vy + 2 * vy2 + 2 * vy3 + vy4);
+      p.z += (h / 6) * (vz + 2 * vz2 + 2 * vz3 + vz4);
+      p.vx += (h / 6) * (ax1 + 2 * ax2 + 2 * ax3 + ax4);
+      p.vy += (h / 6) * (ay1 + 2 * ay2 + 2 * ay3 + ay4);
+      p.vz += (h / 6) * (az1 + 2 * az2 + 2 * az3 + az4);
+    }
+
+    const MAX_TRAIL_PTS = 300;
+
+    function createTrail() {
+      const positions = new Float32Array(MAX_TRAIL_PTS * 3);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      geo.setDrawRange(0, 0);
+      const mat = new THREE.LineBasicMaterial({
+        color: isProjector() ? 0xe60026 : 0xf43f5e,
+        transparent: true,
+        opacity: 0.92
+      });
+      const line = new THREE.Line(geo, mat);
+      line.frustumCulled = false;
+      scene.add(line);
+      const entry = { line, positions, count: 0, age: 0, finished: false };
+      trailLines.push(entry);
+
+      while (trailLines.length > MAX_TRAILS) {
+        const old = trailLines.shift();
+        scene.remove(old.line);
+        old.line.geometry.dispose();
+        old.line.material.dispose();
+      }
+      return entry;
+    }
+
+    function appendTrailPoint(trail, wx, wy, wz) {
+      if (trail.count >= MAX_TRAIL_PTS) return;
+      const idx = trail.count * 3;
+      trail.positions[idx] = wx;
+      trail.positions[idx + 1] = wy;
+      trail.positions[idx + 2] = wz;
+      trail.count += 1;
+      trail.line.geometry.setDrawRange(0, trail.count);
+      trail.line.geometry.attributes.position.needsUpdate = true;
+    }
+
+    function fireParticle(bY, bZ = 0, isSingle = false) {
+      if (!scene) return;
+      if (particles.length >= MAX_ACTIVE) {
+        const old = particles.shift();
+        scene.remove(old.mesh);
+      }
+
+      const K = simState.energyMev;
+      const Z = NUCLEI[simState.targetKey].Z;
+      const twoKZe2 = 2 * K_E2 * Z;
+      const startX = EMIT_X_FM;
+      // Subtract potential energy at finite launch point so total energy equals exact K from infinity
+      const rStart = Math.hypot(startX, bY, bZ);
+      const uStart = twoKZe2 / Math.max(rStart, 1);
+      const v0 = Math.sqrt(2 * Math.max(0.2, K - uStart)); // m = 1 consistent simulation units
+      const mesh = new THREE.Mesh(sharedAlphaGeo, alphaMat);
+      mesh.position.set(startX * FM_TO_WORLD, bY * FM_TO_WORLD, bZ * FM_TO_WORLD);
+      scene.add(mesh);
+
+      const trail = createTrail();
+      appendTrailPoint(trail, startX * FM_TO_WORLD, bY * FM_TO_WORLD, bZ * FM_TO_WORLD);
+
+      particles.push({
+        mesh,
+        x: startX,
+        y: bY,
+        z: bZ,
+        vx: v0,
+        vy: 0,
+        vz: 0,
+        twoKZe2,
+        trail,
+        isSingle,
+        age: 0
+      });
+    }
+
+    function clearAllTrails() {
+      if (!scene) return;
+      while (particles.length) {
+        const p = particles.pop();
+        scene.remove(p.mesh);
+      }
+      while (trailLines.length) {
+        const tr = trailLines.pop();
+        scene.remove(tr.line);
+        tr.line.geometry.dispose();
+        tr.line.material.dispose();
+      }
+    }
+
+    /* ----------------------------------------------------------------------
+       UI Synchronization
+       ---------------------------------------------------------------------- */
+    function updateUI() {
+      const th = computeTheory(simState.targetKey, simState.energyMev, simState.impactFm);
+      simState.r0Fm = th.r0;
+      simState.thetaDeg = th.thetaDeg;
+      simState.rMinFm = th.rMin;
+
+      const nuc = NUCLEI[simState.targetKey];
+      ui.energyVal.textContent = simState.energyMev.toFixed(1) + " MeV";
+      ui.bVal.textContent = simState.impactFm + " fm";
+      ui.rZ.textContent = String(th.Z);
+      ui.rK.innerHTML = simState.energyMev.toFixed(1) + '<span class="readout-tile__unit">MeV</span>';
+      ui.rTheta.innerHTML = th.thetaDeg.toFixed(1) + '<span class="readout-tile__unit">°</span>';
+      ui.rR0.innerHTML = th.r0.toFixed(1) + '<span class="readout-tile__unit">fm</span>';
+      ui.hudAnglePill.textContent = "θ = " + th.thetaDeg.toFixed(1) + "°";
+
+      if (simState.impactFm === 0) {
+        ui.rNote.textContent =
+          "Head-on collision: α-particle stops at r₀ = " + th.r0.toFixed(1) + " fm and rebounds by 180°.";
+      } else {
+        ui.rNote.textContent =
+          nuc.name + " head-on limit r₀ = " + th.r0.toFixed(1) + " fm · Closest distance at b = " +
+          simState.impactFm + " fm: " + th.rMin.toFixed(1) + " fm.";
+      }
+
+      const isBeam = simState.mode === "beam";
+      ui.fireBtn.disabled = isBeam;
+      ui.bGroup.classList.toggle("is-dimmed", isBeam);
+
+      updateSingleShotGuides();
+    }
+
+    /* ----------------------------------------------------------------------
+       Animation Loop (60 FPS target)
+       ---------------------------------------------------------------------- */
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dtReal = Math.min(clock.getDelta(), 0.05);
+
+      // Continuous Beam Mode emitter (weighted blend so rare central deflections are visible!)
+      if (simState.mode === "beam") {
+        beamSpawnAccum += dtReal * 5.0;
+        while (beamSpawnAccum >= 1) {
+          beamSpawnAccum -= 1;
+          const u = Math.random();
+          let bMag;
+          if (u < 0.25) bMag = Math.random() * 24; // close encounters (large deflection / rebound)
+          else if (u < 0.55) bMag = 24 + Math.random() * 42; // moderate angles
+          else bMag = 66 + Math.random() * 44; // wide outer pass-through (almost straight!)
+          const phi = Math.random() * Math.PI * 2;
+          fireParticle(Math.cos(phi) * bMag, Math.sin(phi) * bMag, false);
+        }
+      }
+
+      // Advance physics for active α-particles using adaptive RK4 sub-steps
+      // Scale time so particles travel across the viewport in ~2.2–3.8 seconds cleanly
+      const totalDt = dtReal * 38.0;
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.age += dtReal;
+
+        const rCurr = Math.sqrt(p.x * p.x + p.y * p.y + p.z * p.z);
+        const speedCurr = Math.sqrt(p.vx * p.vx + p.vy * p.vy + p.vz * p.vz);
+        const maxStep = Math.max(0.08, (0.09 * Math.max(rCurr, 4)) / Math.max(speedCurr, 0.5));
+        const substeps = Math.min(24, Math.max(2, Math.ceil(totalDt / maxStep)));
+        const h = totalDt / substeps;
+
+        for (let s = 0; s < substeps; s++) {
+          rk4Step(p, h, p.twoKZe2);
+        }
+
+        const wx = p.x * FM_TO_WORLD;
+        const wy = p.y * FM_TO_WORLD;
+        const wz = p.z * FM_TO_WORLD;
+        p.mesh.position.set(wx, wy, wz);
+
+        // Append trail sample into preallocated buffer (zero GC per frame)
+        appendTrailPoint(p.trail, wx, wy, wz);
+
+        const outOfBounds = Math.abs(p.x) > BOUNDS_FM || Math.abs(p.y) > BOUNDS_FM || Math.abs(p.z) > BOUNDS_FM;
+        if (outOfBounds || p.age > 9.0) {
+          p.trail.finished = true;
+          scene.remove(p.mesh);
+          particles.splice(i, 1);
+        }
+      }
+
+      // Gently fade finished trails (keep Single Shot trails bright longer for class comparison)
+      for (let i = trailLines.length - 1; i >= 0; i--) {
+        const tr = trailLines[i];
+        if (!tr.finished) continue;
+        tr.age += dtReal;
+        const fadeRate = simState.mode === "beam" ? 0.16 : 0.015;
+        tr.line.material.opacity = Math.max(0, tr.line.material.opacity - dtReal * fadeRate);
+        if (tr.line.material.opacity <= 0.02) {
+          scene.remove(tr.line);
+          tr.line.geometry.dispose();
+          tr.line.material.dispose();
+          trailLines.splice(i, 1);
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    /* ----------------------------------------------------------------------
+       Event Bindings
+       ---------------------------------------------------------------------- */
+    ui.nucSelect.addEventListener("change", () => {
+      simState.targetKey = ui.nucSelect.value;
+      updateUI();
+      applyThemeAndTarget();
+      if (simState.mode === "single") fireParticle(simState.impactFm, 0, true);
+    });
+
+    ui.energySlider.addEventListener("input", () => {
+      simState.energyMev = parseFloat(ui.energySlider.value);
+      updateUI();
+    });
+
+    ui.bSlider.addEventListener("input", () => {
+      simState.impactFm = parseInt(ui.bSlider.value, 10);
+      updateUI();
+    });
+
+    ui.kPresets.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        simState.energyMev = parseFloat(btn.dataset.k);
+        ui.energySlider.value = String(simState.energyMev);
+        updateUI();
+        if (simState.mode === "single") fireParticle(simState.impactFm, 0, true);
+      });
+    });
+
+    ui.bPresets.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        simState.impactFm = parseInt(btn.dataset.b, 10);
+        ui.bSlider.value = String(simState.impactFm);
+        updateUI();
+        if (simState.mode === "single") fireParticle(simState.impactFm, 0, true);
+      });
+    });
+
+    ui.modeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        simState.mode = btn.dataset.mode;
+        ui.modeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("is-active", active);
+          b.setAttribute("aria-pressed", String(active));
+        });
+        clearAllTrails();
+        updateUI();
+        if (simState.mode === "single") {
+          fireParticle(simState.impactFm, 0, true);
+        }
+      });
+    });
+
+    ui.fireBtn.addEventListener("click", () => {
+      if (simState.mode === "single") {
+        fireParticle(simState.impactFm, 0, true);
+      }
+    });
+
+    ui.clearBtn.addEventListener("click", clearAllTrails);
+
+    /* ----------------------------------------------------------------------
+       Boot
+       ---------------------------------------------------------------------- */
+    if (initThree()) {
+      updateUI();
+      fireParticle(simState.impactFm, 0, true);
+      animate();
+    } else {
+      updateUI();
+    }
+  </script>
+</body>
+</html>
