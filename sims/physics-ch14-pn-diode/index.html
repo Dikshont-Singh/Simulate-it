@@ -1,0 +1,1889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PN Junction Diode (3D) — Simulate It</title>
+  <meta
+    name="description"
+    content="Interactive 3D PN Junction Diode simulation for NCERT Class 12 Physics Chapter 14."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="../../assets/css/classroom.css" />
+  <script src="../../assets/js/classroom.js" defer></script>
+
+  <style>
+    /* Page-scoped layout & smartboard controls for PN Junction Diode */
+    .sim-topbar {
+      background-color: var(--surface);
+      border-bottom: var(--border-width) solid var(--border);
+    }
+
+    .sim-topbar__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1rem;
+      padding-block: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-height: var(--touch-target);
+      padding: 0.5rem 0.95rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .back-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    .sim-heading {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .sim-heading__title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+    }
+
+    .sim-layout {
+      flex: 1 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
+      gap: 1.25rem;
+      padding-block: 1.25rem 2rem;
+      align-items: start;
+    }
+
+    /* 3D Viewport Stage */
+    .stage-card {
+      position: relative;
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stage-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: clamp(380px, 64vh, 660px);
+      background-color: #F1F5F9;
+      touch-action: none;
+    }
+
+    html[data-projector="true"] .stage-canvas-wrap {
+      background-color: #FFFFFF;
+    }
+
+    #scene-container {
+      width: 100%;
+      height: 100%;
+    }
+
+    #scene-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .stage-overlay-top {
+      position: absolute;
+      top: 0.85rem;
+      left: 0.85rem;
+      right: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.85rem;
+      font-weight: 700;
+      background-color: rgba(255, 255, 255, 0.94);
+      color: var(--text);
+      border: var(--border-width) solid var(--border-strong);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+
+    .hud-pill__dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--text-muted);
+    }
+
+    .hud-pill.is-forward {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .hud-pill.is-forward .hud-pill__dot {
+      background-color: var(--accent);
+    }
+
+    .hud-pill.is-reverse {
+      border-color: #DC2626;
+      color: #B91C1C;
+    }
+
+    .hud-pill.is-reverse .hud-pill__dot {
+      background-color: #DC2626;
+    }
+
+    html[data-projector="true"] .hud-pill {
+      background-color: #FFFFFF;
+      border-color: var(--text);
+      box-shadow: none;
+      font-size: 0.95rem;
+    }
+
+    .stage-overlay-bottom {
+      position: absolute;
+      bottom: 0.85rem;
+      left: 0.85rem;
+      right: 0.85rem;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.75rem;
+      pointer-events: none;
+    }
+
+    .stage-hint {
+      padding: 0.35rem 0.7rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      background-color: rgba(255, 255, 255, 0.88);
+      border: var(--border-width) solid var(--border);
+    }
+
+    html[data-projector="true"] .stage-hint {
+      color: var(--text);
+      border-color: var(--text);
+      background-color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .reset-view-btn {
+      pointer-events: auto;
+      min-height: var(--touch-target);
+      padding: 0.45rem 0.9rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: rgba(255, 255, 255, 0.96);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+
+    .reset-view-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    .stage-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem 1.2rem;
+      padding: 0.75rem 1rem;
+      border-top: var(--border-width) solid var(--border);
+      background-color: var(--surface);
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .swatch--hole {
+      background-color: #FFFFFF;
+      border: 3px solid #E11D48;
+    }
+
+    .swatch--electron {
+      background-color: #06B6D4;
+      border: 1px solid #0E7490;
+    }
+
+    .swatch--depletion {
+      background-color: #FACC15;
+      border: 1px solid #CA8A04;
+      border-radius: 3px;
+    }
+
+    .swatch--ion-neg {
+      background-color: #FCA5A5;
+      border: 1.5px solid #B91C1C;
+    }
+
+    .swatch--ion-pos {
+      background-color: #93C5FD;
+      border: 1.5px solid #1D4ED8;
+    }
+
+    /* Collapsible "Try This in Class" card */
+    .try-card {
+      margin-top: 1rem;
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .try-card__summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      min-height: 52px;
+      padding: 0.75rem 1.2rem;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+      user-select: none;
+    }
+
+    .try-card__summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .try-card__summary:hover {
+      background-color: var(--bg);
+    }
+
+    .try-card__summary-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .try-card__badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.15rem 0.55rem;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border: var(--border-width) solid var(--accent-soft-border);
+    }
+
+    .try-card__chevron {
+      width: 18px;
+      height: 18px;
+      transition: transform 150ms ease;
+      flex-shrink: 0;
+    }
+
+    .try-card[open] .try-card__chevron {
+      transform: rotate(180deg);
+    }
+
+    .try-card__body {
+      padding: 0 1.2rem 1.2rem;
+      border-top: var(--border-width) solid var(--border);
+    }
+
+    .try-list {
+      margin: 0.9rem 0 0;
+      padding-left: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .try-list li::marker {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Side Control Panel */
+    .control-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .panel-card {
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.1rem 1.2rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-card__label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 0.55rem;
+    }
+
+    /* Virtual Current Meter */
+    .meter-readout {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .meter-value {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .meter-value.is-conducting {
+      color: var(--accent);
+    }
+
+    .meter-unit {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-left: 0.2rem;
+    }
+
+    .meter-sub {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meter-bar {
+      margin-top: 0.7rem;
+      width: 100%;
+      height: 12px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-muted);
+      border: var(--border-width) solid var(--border);
+      overflow: hidden;
+    }
+
+    .meter-bar__fill {
+      height: 100%;
+      width: 0%;
+      background-color: var(--accent);
+      transition: width 90ms linear;
+    }
+
+    .meter-note {
+      margin-top: 0.45rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      min-height: 1.2em;
+    }
+
+    /* Material Toggle */
+    .mat-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .mat-btn {
+      min-height: var(--touch-target);
+      padding: 0.45rem 0.65rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .mat-btn.is-active {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    /* Touch-Friendly Sliders (>= 44px height) */
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .slider-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .slider-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .slider-label {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text);
+    }
+
+    .slider-val {
+      font-weight: 700;
+      font-size: 1rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      background-color: var(--accent-soft);
+      border: var(--border-width) solid var(--accent-soft-border);
+      border-radius: var(--radius-sm);
+      padding: 0.15rem 0.55rem;
+    }
+
+    .touch-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: var(--touch-target);
+      margin: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .touch-slider::-webkit-slider-runnable-track {
+      height: 10px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-muted);
+      border: var(--border-width) solid var(--border-strong);
+    }
+
+    .touch-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      margin-top: -10px;
+      border-radius: 50%;
+      background-color: var(--accent);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+    }
+
+    .touch-slider::-moz-range-track {
+      height: 10px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-muted);
+      border: var(--border-width) solid var(--border-strong);
+    }
+
+    .touch-slider::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background-color: var(--accent);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+    }
+
+    html[data-projector="true"] .touch-slider::-webkit-slider-thumb {
+      border-color: #020617;
+      width: 32px;
+      height: 32px;
+      margin-top: -12px;
+    }
+
+    html[data-projector="true"] .touch-slider::-moz-range-thumb {
+      border-color: #020617;
+      width: 32px;
+      height: 32px;
+    }
+
+    .slider-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-top: -0.25rem;
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.4rem;
+      margin-top: 0.5rem;
+    }
+
+    .preset-btn {
+      min-height: var(--touch-target);
+      padding: 0.25rem 0.3rem;
+      border-radius: var(--radius-sm);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--bg);
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .preset-btn:hover {
+      background-color: var(--accent-soft);
+      border-color: var(--accent-soft-border);
+      color: var(--accent);
+    }
+
+    /* 2D I-V Curve Canvas */
+    .iv-canvas-wrap {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border);
+      background-color: var(--bg);
+      overflow: hidden;
+    }
+
+    #iv-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .iv-caption {
+      margin-top: 0.5rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .webgl-fallback {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 2rem;
+      text-align: center;
+      color: var(--text);
+      background-color: var(--surface);
+    }
+
+    @media (max-width: 1024px) {
+      .sim-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .stage-canvas-wrap {
+        height: clamp(320px, 52vh, 480px);
+      }
+    }
+
+    @media (max-width: 560px) {
+      .sim-topbar__inner {
+        justify-content: space-between;
+      }
+
+      .sim-heading {
+        order: 3;
+        width: 100%;
+      }
+
+      .stage-hint {
+        display: none;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Fixed Design Corners Header -->
+  <header class="sim-topbar">
+    <div class="container sim-topbar__inner">
+      <a href="../../index.html" class="back-btn">← Back to Simulate It</a>
+
+      <div class="sim-heading">
+        <h1 class="sim-heading__title">PN Junction Diode (3D)</h1>
+        <span class="badge badge--chapter">Physics · Ch 14</span>
+      </div>
+
+      <button
+        type="button"
+        id="projector-toggle"
+        class="projector-toggle"
+        aria-pressed="false"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="4" width="20" height="13" rx="2" />
+          <path d="M8 21h8" />
+          <path d="M12 17v4" />
+        </svg>
+        <span class="projector-toggle__label">Projector Mode</span>
+        <span class="projector-toggle__state" id="projector-state">Off</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container sim-layout">
+    <!-- Left Column: Interactive 3D Viewport + Collapsible Try This in Class -->
+    <div class="stage-column">
+      <section class="stage-card" aria-label="Interactive 3D PN junction diode scene">
+        <div class="stage-canvas-wrap">
+          <div id="scene-container"></div>
+
+          <div class="stage-overlay-top">
+            <span id="bias-pill" class="hud-pill">
+              <span class="hud-pill__dot" aria-hidden="true"></span>
+              <span id="bias-label">Zero Bias (0.0 V)</span>
+            </span>
+            <span class="hud-pill" id="depletion-pill">Depletion: Normal</span>
+          </div>
+
+          <div class="stage-overlay-bottom">
+            <span class="stage-hint">Drag to rotate · Pinch / scroll to zoom</span>
+            <button type="button" id="reset-view-btn" class="reset-view-btn">Reset View</button>
+          </div>
+
+          <div id="webgl-fallback" class="webgl-fallback" hidden>
+            <div>
+              <p><strong>Could not start the 3D scene.</strong></p>
+              <p style="margin-top:0.4rem;color:var(--text-muted);font-size:0.9rem;">
+                Check your internet connection (Three.js loads from jsDelivr CDN) and ensure WebGL is enabled in your browser.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-legend" aria-label="Color legend">
+          <span class="legend-item"><span class="swatch swatch--hole" aria-hidden="true"></span>Holes (P-type)</span>
+          <span class="legend-item"><span class="swatch swatch--electron" aria-hidden="true"></span>Free Electrons (N-type)</span>
+          <span class="legend-item"><span class="swatch swatch--depletion" aria-hidden="true"></span>Depletion Layer</span>
+          <span class="legend-item"><span class="swatch swatch--ion-neg" aria-hidden="true"></span>Acceptor Ions (−)</span>
+          <span class="legend-item"><span class="swatch swatch--ion-pos" aria-hidden="true"></span>Donor Ions (+)</span>
+        </div>
+      </section>
+
+      <!-- Collapsible "Try This in Class" Card (exact 3 questions from SPEC.md) -->
+      <details class="try-card" open>
+        <summary class="try-card__summary">
+          <span class="try-card__summary-left">
+            Try This in Class
+            <span class="try-card__badge">3 NCERT Questions</span>
+          </span>
+          <svg class="try-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </summary>
+        <div class="try-card__body">
+          <ol class="try-list">
+            <li>Set voltage to <strong><code>+0.3 V</code> (Silicon)</strong>. Why is the current still almost zero even though the diode is forward biased?</li>
+            <li>Switch to <strong>Reverse Bias (<code>-3.0 V</code>)</strong>. What happens to the width of the yellow depletion layer, and why does current stop?</li>
+            <li>Keep voltage at <strong><code>+0.8 V</code></strong> and raise <strong>Temperature</strong>. Why do carriers move faster and why does current rise slightly?</li>
+          </ol>
+        </div>
+      </details>
+    </div>
+
+    <!-- Right Column: Virtual Meter, Touch Sliders, and Live 2D I-V Curve -->
+    <aside class="control-panel" aria-label="Simulation controls and measurements">
+      <!-- Live Virtual Current Meter -->
+      <section class="panel-card" aria-label="Virtual current meter">
+        <p class="panel-card__label">Live Current Meter</p>
+        <div class="meter-readout">
+          <div class="meter-value" id="current-value">0.00<span class="meter-unit">mA</span></div>
+          <div class="meter-sub" id="vt-readout">Vₜ = 25.9 mV</div>
+        </div>
+        <div class="meter-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="current-bar-wrap">
+          <div class="meter-bar__fill" id="current-bar"></div>
+        </div>
+        <p class="meter-note" id="current-note">Barrier equilibrium — zero net current.</p>
+      </section>
+
+      <!-- Material + Sliders -->
+      <section class="panel-card" aria-label="Bias and temperature controls">
+        <p class="panel-card__label">Material &amp; Bias Controls</p>
+
+        <div class="mat-toggle" role="group" aria-label="Semiconductor material">
+          <button type="button" class="mat-btn is-active" data-mat="Si" aria-pressed="true">Silicon (0.7 V)</button>
+          <button type="button" class="mat-btn" data-mat="Ge" aria-pressed="false">Germanium (0.3 V)</button>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="voltage-slider" class="slider-label">Applied Voltage (V)</label>
+            <span class="slider-val" id="voltage-val">0.0 V</span>
+          </div>
+          <input
+            type="range"
+            id="voltage-slider"
+            class="touch-slider"
+            min="-5.0"
+            max="3.0"
+            step="0.1"
+            value="0.0"
+          />
+          <div class="slider-scale">
+            <span>−5.0 V (Reverse)</span>
+            <span>0 V</span>
+            <span>+3.0 V (Forward)</span>
+          </div>
+          <div class="preset-row" aria-label="Quick voltage presets">
+            <button type="button" class="preset-btn" data-v="-3.0">−3.0 V</button>
+            <button type="button" class="preset-btn" data-v="0.0">0.0 V</button>
+            <button type="button" class="preset-btn" data-v="0.3">+0.3 V</button>
+            <button type="button" class="preset-btn" data-v="0.8">+0.8 V</button>
+          </div>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="temp-slider" class="slider-label">Temperature (T)</label>
+            <span class="slider-val" id="temp-val">300 K</span>
+          </div>
+          <input
+            type="range"
+            id="temp-slider"
+            class="touch-slider"
+            min="250"
+            max="400"
+            step="1"
+            value="300"
+          />
+          <div class="slider-scale">
+            <span>250 K</span>
+            <span>300 K (Room)</span>
+            <span>400 K</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live 2D I-V Characteristic Curve -->
+      <section class="panel-card" aria-label="I-V Characteristic Curve">
+        <p class="panel-card__label">I–V Characteristic Curve</p>
+        <div class="iv-canvas-wrap">
+          <canvas id="iv-canvas"></canvas>
+        </div>
+        <div class="iv-caption">
+          <span>I = Iₛ (e<sup>V / ηVₜ</sup> − 1)</span>
+          <span id="iv-knee-note">Knee: ~0.7 V</span>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    /* ----------------------------------------------------------------------
+       Physics Model (Calibrated simplified Shockley equation from SPEC.md)
+       ---------------------------------------------------------------------- */
+    const K_OVER_Q = 8.617333262e-5; // eV / K
+    const T0 = 300;
+    const I_CLAMP_MA = 100.0;
+
+    const MATERIALS = {
+      Si: { name: "Silicon", Vb: 0.7, Eg: 0.72, n: 1.7, Is0: 3.5e-7 },
+      Ge: { name: "Germanium", Vb: 0.3, Eg: 0.42, n: 1.5, Is0: 2.0e-3 }
+    };
+
+    const simState = {
+      materialKey: "Si",
+      voltage: 0.0,
+      temperature: 300,
+      currentMa: 0.0,
+      clamped: false,
+      vtMv: 25.85,
+      depletionWidth: 1.75
+    };
+
+    function computeDiodePhysics(matKey, V, T) {
+      const mat = MATERIALS[matKey];
+      const VT = K_OVER_Q * T; // Volts
+      const Is =
+        mat.Is0 *
+        Math.pow(T / T0, 3) *
+        Math.exp((mat.Eg / (mat.n * K_OVER_Q)) * (1 / T0 - 1 / T));
+      const exponent = Math.min(V / (mat.n * VT), 40);
+      const raw = Is * (Math.exp(exponent) - 1);
+      const clamped = raw >= I_CLAMP_MA;
+      const currentMa = Math.max(-1.0, Math.min(I_CLAMP_MA, raw));
+
+      // Depletion layer width in 3D world units (total bar width = 7.6)
+      const W0 = 1.75;
+      const Wmin = 0.22;
+      const Wmax = 4.55;
+      let W;
+      if (V >= mat.Vb) {
+        W = Wmin;
+      } else if (V >= 0) {
+        const t = V / mat.Vb;
+        W = W0 + (Wmin - W0) * t;
+      } else {
+        const t = Math.min(Math.abs(V) / 5.0, 1.0);
+        W = W0 + (Wmax - W0) * Math.sqrt(t);
+      }
+
+      return { currentMa, raw, clamped, vtMv: VT * 1000, depletionWidth: W, mat };
+    }
+
+    /* ----------------------------------------------------------------------
+       DOM References
+       ---------------------------------------------------------------------- */
+    const ui = {
+      container: document.getElementById("scene-container"),
+      fallback: document.getElementById("webgl-fallback"),
+      voltageSlider: document.getElementById("voltage-slider"),
+      tempSlider: document.getElementById("temp-slider"),
+      voltageVal: document.getElementById("voltage-val"),
+      tempVal: document.getElementById("temp-val"),
+      currentVal: document.getElementById("current-value"),
+      currentBar: document.getElementById("current-bar"),
+      currentBarWrap: document.getElementById("current-bar-wrap"),
+      currentNote: document.getElementById("current-note"),
+      vtReadout: document.getElementById("vt-readout"),
+      biasPill: document.getElementById("bias-pill"),
+      biasLabel: document.getElementById("bias-label"),
+      depletionPill: document.getElementById("depletion-pill"),
+      ivCanvas: document.getElementById("iv-canvas"),
+      ivKneeNote: document.getElementById("iv-knee-note"),
+      matButtons: document.querySelectorAll(".mat-btn[data-mat]"),
+      presetButtons: document.querySelectorAll(".preset-btn[data-v]"),
+      resetViewBtn: document.getElementById("reset-view-btn")
+    };
+
+    function isProjector() {
+      return document.documentElement.getAttribute("data-projector") === "true";
+    }
+
+    /* ----------------------------------------------------------------------
+       2D Live I-V Characteristic Curve Renderer
+       ---------------------------------------------------------------------- */
+    function drawIVCurve() {
+      const canvas = ui.ivCanvas;
+      const wrap = canvas.parentElement;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const width = Math.max(240, wrap.clientWidth);
+      const height = Math.max(150, wrap.clientHeight);
+      if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+      }
+
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const proj = isProjector();
+      const pad = { top: 16, right: 16, bottom: 28, left: 42 };
+      const pw = width - pad.left - pad.right;
+      const ph = height - pad.top - pad.bottom;
+
+      const vMin = -5.0;
+      const vMax = 3.0;
+      const iMin = -12;
+      const iMax = 108;
+
+      const xOf = (v) => pad.left + ((v - vMin) / (vMax - vMin)) * pw;
+      const yOf = (i) => pad.top + ((iMax - i) / (iMax - iMin)) * ph;
+
+      // Clear background
+      ctx.fillStyle = proj ? "#FFFFFF" : "#F8FAFC";
+      ctx.fillRect(0, 0, width, height);
+
+      // Subtle grid lines
+      ctx.strokeStyle = proj ? "#CBD5E1" : "#E2E8F0";
+      ctx.lineWidth = proj ? 1.2 : 1;
+      for (const vTick of [-4, -2, 0, 1, 2, 3]) {
+        const x = xOf(vTick);
+        ctx.beginPath();
+        ctx.moveTo(x, pad.top);
+        ctx.lineTo(x, pad.top + ph);
+        ctx.stroke();
+      }
+      for (const iTick of [0, 25, 50, 75, 100]) {
+        const y = yOf(iTick);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + pw, y);
+        ctx.stroke();
+      }
+
+      // Main axes (V=0 and I=0)
+      ctx.strokeStyle = proj ? "#020617" : "#475569";
+      ctx.lineWidth = proj ? 2 : 1.5;
+      // I = 0 axis
+      ctx.beginPath();
+      ctx.moveTo(pad.left, yOf(0));
+      ctx.lineTo(pad.left + pw, yOf(0));
+      ctx.stroke();
+      // V = 0 axis
+      ctx.beginPath();
+      ctx.moveTo(xOf(0), pad.top);
+      ctx.lineTo(xOf(0), pad.top + ph);
+      ctx.stroke();
+
+      // Barrier knee dashed guide line (Vb)
+      const mat = MATERIALS[simState.materialKey];
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = proj ? "#B45309" : "#CA8A04";
+      ctx.lineWidth = proj ? 2 : 1.25;
+      ctx.beginPath();
+      ctx.moveTo(xOf(mat.Vb), pad.top);
+      ctx.lineTo(xOf(mat.Vb), yOf(0));
+      ctx.stroke();
+      ctx.restore();
+
+      // I-V Curve stroke
+      ctx.strokeStyle = proj ? "#0055FF" : "#2563EB";
+      ctx.lineWidth = proj ? 3.5 : 2.5;
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      const steps = 160;
+      for (let s = 0; s <= steps; s++) {
+        const v = vMin + (s / steps) * (vMax - vMin);
+        const res = computeDiodePhysics(simState.materialKey, v, simState.temperature);
+        const x = xOf(v);
+        const y = yOf(res.currentMa);
+        if (s === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Operating point dot + faint drop guide
+      const ox = xOf(simState.voltage);
+      const oy = yOf(simState.currentMa);
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = proj ? "#E60026" : "#DC2626";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy);
+      ctx.lineTo(ox, yOf(0));
+      ctx.stroke();
+      ctx.restore();
+
+      // Outer glow ring
+      ctx.fillStyle = proj ? "rgba(230, 0, 38, 0.25)" : "rgba(220, 38, 38, 0.2)";
+      ctx.beginPath();
+      ctx.arc(ox, oy, proj ? 10 : 8.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Core dot
+      ctx.fillStyle = proj ? "#E60026" : "#DC2626";
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(ox, oy, proj ? 5.5 : 4.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Axis labels
+      ctx.fillStyle = proj ? "#020617" : "#334155";
+      ctx.font = (proj ? "700 " : "600 ") + "10.5px Inter, system-ui, sans-serif";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      for (const iTick of [0, 50, 100]) {
+        ctx.fillText(String(iTick), pad.left - 6, yOf(iTick));
+      }
+      ctx.fillText("mA", pad.left - 6, pad.top + 2);
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      for (const vTick of [-5, -3, 0, 1, 3]) {
+        ctx.fillText(vTick > 0 ? "+" + vTick : String(vTick), xOf(vTick), pad.top + ph + 7);
+      }
+      ctx.textAlign = "right";
+      ctx.fillText("V", pad.left + pw, pad.top + ph + 7);
+    }
+
+    /* ----------------------------------------------------------------------
+       Canvas Sprite & Badge Helpers for crisp 3D labels
+       ---------------------------------------------------------------------- */
+    function makeBadgeTexture(text, bgColor, fgColor, borderColor, w = 256, h = 128, fontSize = 58) {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, w, h);
+
+      // Rounded rect
+      const r = h * 0.28;
+      const m = 8;
+      ctx.beginPath();
+      ctx.moveTo(m + r, m);
+      ctx.lineTo(w - m - r, m);
+      ctx.quadraticCurveTo(w - m, m, w - m, m + r);
+      ctx.lineTo(w - m, h - m - r);
+      ctx.quadraticCurveTo(w - m, h - m, w - m - r, h - m);
+      ctx.lineTo(m + r, h - m);
+      ctx.quadraticCurveTo(m, h - m, m, h - m - r);
+      ctx.lineTo(m, m + r);
+      ctx.quadraticCurveTo(m, m, m + r, m);
+      ctx.closePath();
+
+      ctx.fillStyle = bgColor;
+      ctx.fill();
+      if (borderColor) {
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 8;
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = fgColor;
+      ctx.font = `700 ${fontSize}px Inter, system-ui, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, w / 2, h / 2 + 2);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function makeIonSpriteTexture(sign, isProjectorMode) {
+      const c = document.createElement("canvas");
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, 128, 128);
+
+      const isNeg = sign === "−";
+      ctx.beginPath();
+      ctx.arc(64, 64, 48, 0, Math.PI * 2);
+      ctx.fillStyle = isNeg ? (isProjectorMode ? "#FEE2E2" : "#FECACA") : (isProjectorMode ? "#DBEAFE" : "#BFDBFE");
+      ctx.fill();
+      ctx.strokeStyle = isNeg ? (isProjectorMode ? "#E60026" : "#B91C1C") : (isProjectorMode ? "#0055FF" : "#1D4ED8");
+      ctx.lineWidth = isProjectorMode ? 11 : 8;
+      ctx.stroke();
+
+      ctx.fillStyle = isNeg ? (isProjectorMode ? "#7F1D1D" : "#991B1B") : (isProjectorMode ? "#1E3A8A" : "#1E40AF");
+      ctx.font = "800 72px Inter, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(sign, 64, 68);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    /* ----------------------------------------------------------------------
+       Three.js Scene Initialization
+       ---------------------------------------------------------------------- */
+    let scene, camera, renderer, controls;
+    const BAR_W = 7.6;
+    const BAR_HALF = BAR_W / 2;
+    const BAR_H = 2.2;
+    const BAR_D = 2.0;
+    const BAR_Y = 0.45;
+
+    let pMat, nMat, pEdgeMat, nEdgeMat, depMat, depEdgeMat, depMesh, depEdgeLines;
+    let wireMat, pulseMat, pulseMeshes = [], loopCurve;
+    let batteryLeftBadge, batteryRightBadge, anodeBadge, cathodeBadge;
+    let labelP, labelDep, labelN;
+    let ionSprites = [];
+    let holes = [];
+    let electrons = [];
+    let ionTextures = {};
+    let currentPulsePhase = 0;
+
+    function initThree() {
+      try {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(isProjector() ? 0xffffff : 0xf1f5f9);
+
+        const w = ui.container.clientWidth || 800;
+        const h = ui.container.clientHeight || 500;
+        camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+        camera.position.set(0.4, 2.25, 11.4);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h);
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        ui.container.appendChild(renderer.domElement);
+
+        controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.07;
+        controls.target.set(0, -0.35, 0);
+        controls.minDistance = 5.5;
+        controls.maxDistance = 20;
+        controls.maxPolarAngle = Math.PI * 0.92;
+        controls.update();
+
+        // Clean bright classroom lighting
+        const hemi = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.15);
+        scene.add(hemi);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+        dirLight.position.set(6, 10, 8);
+        scene.add(dirLight);
+        const rimLight = new THREE.DirectionalLight(0xe0f2fe, 0.45);
+        rimLight.position.set(-7, -3, -6);
+        scene.add(rimLight);
+
+        buildSiliconBar();
+        buildFixedIons();
+        buildChargeCarriers();
+        buildWireLoopAndBattery();
+        buildStageLabels();
+        applyProjectorTheme();
+
+        window.addEventListener("resize", handleResize);
+        window.addEventListener("projector-mode-change", applyProjectorTheme);
+        ui.resetViewBtn.addEventListener("click", resetCameraView);
+
+        return true;
+      } catch (err) {
+        console.error("Three.js init error:", err);
+        ui.fallback.hidden = false;
+        return false;
+      }
+    }
+
+    function resetCameraView() {
+      if (!camera || !controls) return;
+      camera.position.set(0.4, 2.25, 11.4);
+      controls.target.set(0, -0.35, 0);
+      controls.update();
+    }
+
+    function buildSiliconBar() {
+      const halfGeo = new THREE.BoxGeometry(BAR_HALF, BAR_H, BAR_D);
+      const halfEdges = new THREE.EdgesGeometry(halfGeo);
+
+      // P-Type (Left)
+      pMat = new THREE.MeshPhysicalMaterial({
+        color: 0xef4444,
+        transparent: true,
+        opacity: 0.2,
+        roughness: 0.25,
+        metalness: 0.05,
+        depthWrite: false
+      });
+      const pBox = new THREE.Mesh(halfGeo, pMat);
+      pBox.position.set(-BAR_HALF / 2, BAR_Y, 0);
+      scene.add(pBox);
+
+      pEdgeMat = new THREE.LineBasicMaterial({ color: 0xdc2626 });
+      const pLines = new THREE.LineSegments(halfEdges, pEdgeMat);
+      pLines.position.copy(pBox.position);
+      scene.add(pLines);
+
+      // N-Type (Right)
+      nMat = new THREE.MeshPhysicalMaterial({
+        color: 0x2563eb,
+        transparent: true,
+        opacity: 0.2,
+        roughness: 0.25,
+        metalness: 0.05,
+        depthWrite: false
+      });
+      const nBox = new THREE.Mesh(halfGeo, nMat);
+      nBox.position.set(BAR_HALF / 2, BAR_Y, 0);
+      scene.add(nBox);
+
+      nEdgeMat = new THREE.LineBasicMaterial({ color: 0x2563eb });
+      const nLines = new THREE.LineSegments(halfEdges, nEdgeMat);
+      nLines.position.copy(nBox.position);
+      scene.add(nLines);
+
+      // Translucent Yellow Depletion Layer (unit width box scaled in X)
+      const depGeo = new THREE.BoxGeometry(1, BAR_H + 0.08, BAR_D + 0.08);
+      depMat = new THREE.MeshStandardMaterial({
+        color: 0xfacc15,
+        emissive: 0xfde047,
+        emissiveIntensity: 0.22,
+        transparent: true,
+        opacity: 0.38,
+        roughness: 0.35,
+        depthWrite: false
+      });
+      depMesh = new THREE.Mesh(depGeo, depMat);
+      depMesh.position.set(0, BAR_Y, 0);
+      depMesh.renderOrder = 2;
+      scene.add(depMesh);
+
+      depEdgeMat = new THREE.LineBasicMaterial({ color: 0xca8a04 });
+      depEdgeLines = new THREE.LineSegments(new THREE.EdgesGeometry(depGeo), depEdgeMat);
+      depEdgeLines.position.copy(depMesh.position);
+      scene.add(depEdgeLines);
+
+      // Subtle center junction plane marker
+      const planeGeo = new THREE.PlaneGeometry(BAR_D + 0.14, BAR_H + 0.14);
+      const planeMat = new THREE.MeshBasicMaterial({
+        color: 0x94a3b8,
+        transparent: true,
+        opacity: 0.2,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const junctionPlane = new THREE.Mesh(planeGeo, planeMat);
+      junctionPlane.rotation.y = Math.PI / 2;
+      junctionPlane.position.set(0, BAR_Y, 0);
+      scene.add(junctionPlane);
+
+      // Metal Ohmic End Contacts
+      const contactGeo = new THREE.BoxGeometry(0.28, BAR_H + 0.18, BAR_D + 0.14);
+      const contactMat = new THREE.MeshStandardMaterial({
+        color: 0x334155,
+        metalness: 0.55,
+        roughness: 0.35
+      });
+      const leftContact = new THREE.Mesh(contactGeo, contactMat);
+      leftContact.position.set(-BAR_HALF - 0.14, BAR_Y, 0);
+      scene.add(leftContact);
+
+      const rightContact = new THREE.Mesh(contactGeo, contactMat);
+      rightContact.position.set(BAR_HALF + 0.14, BAR_Y, 0);
+      scene.add(rightContact);
+    }
+
+    function buildFixedIons() {
+      // Fixed crystal lattice rows of acceptor (−) on P-side and donor (+) on N-side
+      const xCols = [0.38, 0.92, 1.48, 2.02];
+      const yRows = [-0.62, 0, 0.62];
+      const zCols = [-0.52, 0.52];
+
+      ionTextures = {
+        negNormal: makeIonSpriteTexture("−", false),
+        posNormal: makeIonSpriteTexture("+", false),
+        negProj: makeIonSpriteTexture("−", true),
+        posProj: makeIonSpriteTexture("+", true)
+      };
+
+      for (const side of [-1, 1]) {
+        const sign = side < 0 ? "neg" : "pos";
+        for (const xc of xCols) {
+          for (const yr of yRows) {
+            for (const zc of zCols) {
+              const mat = new THREE.SpriteMaterial({
+                map: sign === "neg" ? ionTextures.negNormal : ionTextures.posNormal,
+                transparent: true,
+                opacity: 1,
+                depthWrite: false
+              });
+              const sprite = new THREE.Sprite(mat);
+              const xPos = side * xc;
+              sprite.position.set(xPos, BAR_Y + yr, zc);
+              sprite.scale.set(0.36, 0.36, 1);
+              sprite.renderOrder = 3;
+              scene.add(sprite);
+              ionSprites.push({ sprite, xAbs: xc, sign });
+            }
+          }
+        }
+      }
+    }
+
+    function buildChargeCarriers() {
+      // Holes: crisp hollow torus rings with white inner core effect (readable on light & white bg)
+      const holeOuterGeo = new THREE.TorusGeometry(0.115, 0.042, 12, 22);
+      const holeInnerGeo = new THREE.CircleGeometry(0.082, 18);
+      const holeOuterMat = new THREE.MeshStandardMaterial({
+        color: 0xe11d48,
+        emissive: 0xbe123c,
+        emissiveIntensity: 0.25,
+        roughness: 0.28
+      });
+      const holeInnerMat = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        side: THREE.DoubleSide
+      });
+
+      const HOLE_COUNT = 26;
+      for (let i = 0; i < HOLE_COUNT; i++) {
+        const group = new THREE.Group();
+        const ring = new THREE.Mesh(holeOuterGeo, holeOuterMat);
+        const fill = new THREE.Mesh(holeInnerGeo, holeInnerMat);
+        group.add(ring);
+        group.add(fill);
+
+        const x = -BAR_HALF + 0.3 + Math.random() * (BAR_HALF - 1.25);
+        const y = BAR_Y + (Math.random() - 0.5) * (BAR_H - 0.45);
+        const z = (Math.random() - 0.5) * (BAR_D - 0.45);
+        group.position.set(x, y, z);
+        group.renderOrder = 4;
+        scene.add(group);
+
+        holes.push({
+          mesh: group,
+          vx: (Math.random() - 0.5) * 0.9,
+          vy: (Math.random() - 0.5) * 0.9,
+          vz: (Math.random() - 0.5) * 0.9,
+          phase: Math.random() * Math.PI * 2,
+          baseMat: holeOuterMat
+        });
+      }
+
+      // Free Electrons: solid bright cyan spheres
+      const eGeo = new THREE.SphereGeometry(0.105, 16, 16);
+      const eMat = new THREE.MeshStandardMaterial({
+        color: 0x06b6d4,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.25,
+        roughness: 0.25,
+        metalness: 0.1
+      });
+
+      const ELECTRON_COUNT = 26;
+      for (let i = 0; i < ELECTRON_COUNT; i++) {
+        const mesh = new THREE.Mesh(eGeo, eMat);
+        const x = 0.95 + Math.random() * (BAR_HALF - 1.25);
+        const y = BAR_Y + (Math.random() - 0.5) * (BAR_H - 0.45);
+        const z = (Math.random() - 0.5) * (BAR_D - 0.45);
+        mesh.position.set(x, y, z);
+        mesh.renderOrder = 4;
+        scene.add(mesh);
+
+        electrons.push({
+          mesh,
+          vx: (Math.random() - 0.5) * 0.9,
+          vy: (Math.random() - 0.5) * 0.9,
+          vz: (Math.random() - 0.5) * 0.9,
+          phase: Math.random() * Math.PI * 2,
+          baseMat: eMat
+        });
+      }
+    }
+
+    function buildWireLoopAndBattery() {
+      // Closed path for external wire loop (conventional current flow clockwise:
+      // Battery left -> P-side contact -> through bar -> N-side contact -> Battery right)
+      const wireYBottom = -2.35;
+      const xLeftOuter = -4.55;
+      const xRightOuter = 4.55;
+
+      const path = new THREE.CurvePath();
+      path.add(new THREE.LineCurve3(new THREE.Vector3(-0.95, wireYBottom, 0), new THREE.Vector3(xLeftOuter, wireYBottom, 0)));
+      path.add(new THREE.LineCurve3(new THREE.Vector3(xLeftOuter, wireYBottom, 0), new THREE.Vector3(xLeftOuter, BAR_Y, 0)));
+      path.add(new THREE.LineCurve3(new THREE.Vector3(xLeftOuter, BAR_Y, 0), new THREE.Vector3(-BAR_HALF - 0.25, BAR_Y, 0)));
+      const leftWireGeo = new THREE.TubeGeometry(path, 36, 0.085, 10, false);
+
+      const rightPath = new THREE.CurvePath();
+      rightPath.add(new THREE.LineCurve3(new THREE.Vector3(BAR_HALF + 0.25, BAR_Y, 0), new THREE.Vector3(xRightOuter, BAR_Y, 0)));
+      rightPath.add(new THREE.LineCurve3(new THREE.Vector3(xRightOuter, BAR_Y, 0), new THREE.Vector3(xRightOuter, wireYBottom, 0)));
+      rightPath.add(new THREE.LineCurve3(new THREE.Vector3(xRightOuter, wireYBottom, 0), new THREE.Vector3(0.95, wireYBottom, 0)));
+      const rightWireGeo = new THREE.TubeGeometry(rightPath, 36, 0.085, 10, false);
+
+      wireMat = new THREE.MeshStandardMaterial({
+        color: 0x334155,
+        metalness: 0.4,
+        roughness: 0.4
+      });
+      scene.add(new THREE.Mesh(leftWireGeo, wireMat));
+      scene.add(new THREE.Mesh(rightWireGeo, wireMat));
+
+      // Corner joints for clean rounded look
+      const jointGeo = new THREE.SphereGeometry(0.11, 12, 12);
+      for (const [jx, jy] of [
+        [xLeftOuter, wireYBottom],
+        [xLeftOuter, BAR_Y],
+        [xRightOuter, wireYBottom],
+        [xRightOuter, BAR_Y]
+      ]) {
+        const j = new THREE.Mesh(jointGeo, wireMat);
+        j.position.set(jx, jy, 0);
+        scene.add(j);
+      }
+
+      // Full loop curve for animated current pulses (left -> top -> right -> bottom -> left)
+      loopCurve = new THREE.CurvePath();
+      loopCurve.add(new THREE.LineCurve3(new THREE.Vector3(-0.95, wireYBottom, 0), new THREE.Vector3(xLeftOuter, wireYBottom, 0)));
+      loopCurve.add(new THREE.LineCurve3(new THREE.Vector3(xLeftOuter, wireYBottom, 0), new THREE.Vector3(xLeftOuter, BAR_Y, 0)));
+      loopCurve.add(new THREE.LineCurve3(new THREE.Vector3(xLeftOuter, BAR_Y, 0), new THREE.Vector3(xRightOuter, BAR_Y, 0)));
+      loopCurve.add(new THREE.LineCurve3(new THREE.Vector3(xRightOuter, BAR_Y, 0), new THREE.Vector3(xRightOuter, wireYBottom, 0)));
+      loopCurve.add(new THREE.LineCurve3(new THREE.Vector3(xRightOuter, wireYBottom, 0), new THREE.Vector3(0.95, wireYBottom, 0)));
+
+      // Glowing conventional current pulse beads along external wire
+      const pulseGeo = new THREE.SphereGeometry(0.135, 12, 12);
+      pulseMat = new THREE.MeshBasicMaterial({
+        color: 0x2563eb,
+        transparent: true,
+        opacity: 0
+      });
+      const PULSE_COUNT = 12;
+      for (let i = 0; i < PULSE_COUNT; i++) {
+        const m = new THREE.Mesh(pulseGeo, pulseMat);
+        m.visible = false;
+        scene.add(m);
+        pulseMeshes.push(m);
+      }
+
+      // Battery Housing at bottom center
+      const batBody = new THREE.Mesh(
+        new THREE.BoxGeometry(1.9, 0.92, 0.95),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.2 })
+      );
+      batBody.position.set(0, wireYBottom, 0);
+      scene.add(batBody);
+
+      const capGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.22, 18);
+      capGeo.rotateZ(Math.PI / 2);
+      const capMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.75, roughness: 0.25 });
+      const leftCap = new THREE.Mesh(capGeo, capMat);
+      leftCap.position.set(-1.02, wireYBottom, 0);
+      scene.add(leftCap);
+      const rightCap = new THREE.Mesh(capGeo, capMat);
+      rightCap.position.set(1.02, wireYBottom, 0);
+      scene.add(rightCap);
+
+      // Battery symbol label on front face
+      const batLabelTex = makeBadgeTexture("DC Supply", "#0F172A", "#F8FAFC", "#475569", 256, 80, 38);
+      const batLabel = new THREE.Sprite(new THREE.SpriteMaterial({ map: batLabelTex, transparent: true }));
+      batLabel.position.set(0, wireYBottom, 0.56);
+      batLabel.scale.set(1.45, 0.46, 1);
+      scene.add(batLabel);
+
+      // Flipping polarity badges (+ / −) on Battery Left & Right terminals
+      batteryLeftBadge = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
+      batteryLeftBadge.position.set(-1.62, wireYBottom + 0.55, 0.35);
+      batteryLeftBadge.scale.set(0.66, 0.66, 1);
+      scene.add(batteryLeftBadge);
+
+      batteryRightBadge = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
+      batteryRightBadge.position.set(1.62, wireYBottom + 0.55, 0.35);
+      batteryRightBadge.scale.set(0.66, 0.66, 1);
+      scene.add(batteryRightBadge);
+
+      // Matching polarity indicators near the silicon bar contacts
+      anodeBadge = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
+      anodeBadge.position.set(-BAR_HALF - 0.14, BAR_Y + BAR_H / 2 + 0.5, 0);
+      anodeBadge.scale.set(0.56, 0.56, 1);
+      scene.add(anodeBadge);
+
+      cathodeBadge = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
+      cathodeBadge.position.set(BAR_HALF + 0.14, BAR_Y + BAR_H / 2 + 0.5, 0);
+      cathodeBadge.scale.set(0.56, 0.56, 1);
+      scene.add(cathodeBadge);
+    }
+
+    function buildStageLabels() {
+      labelP = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
+      labelP.position.set(-2.3, BAR_Y + BAR_H / 2 + 0.6, 0);
+      labelP.scale.set(1.9, 0.56, 1);
+      scene.add(labelP);
+
+      labelDep = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
+      labelDep.position.set(0, BAR_Y + BAR_H / 2 + 0.6, 0);
+      labelDep.scale.set(2.3, 0.56, 1);
+      scene.add(labelDep);
+
+      labelN = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
+      labelN.position.set(2.3, BAR_Y + BAR_H / 2 + 0.6, 0);
+      labelN.scale.set(1.9, 0.56, 1);
+      scene.add(labelN);
+    }
+
+    let polarityTextures = null;
+
+    function getPolarityTextures() {
+      if (!polarityTextures) {
+        polarityTextures = {
+          normal: {
+            plus: makeBadgeTexture("+", "#DC2626", "#FFFFFF", "#991B1B", 128, 128, 86),
+            minus: makeBadgeTexture("−", "#2563EB", "#FFFFFF", "#1E40AF", 128, 128, 86),
+            neutral: makeBadgeTexture("0V", "#E2E8F0", "#334155", "#64748B", 128, 128, 52)
+          },
+          proj: {
+            plus: makeBadgeTexture("+", "#E60026", "#FFFFFF", "#020617", 128, 128, 86),
+            minus: makeBadgeTexture("−", "#0055FF", "#FFFFFF", "#020617", 128, 128, 86),
+            neutral: makeBadgeTexture("0V", "#FFFFFF", "#020617", "#020617", 128, 128, 52)
+          }
+        };
+      }
+      return isProjector() ? polarityTextures.proj : polarityTextures.normal;
+    }
+
+    function updatePolarityBadges() {
+      const tex = getPolarityTextures();
+
+      const assign = (sprite, texture) => {
+        if (sprite.material.map !== texture) {
+          sprite.material.map = texture;
+          sprite.material.needsUpdate = true;
+        }
+      };
+
+      if (simState.voltage > 0.01) {
+        // Forward bias: + on P-side (left), − on N-side (right)
+        assign(batteryLeftBadge, tex.plus);
+        assign(batteryRightBadge, tex.minus);
+        assign(anodeBadge, tex.plus);
+        assign(cathodeBadge, tex.minus);
+      } else if (simState.voltage < -0.01) {
+        // Reverse bias: − on P-side (left), + on N-side (right)
+        assign(batteryLeftBadge, tex.minus);
+        assign(batteryRightBadge, tex.plus);
+        assign(anodeBadge, tex.minus);
+        assign(cathodeBadge, tex.plus);
+      } else {
+        assign(batteryLeftBadge, tex.neutral);
+        assign(batteryRightBadge, tex.neutral);
+        assign(anodeBadge, tex.neutral);
+        assign(cathodeBadge, tex.neutral);
+      }
+    }
+
+    function applyProjectorTheme() {
+      if (!scene) return;
+      const proj = isProjector();
+
+      scene.background = new THREE.Color(proj ? 0xffffff : 0xf1f5f9);
+      pMat.color.setHex(proj ? 0xe60026 : 0xef4444);
+      pMat.opacity = proj ? 0.24 : 0.18;
+      pEdgeMat.color.setHex(proj ? 0xe60026 : 0xdc2626);
+
+      nMat.color.setHex(proj ? 0x0055ff : 0x2563eb);
+      nMat.opacity = proj ? 0.24 : 0.18;
+      nEdgeMat.color.setHex(proj ? 0x0055ff : 0x2563eb);
+
+      depMat.color.setHex(proj ? 0xffb000 : 0xfacc15);
+      depMat.opacity = proj ? 0.48 : 0.36;
+      depEdgeMat.color.setHex(proj ? 0xb45309 : 0xca8a04);
+
+      wireMat.color.setHex(proj ? 0x0a0a0a : 0x334155);
+      pulseMat.color.setHex(proj ? 0x0055ff : 0x2563eb);
+
+      if (holes.length) {
+        holes[0].baseMat.color.setHex(proj ? 0xe60026 : 0xe11d48);
+      }
+      if (electrons.length) {
+        electrons[0].baseMat.color.setHex(proj ? 0x0055ff : 0x06b6d4);
+      }
+
+      // Refresh stage labels
+      const setLabel = (sprite, text, bg, fg, border, w = 280) => {
+        if (sprite.material.map) sprite.material.map.dispose();
+        sprite.material.map = makeBadgeTexture(text, bg, fg, border, w, 82, 42);
+        sprite.material.needsUpdate = true;
+      };
+      setLabel(labelP, "P-Type", proj ? "#FFFFFF" : "#FEF2F2", proj ? "#E60026" : "#B91C1C", proj ? "#E60026" : "#FCA5A5", 260);
+      setLabel(labelDep, "Depletion Layer", proj ? "#FEF3C7" : "#FEFCE8", proj ? "#78350F" : "#854D0E", proj ? "#B45309" : "#EAB308", 360);
+      setLabel(labelN, "N-Type", proj ? "#FFFFFF" : "#EFF6FF", proj ? "#0055FF" : "#1D4ED8", proj ? "#0055FF" : "#93C5FD", 260);
+
+      // Refresh ion sprite textures
+      for (const item of ionSprites) {
+        item.sprite.material.map =
+          item.sign === "neg"
+            ? proj ? ionTextures.negProj : ionTextures.negNormal
+            : proj ? ionTextures.posProj : ionTextures.posNormal;
+        item.sprite.material.needsUpdate = true;
+      }
+
+      updatePolarityBadges();
+      drawIVCurve();
+    }
+
+    function handleResize() {
+      if (!renderer || !camera) return;
+      const w = ui.container.clientWidth || 640;
+      const h = ui.container.clientHeight || 400;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      drawIVCurve();
+    }
+
+    /* ----------------------------------------------------------------------
+       Synchronize UI + Physics State
+       ---------------------------------------------------------------------- */
+    function updateSimulation() {
+      const res = computeDiodePhysics(simState.materialKey, simState.voltage, simState.temperature);
+      simState.currentMa = res.currentMa;
+      simState.clamped = res.clamped;
+      simState.vtMv = res.vtMv;
+      simState.depletionWidth = res.depletionWidth;
+
+      // Readout labels
+      const vSign = simState.voltage > 0 ? "+" : simState.voltage < 0 ? "−" : "";
+      ui.voltageVal.textContent = vSign + Math.abs(simState.voltage).toFixed(1) + " V";
+      ui.tempVal.textContent = simState.temperature + " K";
+      ui.vtReadout.textContent = "Vₜ = " + res.vtMv.toFixed(1) + " mV";
+      ui.ivKneeNote.textContent = "Knee: ~" + res.mat.Vb.toFixed(1) + " V (" + res.mat.name + ")";
+
+      const iAbs = Math.max(0, res.currentMa);
+      const displayI = res.currentMa < -0.005 ? res.currentMa.toFixed(2) : iAbs.toFixed(2);
+      ui.currentVal.innerHTML = displayI + '<span class="meter-unit">mA</span>';
+      const conducting = res.currentMa >= 0.5;
+      ui.currentVal.classList.toggle("is-conducting", conducting);
+
+      const pct = Math.max(0, Math.min(100, (res.currentMa / I_CLAMP_MA) * 100));
+      ui.currentBar.style.width = pct.toFixed(1) + "%";
+      ui.currentBarWrap.setAttribute("aria-valuenow", String(Math.round(pct)));
+
+      // Bias pill & contextual classroom status
+      ui.biasPill.classList.remove("is-forward", "is-reverse");
+      if (simState.voltage > 0.05) {
+        ui.biasPill.classList.add("is-forward");
+        ui.biasLabel.textContent = "Forward Bias (" + vSign + Math.abs(simState.voltage).toFixed(1) + " V)";
+        if (simState.clamped) {
+          ui.currentNote.textContent = "Strong forward current (limited at 100 mA max).";
+          ui.depletionPill.textContent = "Depletion: Collapsed";
+        } else if (simState.voltage < res.mat.Vb) {
+          ui.currentNote.textContent = "Below barrier (" + res.mat.Vb.toFixed(1) + " V) — almost no conduction yet.";
+          ui.depletionPill.textContent = "Depletion: Narrowing";
+        } else {
+          ui.currentNote.textContent = "Barrier overcome — majority carriers cross continuously!";
+          ui.depletionPill.textContent = "Depletion: Very Thin";
+        }
+      } else if (simState.voltage < -0.05) {
+        ui.biasPill.classList.add("is-reverse");
+        ui.biasLabel.textContent = "Reverse Bias (" + vSign + Math.abs(simState.voltage).toFixed(1) + " V)";
+        ui.currentNote.textContent =
+          res.currentMa < -0.01
+            ? "Reverse blocking — only tiny minority leakage flows."
+            : "Reverse blocking — wide depletion layer stops current.";
+        ui.depletionPill.textContent = "Depletion: Widened";
+      } else {
+        ui.biasLabel.textContent = "Zero Bias (0.0 V)";
+        ui.currentNote.textContent = "Barrier equilibrium — zero net current.";
+        ui.depletionPill.textContent = "Depletion: Normal";
+      }
+
+      if (scene) {
+        updatePolarityBadges();
+      }
+      drawIVCurve();
+    }
+
+    /* ----------------------------------------------------------------------
+       Animation Loop (60 FPS target)
+       ---------------------------------------------------------------------- */
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      const tempFactor = 0.55 + ((simState.temperature - 250) / 150) * 1.15; // 0.55 -> 1.70
+      const mat = MATERIALS[simState.materialKey];
+      const targetW = simState.depletionWidth;
+
+      // Smoothly scale depletion region
+      depMesh.scale.x += (targetW - depMesh.scale.x) * Math.min(1, dt * 10);
+      depEdgeLines.scale.x = depMesh.scale.x;
+      const halfDep = depMesh.scale.x / 2;
+
+      // Reveal/hide fixed ions based on whether they sit inside the depletion region
+      for (const item of ionSprites) {
+        const inside = item.xAbs <= halfDep + 0.06;
+        const targetOpacity = inside ? 1.0 : 0.14;
+        item.sprite.material.opacity += (targetOpacity - item.sprite.material.opacity) * Math.min(1, dt * 10);
+      }
+
+      // Compute carrier drift regime
+      const isForwardConducting = simState.voltage >= mat.Vb - 0.08 && simState.currentMa > 0.25;
+      const driftSpeed = isForwardConducting
+        ? (0.9 + Math.min(simState.currentMa / I_CLAMP_MA, 1.0) * 2.8) * (0.85 + 0.3 * tempFactor)
+        : 0;
+
+      const yMin = BAR_Y - BAR_H / 2 + 0.22;
+      const yMax = BAR_Y + BAR_H / 2 - 0.22;
+      const zLim = BAR_D / 2 - 0.22;
+
+      // Update Holes (P-side majority, move left → right when conducting)
+      for (const h of holes) {
+        h.mesh.lookAt(camera.position);
+
+        // Thermal jitter scaled by temperature
+        const jitter = 0.65 * tempFactor;
+        h.mesh.position.y += (h.vy * jitter + Math.sin(elapsed * 2.2 * tempFactor + h.phase) * 0.22) * dt;
+        h.mesh.position.z += (h.vz * jitter + Math.cos(elapsed * 1.9 * tempFactor + h.phase) * 0.22) * dt;
+
+        if (isForwardConducting) {
+          h.mesh.position.x += (driftSpeed + h.vx * 0.25 * tempFactor) * dt;
+          if (h.mesh.position.x > BAR_HALF - 0.22) {
+            h.mesh.position.x = -BAR_HALF + 0.25;
+          }
+        } else {
+          // Bounced back by depletion barrier edge (on P-side: x <= -halfDep - 0.15)
+          const rightWall = -halfDep - 0.18;
+          const biasPull = simState.voltage < 0 ? -0.9 : simState.voltage * 0.4;
+          h.mesh.position.x += (h.vx * jitter + biasPull) * dt;
+
+          if (h.mesh.position.x > rightWall) {
+            h.mesh.position.x = rightWall;
+            h.vx = -Math.abs(h.vx);
+          }
+          if (h.mesh.position.x < -BAR_HALF + 0.22) {
+            h.mesh.position.x = -BAR_HALF + 0.22;
+            h.vx = Math.abs(h.vx);
+          }
+        }
+
+        if (h.mesh.position.y > yMax) { h.mesh.position.y = yMax; h.vy = -Math.abs(h.vy); }
+        if (h.mesh.position.y < yMin) { h.mesh.position.y = yMin; h.vy = Math.abs(h.vy); }
+        if (h.mesh.position.z > zLim) { h.mesh.position.z = zLim; h.vz = -Math.abs(h.vz); }
+        if (h.mesh.position.z < -zLim) { h.mesh.position.z = -zLim; h.vz = Math.abs(h.vz); }
+      }
+
+      // Update Free Electrons (N-side majority, move right → left when conducting)
+      for (const e of electrons) {
+        const jitter = 0.72 * tempFactor;
+        e.mesh.position.y += (e.vy * jitter + Math.sin(elapsed * 2.5 * tempFactor + e.phase) * 0.24) * dt;
+        e.mesh.position.z += (e.vz * jitter + Math.cos(elapsed * 2.1 * tempFactor + e.phase) * 0.24) * dt;
+
+        if (isForwardConducting) {
+          e.mesh.position.x -= (driftSpeed * 1.15 - e.vx * 0.25 * tempFactor) * dt;
+          if (e.mesh.position.x < -BAR_HALF + 0.22) {
+            e.mesh.position.x = BAR_HALF - 0.25;
+          }
+        } else {
+          // Bounced back by depletion barrier edge (on N-side: x >= halfDep + 0.15)
+          const leftWall = halfDep + 0.18;
+          const biasPull = simState.voltage < 0 ? 0.9 : -simState.voltage * 0.4;
+          e.mesh.position.x += (e.vx * jitter + biasPull) * dt;
+
+          if (e.mesh.position.x < leftWall) {
+            e.mesh.position.x = leftWall;
+            e.vx = Math.abs(e.vx);
+          }
+          if (e.mesh.position.x > BAR_HALF - 0.22) {
+            e.mesh.position.x = BAR_HALF - 0.22;
+            e.vx = -Math.abs(e.vx);
+          }
+        }
+
+        if (e.mesh.position.y > yMax) { e.mesh.position.y = yMax; e.vy = -Math.abs(e.vy); }
+        if (e.mesh.position.y < yMin) { e.mesh.position.y = yMin; e.vy = Math.abs(e.vy); }
+        if (e.mesh.position.z > zLim) { e.mesh.position.z = zLim; e.vz = -Math.abs(e.vz); }
+        if (e.mesh.position.z < -zLim) { e.mesh.position.z = -zLim; e.vz = Math.abs(e.vz); }
+      }
+
+      // Animate conventional current pulses along external wire loop when conducting
+      const flowStrength = Math.min(1, Math.max(0, simState.currentMa / I_CLAMP_MA));
+      const showPulses = simState.currentMa >= 0.4;
+      pulseMat.opacity = showPulses ? 0.35 + flowStrength * 0.65 : 0;
+      if (showPulses) {
+        currentPulsePhase = (currentPulsePhase + dt * (0.06 + flowStrength * 0.3)) % 1;
+        for (let i = 0; i < pulseMeshes.length; i++) {
+          const u = (currentPulsePhase + i / pulseMeshes.length) % 1;
+          const pt = loopCurve.getPointAt(u);
+          // Hide beads passing directly inside the silicon bar so they don't clutter carriers
+          const insideBar = pt.y > BAR_Y - 0.2 && pt.x > -BAR_HALF - 0.2 && pt.x < BAR_HALF + 0.2;
+          pulseMeshes[i].visible = !insideBar;
+          pulseMeshes[i].position.copy(pt);
+        }
+      } else {
+        for (const m of pulseMeshes) m.visible = false;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    /* ----------------------------------------------------------------------
+       Event Bindings
+       ---------------------------------------------------------------------- */
+    ui.voltageSlider.addEventListener("input", () => {
+      simState.voltage = parseFloat(ui.voltageSlider.value);
+      updateSimulation();
+    });
+
+    ui.tempSlider.addEventListener("input", () => {
+      simState.temperature = parseInt(ui.tempSlider.value, 10);
+      updateSimulation();
+    });
+
+    ui.matButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        simState.materialKey = btn.dataset.mat;
+        ui.matButtons.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("is-active", active);
+          b.setAttribute("aria-pressed", String(active));
+        });
+        updateSimulation();
+      });
+    });
+
+    ui.presetButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const v = parseFloat(btn.dataset.v);
+        simState.voltage = v;
+        ui.voltageSlider.value = String(v);
+        updateSimulation();
+      });
+    });
+
+    /* ----------------------------------------------------------------------
+       Boot
+       ---------------------------------------------------------------------- */
+    updateSimulation();
+    if (initThree()) {
+      updatePolarityBadges();
+      animate();
+    }
+  </script>
+</body>
+</html>

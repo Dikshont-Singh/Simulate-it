@@ -1,0 +1,21 @@
+D:\Simulate-it\
+├── index.html                  # Landing page (reads from sims.json automatically)
+├── data/
+│   └── sims.json               # Master catalog of all chapters (add new sims here)
+├── assets/
+│   ├── css/
+│   │   └── classroom.css       # Shared Projector Mode & touch-friendly slider styles
+│   └── js/
+│       └── classroom.js        # Shared Projector Mode toggle & smartboard helpers
+├── sims/
+│   ├── _template/              # Copy this folder whenever you start a new chapter
+│   │   ├── index.html
+│   │   └── SPEC.md
+│   └── physics-ch14-pn-diode/  # Simulation #1
+│       ├── index.html
+│       └── SPEC.md             # 1-Page Physics Spec Sheet
+├── docs/
+│   └── DESIGN.md               # Shared UI & smartboard design rules
+├── README.md                   # Professional GitHub front page
+├── CONTRIBUTING.md             # Guide for other students/devs to add chapters
+└── LICENSE                     # MIT Open Source License

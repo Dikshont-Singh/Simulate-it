@@ -1,0 +1,87 @@
+{
+  "version": "1.0",
+  "title": "Simulate It",
+  "description": "Free and open-source interactive 3D simulation catalog for NCERT classrooms.",
+  "simulations": [
+    {
+      "id": "physics-ch14-pn-diode",
+      "title": "PN Junction Diode (3D)",
+      "subject": "Physics",
+      "class": "Class 12",
+      "chapterNumber": 14,
+      "chapter": "Ch 14 · Semiconductor Electronics",
+      "topic": "PN Junction & Biasing",
+      "status": "live",
+      "icon": "diode",
+      "path": "sims/physics-ch14-pn-diode/index.html",
+      "explanation": "Explore how a p-type and n-type semiconductor join to form a depletion region, creating a potential barrier that allows current to flow primarily in forward bias and blocks it in reverse bias.",
+      "derivationPlaceholder": "Key relation placeholder: Shockley diode equation I = I₀(e^(qV / ηkT) − 1) and built-in barrier potential V₀ = (kT / q) ln(NₐN_d / nᵢ²).",
+      "concepts": [
+        "Diffusion of majority carriers across the junction leaves immobile ions that form the depletion layer.",
+        "Forward bias narrows the depletion region and lowers the barrier potential, enabling significant current above the knee voltage.",
+        "Reverse bias widens the depletion region; only a very small minority-carrier drift current flows until breakdown.",
+        "Used as the fundamental building block for half-wave and full-wave rectifiers in NCERT Class 12."
+      ]
+    },
+    {
+      "id": "physics-ch04-magnetic-field",
+      "title": "Magnetic Field Lines (3D)",
+      "subject": "Physics",
+      "class": "Class 12",
+      "chapterNumber": 4,
+      "chapter": "Ch 4 · Moving Charges & Magnetism",
+      "topic": "Current Loops & Solenoids",
+      "status": "Coming Soon",
+      "icon": "magnet",
+      "path": "sims/physics-ch04-magnetic-field/index.html",
+      "explanation": "Visualize concentric magnetic field lines around a straight current-carrying wire, a circular loop, and inside an ideal solenoid using the right-hand thumb rule in three dimensions.",
+      "derivationPlaceholder": "Key relation placeholder: Biot–Savart law dB = (μ₀ / 4π) (I dl sinθ / r²) and solenoid interior field B = μ₀ n I.",
+      "concepts": [
+        "Magnetic field lines always form closed continuous loops and never intersect each other.",
+        "Direction of the field around a straight conductor follows the right-hand thumb rule.",
+        "Inside a long solenoid, field lines are nearly parallel and uniform, independent of radial position.",
+        "Field strength increases linearly with current I and the number of turns per unit length n."
+      ]
+    },
+    {
+      "id": "chemistry-ch04-vsepr",
+      "title": "Molecular Geometry (VSEPR)",
+      "subject": "Chemistry",
+      "class": "Class 11",
+      "chapterNumber": 4,
+      "chapter": "Ch 4 · Chemical Bonding",
+      "topic": "VSEPR & Bond Angles",
+      "status": "Coming Soon",
+      "icon": "molecule",
+      "path": "sims/chemistry-ch04-vsepr/index.html",
+      "explanation": "Inspect how bonding pairs and lone pairs of electrons arrange around a central atom to minimize electrostatic repulsion, shaping molecules like methane, ammonia, and water.",
+      "derivationPlaceholder": "Key relation placeholder: Steric number SN = (Bonding pairs) + (Lone pairs); repulsion order: lp–lp > lp–bp > bp–bp.",
+      "concepts": [
+        "Electron pairs around a central atom repel one another and stay as far apart as possible in 3D space.",
+        "Lone pairs occupy more space than bonding pairs, compressing bond angles below ideal geometric values.",
+        "Four electron pairs give tetrahedral (109.5°) in CH₄, trigonal pyramidal (~107°) in NH₃, and bent (~104.5°) in H₂O.",
+        "Multiple bonds are treated as a single electron domain when predicting approximate molecular geometry."
+      ]
+    },
+    {
+      "id": "math-ch11-vectors-3d",
+      "title": "Vectors & 3D Planes",
+      "subject": "Math",
+      "class": "Class 12",
+      "chapterNumber": 11,
+      "chapter": "Ch 11 · Three-Dimensional Geometry",
+      "topic": "Lines, Planes & Normal Vectors",
+      "status": "Coming Soon",
+      "icon": "axes",
+      "path": "sims/math-ch11-vectors-3d/index.html",
+      "explanation": "Rotate coordinate axes to connect vector equations with geometric objects in space, seeing how a normal vector fixes a plane's orientation and how two lines can be skew or intersecting.",
+      "derivationPlaceholder": "Key relation placeholder: Plane equation r · n̂ = d (Cartesian: ax + by + cz = d) and direction cosines l² + m² + n² = 1.",
+      "concepts": [
+        "A point in 3D space is uniquely located by an ordered triple (x, y, z) along mutually perpendicular axes.",
+        "Direction cosines are the cosines of the angles a directed line makes with the positive x, y, and z axes.",
+        "Any non-zero normal vector perpendicular to a plane determines its tilt uniquely up to parallel shifts.",
+        "Two lines in 3D space can be parallel, intersecting, or skew (neither parallel nor intersecting)."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+# --- Secrets & API Keys (NEVER upload) ---
+.env
+.env.*
+*.key
+*.pem
+config.json
+settings.json
+
+# --- Local AI CLI & Editor Folders ---
+.gemini/
+.antigravity/
+.vscode/
+.idea/
+
+# --- Windows System Files ---
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# --- macOS (in case contributors use Mac) ---
+.DS_Store
+
+# --- Logs, Backups & Temp Files ---
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+
+# --- Local Video Editing / Raw Media ---
+raw/
+*.mp4
+*.mov
+*.wav
+*.mp3
+
+# --- Node / Build Artifacts (future-proof) ---
+node_modules/
+dist/
+build/

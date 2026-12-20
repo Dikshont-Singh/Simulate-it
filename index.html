@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulate It</title>
+  <meta
+    name="description"
+    content="Free and open-source interactive 3D simulation workspace for NCERT classrooms."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="assets/css/classroom.css" />
+  <script src="assets/js/classroom.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to simulations</a>
+
+  <!-- Top Work-in-Progress Banner -->
+  <div class="wip-banner" role="status">
+    <div class="container wip-banner__inner">
+      <span class="wip-dot" aria-hidden="true"></span>
+      <p>
+        Work in Progress — Interactive 3D simulations are coming soon. Built free and open-source for NCERT classrooms.
+      </p>
+    </div>
+  </div>
+
+  <!-- Header & Navigation Bar -->
+  <header class="site-header">
+    <div class="container">
+      <div class="header-top">
+        <a href="index.html" class="brand" aria-label="Simulate It home">
+          <span class="brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 3.5L23.5 9v10L14 24.5 4.5 19V9L14 3.5z" />
+              <path d="M14 14l9.5-5" />
+              <path d="M14 14L4.5 9" />
+              <path d="M14 14v10.5" />
+            </svg>
+          </span>
+          <span class="brand__text">
+            <span class="brand__title">Simulate It</span>
+          </span>
+        </a>
+
+        <button
+          type="button"
+          id="projector-toggle"
+          class="projector-toggle"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="13" rx="2" />
+            <path d="M8 21h8" />
+            <path d="M12 17v4" />
+          </svg>
+          <span class="projector-toggle__label">Projector Mode</span>
+          <span class="projector-toggle__state" id="projector-state">Off</span>
+        </button>
+      </div>
+
+      <!-- Horizontal Filter Bar -->
+      <nav class="filter-bar" aria-label="Simulation filters">
+        <div class="filter-group filter-group--tabs">
+          <span class="filter-label" id="subject-label">Subject</span>
+          <div class="subject-tabs" role="group" aria-labelledby="subject-label">
+            <button type="button" class="tab-btn is-active" data-subject="All" aria-pressed="true">All</button>
+            <button type="button" class="tab-btn" data-subject="Physics" aria-pressed="false">Physics</button>
+            <button type="button" class="tab-btn" data-subject="Chemistry" aria-pressed="false">Chemistry</button>
+            <button type="button" class="tab-btn" data-subject="Math" aria-pressed="false">Math</button>
+          </div>
+        </div>
+
+        <div class="filter-group filter-group--selects">
+          <div class="select-field">
+            <label for="chapter-filter" class="filter-label">Chapter</label>
+            <select id="chapter-filter" class="filter-select">
+              <option value="All">All Chapters</option>
+            </select>
+          </div>
+
+          <div class="select-field">
+            <label for="topic-filter" class="filter-label">Topics</label>
+            <select id="topic-filter" class="filter-select">
+              <option value="All">All Topics</option>
+            </select>
+          </div>
+
+          <button type="button" id="clear-filters" class="btn-clear" hidden>
+            Clear
+          </button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main 2-Column Workspace Layout -->
+  <main id="main-content" class="workspace container">
+    <!-- Left / Main Area (~70%): Simulation Cards Grid -->
+    <section class="catalog-area" aria-labelledby="catalog-heading">
+      <div class="catalog-header">
+        <div>
+          <h1 id="catalog-heading" class="catalog-title">NCERT Simulations</h1>
+          <p class="catalog-subtitle" id="catalog-count" aria-live="polite">
+            Loading simulations…
+          </p>
+        </div>
+      </div>
+
+      <div id="sim-grid" class="sim-grid" aria-live="polite"></div>
+
+      <div id="empty-state" class="state-box" hidden>
+        <p class="state-box__title">No simulations match these filters.</p>
+        <p class="state-box__text">Try choosing another subject, chapter, or clearing your filters.</p>
+        <button type="button" id="empty-clear-btn" class="btn-secondary">Reset Filters</button>
+      </div>
+
+      <div id="error-state" class="state-box state-box--error" hidden>
+        <p class="state-box__title">Could not load simulation catalog</p>
+        <p class="state-box__text" id="error-message">
+          Make sure <code>data/sims.json</code> is accessible by opening this page through a local server (for example, <code>python -m http.server</code> or VS Code Live Server).
+        </p>
+      </div>
+    </section>
+
+    <!-- Right Sidebar (~30%): Sticky Help Bar -->
+    <aside class="help-bar" id="help-bar" aria-label="Help Bar">
+      <div class="help-bar__panel">
+        <div class="help-bar__header">
+          <div>
+            <p class="help-bar__eyebrow">Help Bar</p>
+            <h2 class="help-bar__title" id="help-title">Welcome to Simulate It</h2>
+          </div>
+          <button type="button" id="help-reset" class="help-reset-btn" hidden>
+            Reset
+          </button>
+        </div>
+
+        <div class="help-bar__meta" id="help-meta" hidden>
+          <span class="badge badge--chapter" id="help-chapter"></span>
+          <span class="status-pill" id="help-status"></span>
+        </div>
+
+        <div class="help-bar__welcome" id="help-welcome">
+          <p>
+            Select a simulation card on the left to preview its topic overview, key formulas, and NCERT takeaways before the 3D module launches.
+          </p>
+        </div>
+
+        <div class="help-sections" aria-live="polite">
+          <section class="help-section" aria-labelledby="help-explanation-heading">
+            <h3 id="help-explanation-heading" class="help-section__heading">
+              <span class="section-num" aria-hidden="true">1</span>
+              Explanation
+            </h3>
+            <p id="help-explanation" class="help-section__body help-section__body--muted">
+              A concise classroom summary of the selected simulation will appear here.
+            </p>
+          </section>
+
+          <section class="help-section" aria-labelledby="help-derivation-heading">
+            <h3 id="help-derivation-heading" class="help-section__heading">
+              <span class="section-num" aria-hidden="true">2</span>
+              Related Derivation
+            </h3>
+            <div class="derivation-box" id="help-derivation">
+              <span class="derivation-box__label">Formula &amp; Derivation Slot</span>
+              <p class="derivation-box__text" id="help-derivation-text">
+                Key equations and step-by-step derivations for the selected topic will be displayed in this box.
+              </p>
+            </div>
+          </section>
+
+          <section class="help-section" aria-labelledby="help-concepts-heading">
+            <h3 id="help-concepts-heading" class="help-section__heading">
+              <span class="section-num" aria-hidden="true">3</span>
+              Concepts
+            </h3>
+            <ul id="help-concepts" class="concept-list">
+              <li class="concept-list__placeholder">
+                Bulleted NCERT takeaways will appear here once you choose a card.
+              </li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <p>Simulate It — Free &amp; open-source learning shell for NCERT classrooms.</p>
+      <p class="site-footer__note">UI shell preview · 3D modules coming soon</p>
+    </div>
+  </footer>
+</body>
+</html>
