@@ -24,6 +24,46 @@
       ]
     },
     {
+      "id": "physics-ch11-photoelectric",
+      "title": "Photoelectric Effect (3D)",
+      "subject": "Physics",
+      "class": "Class 12",
+      "chapterNumber": 11,
+      "chapter": "Ch 11 · Dual Nature of Radiation and Matter",
+      "topic": "Photons, Work Function & Stopping Potential",
+      "status": "live",
+      "icon": "photon",
+      "path": "sims/physics-ch11-photoelectric/index.html",
+      "explanation": "Shine light of adjustable wavelength and intensity onto different metals inside a vacuum tube to see why frequency controls electron ejection and kinetic energy, while intensity controls the rate of emission (current).",
+      "derivationPlaceholder": "Einstein's photoelectric equation: K_max = E − φ₀ = eV₀, where photon energy E = hν = 1240 / λ(nm) eV.",
+      "concepts": [
+        "No electrons are emitted when photon energy E is below the metal's work function φ₀, regardless of light intensity.",
+        "Above the threshold frequency, maximum kinetic energy K_max increases linearly with frequency and does not depend on intensity.",
+        "Photoelectric current scales directly with light intensity because more photons eject more electrons per second.",
+        "Stopping potential V₀ is the negative collector voltage that turns back even the fastest photoelectrons, reducing current to zero."
+      ]
+    },
+    {
+      "id": "physics-ch10-ydse",
+      "title": "Young's Double Slit Experiment (3D)",
+      "subject": "Physics",
+      "class": "Class 12",
+      "chapterNumber": 10,
+      "chapter": "Ch. 10: Wave Optics",
+      "topic": "Interference & Fringe Width",
+      "status": "live",
+      "icon": "waves",
+      "path": "sims/physics-ch10-ydse/index.html",
+      "description": "Adjust wavelength, slit separation, and screen distance to watch live interference fringes form.",
+      "explanation": "Coherent light waves passing through two narrow slits overlap on a screen, creating alternating bright (constructive) and dark (destructive) interference fringes.",
+      "derivationPlaceholder": "Fringe Width: β = λD / d  |  Intensity: I = 4I₀ cos²(φ/2)",
+      "concepts": [
+        "Increasing wavelength (λ) or screen distance (D) spreads the fringes wider apart.",
+        "Increasing slit separation (d) packs the fringes closer together.",
+        "At the center of the screen, path difference is zero—always forming a bright central maximum."
+      ]
+    },
+    {
       "id": "physics-ch04-magnetic-field",
       "title": "Magnetic Field Lines (3D)",
       "subject": "Physics",

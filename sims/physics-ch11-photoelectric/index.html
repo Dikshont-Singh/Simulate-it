@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Photoelectric Effect (3D) — Simulate It</title>
+  <meta
+    name="description"
+    content="Interactive 3D Photoelectric Effect simulation for NCERT Class 12 Physics Chapter 11."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="../../assets/css/classroom.css" />
+  <script src="../../assets/js/classroom.js" defer></script>
+
+  <style>
+    /* Page-scoped layout & smartboard controls for Photoelectric Effect */
+    .sim-topbar {
+      background-color: var(--surface);
+      border-bottom: var(--border-width) solid var(--border);
+    }
+
+    .sim-topbar__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1rem;
+      padding-block: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-height: var(--touch-target);
+      padding: 0.5rem 0.95rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .back-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    .sim-heading {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .sim-heading__title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+    }
+
+    .sim-layout {
+      flex: 1 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.82fr) minmax(325px, 1fr);
+      gap: 1.25rem;
+      padding-block: 1.25rem 2rem;
+      align-items: start;
+    }
+
+    /* 3D Stage */
+    .stage-card {
+      position: relative;
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stage-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: clamp(390px, 64vh, 660px);
+      background-color: #F1F5F9;
+      touch-action: none;
+    }
+
+    html[data-projector="true"] .stage-canvas-wrap {
+      background-color: #FFFFFF;
+    }
+
+    #scene-container,
+    #scene-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .stage-overlay-top {
+      position: absolute;
+      top: 0.85rem;
+      left: 0.85rem;
+      right: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.85rem;
+      font-weight: 700;
+      background-color: rgba(255, 255, 255, 0.94);
+      color: var(--text);
+      border: var(--border-width) solid var(--border-strong);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+
+    .hud-pill__dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--text-muted);
+    }
+
+    .hud-pill.is-emitting {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .hud-pill.is-emitting .hud-pill__dot {
+      background-color: #06B6D4;
+    }
+
+    .hud-pill.is-stopped {
+      border-color: #DC2626;
+      color: #B91C1C;
+    }
+
+    .hud-pill.is-stopped .hud-pill__dot {
+      background-color: #DC2626;
+    }
+
+    html[data-projector="true"] .hud-pill {
+      background-color: #FFFFFF;
+      border-color: var(--text);
+      box-shadow: none;
+      font-size: 0.95rem;
+    }
+
+    .stage-overlay-bottom {
+      position: absolute;
+      bottom: 0.85rem;
+      left: 0.85rem;
+      right: 0.85rem;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.75rem;
+      pointer-events: none;
+    }
+
+    .stage-hint {
+      padding: 0.35rem 0.7rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      background-color: rgba(255, 255, 255, 0.9);
+      border: var(--border-width) solid var(--border);
+    }
+
+    html[data-projector="true"] .stage-hint {
+      color: var(--text);
+      border-color: var(--text);
+      background-color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .reset-view-btn {
+      pointer-events: auto;
+      min-height: var(--touch-target);
+      padding: 0.45rem 0.9rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: rgba(255, 255, 255, 0.96);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+
+    .reset-view-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    .stage-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem 1.2rem;
+      padding: 0.75rem 1rem;
+      border-top: var(--border-width) solid var(--border);
+      background-color: var(--surface);
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .swatch--photon {
+      border: 1.5px solid rgba(15, 23, 42, 0.35);
+      background-color: #8B5CF6;
+    }
+
+    .swatch--electron {
+      background-color: #06B6D4;
+      border: 1.5px solid #0E7490;
+    }
+
+    .swatch--tube {
+      border-radius: 3px;
+      background-color: #E0F2FE;
+      border: 1.5px solid #64748B;
+    }
+
+    .swatch--emitter {
+      border-radius: 2px;
+      background-color: #D4AF37;
+      border: 1.5px solid #475569;
+    }
+
+    /* Collapsible "Try This in Class" card */
+    .try-card {
+      margin-top: 1rem;
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .try-card__summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      min-height: 52px;
+      padding: 0.75rem 1.2rem;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+      user-select: none;
+    }
+
+    .try-card__summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .try-card__summary:hover {
+      background-color: var(--bg);
+    }
+
+    .try-card__summary-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .try-card__badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.15rem 0.55rem;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border: var(--border-width) solid var(--accent-soft-border);
+    }
+
+    .try-card__chevron {
+      width: 18px;
+      height: 18px;
+      transition: transform 150ms ease;
+      flex-shrink: 0;
+    }
+
+    .try-card[open] .try-card__chevron {
+      transform: rotate(180deg);
+    }
+
+    .try-card__body {
+      padding: 0 1.2rem 1.2rem;
+      border-top: var(--border-width) solid var(--border);
+    }
+
+    .try-list {
+      margin: 0.9rem 0 0;
+      padding-left: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .try-list li::marker {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Side Control Panel */
+    .control-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .panel-card {
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.1rem 1.2rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-card__label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 0.65rem;
+    }
+
+    /* 4-Tile Live Readouts Grid */
+    .readout-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+    }
+
+    .readout-tile {
+      background-color: var(--bg);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.65rem 0.75rem;
+    }
+
+    .readout-tile--accent {
+      background-color: var(--accent-soft);
+      border-color: var(--accent-soft-border);
+    }
+
+    .readout-tile__label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    .readout-tile__value {
+      margin-top: 0.25rem;
+      font-size: 1.3rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      line-height: 1.15;
+    }
+
+    .readout-tile--accent .readout-tile__value {
+      color: var(--accent);
+    }
+
+    .readout-tile__unit {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-left: 0.15rem;
+    }
+
+    .meter-bar {
+      margin-top: 0.75rem;
+      width: 100%;
+      height: 11px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-muted);
+      border: var(--border-width) solid var(--border);
+      overflow: hidden;
+    }
+
+    .meter-bar__fill {
+      height: 100%;
+      width: 0%;
+      background-color: var(--accent);
+      transition: width 90ms linear;
+    }
+
+    .meter-note {
+      margin-top: 0.45rem;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+      min-height: 1.25em;
+    }
+
+    /* Controls */
+    .control-group {
+      margin-bottom: 1rem;
+    }
+
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text);
+      margin-bottom: 0.35rem;
+    }
+
+    .metal-select {
+      width: 100%;
+      min-height: var(--touch-target);
+    }
+
+    .slider-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .slider-val {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-weight: 700;
+      font-size: 0.95rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      background-color: var(--accent-soft);
+      border: var(--border-width) solid var(--accent-soft-border);
+      border-radius: var(--radius-sm);
+      padding: 0.15rem 0.55rem;
+      white-space: nowrap;
+    }
+
+    .wavelength-chip {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(15, 23, 42, 0.35);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .touch-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: var(--touch-target);
+      margin: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .touch-slider::-webkit-slider-runnable-track {
+      height: 10px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-muted);
+      border: var(--border-width) solid var(--border-strong);
+    }
+
+    #wavelength-slider::-webkit-slider-runnable-track {
+      background: linear-gradient(
+        90deg,
+        #C4B5FD 0%,
+        #7C3AED 31%,
+        #2563EB 44%,
+        #06B6D4 53%,
+        #22C55E 62%,
+        #EAB308 70%,
+        #F97316 78%,
+        #DC2626 88%,
+        #991B1B 100%
+      );
+    }
+
+    #wavelength-slider::-moz-range-track {
+      background: linear-gradient(
+        90deg,
+        #C4B5FD 0%,
+        #7C3AED 31%,
+        #2563EB 44%,
+        #06B6D4 53%,
+        #22C55E 62%,
+        #EAB308 70%,
+        #F97316 78%,
+        #DC2626 88%,
+        #991B1B 100%
+      );
+    }
+
+    .touch-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      margin-top: -10px;
+      border-radius: 50%;
+      background-color: var(--accent);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+    }
+
+    .touch-slider::-moz-range-track {
+      height: 10px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-muted);
+      border: var(--border-width) solid var(--border-strong);
+    }
+
+    .touch-slider::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background-color: var(--accent);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+    }
+
+    html[data-projector="true"] .touch-slider::-webkit-slider-thumb {
+      border-color: #020617;
+      width: 32px;
+      height: 32px;
+      margin-top: -12px;
+    }
+
+    html[data-projector="true"] .touch-slider::-moz-range-thumb {
+      border-color: #020617;
+      width: 32px;
+      height: 32px;
+    }
+
+    .slider-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-top: -0.2rem;
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.35rem;
+      margin-top: 0.45rem;
+    }
+
+    .preset-row--3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .preset-btn {
+      min-height: var(--touch-target);
+      padding: 0.25rem 0.25rem;
+      border-radius: var(--radius-sm);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--bg);
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+
+    .preset-btn:hover {
+      background-color: var(--accent-soft);
+      border-color: var(--accent-soft-border);
+      color: var(--accent);
+    }
+
+    .equation-box {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      background-color: var(--bg);
+      border: var(--border-width) dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 0.65rem 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.35rem 0.75rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .webgl-fallback {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 2rem;
+      text-align: center;
+      color: var(--text);
+      background-color: var(--surface);
+    }
+
+    @media (max-width: 1024px) {
+      .sim-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .stage-canvas-wrap {
+        height: clamp(320px, 52vh, 480px);
+      }
+    }
+
+    @media (max-width: 560px) {
+      .sim-heading {
+        order: 3;
+        width: 100%;
+      }
+
+      .stage-hint {
+        display: none;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Fixed Design Corners Top Bar -->
+  <header class="sim-topbar">
+    <div class="container sim-topbar__inner">
+      <a href="../../index.html" class="back-btn">← Back to Simulate It</a>
+
+      <div class="sim-heading">
+        <h1 class="sim-heading__title">Photoelectric Effect (3D)</h1>
+        <span class="badge badge--chapter">Physics · Ch 11</span>
+      </div>
+
+      <button
+        type="button"
+        id="projector-toggle"
+        class="projector-toggle"
+        aria-pressed="false"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="4" width="20" height="13" rx="2" />
+          <path d="M8 21h8" />
+          <path d="M12 17v4" />
+        </svg>
+        <span class="projector-toggle__label">Projector Mode</span>
+        <span class="projector-toggle__state" id="projector-state">Off</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container sim-layout">
+    <!-- Left Column: Interactive 3D Vacuum Tube + Try This in Class -->
+    <div class="stage-column">
+      <section class="stage-card" aria-label="Interactive 3D photoelectric vacuum tube scene">
+        <div class="stage-canvas-wrap">
+          <div id="scene-container"></div>
+
+          <div class="stage-overlay-top">
+            <span id="emission-pill" class="hud-pill">
+              <span class="hud-pill__dot" aria-hidden="true"></span>
+              <span id="emission-label">No Emission (E &lt; φ₀)</span>
+            </span>
+            <span id="voltage-pill" class="hud-pill">0.0 V (Neutral)</span>
+          </div>
+
+          <div class="stage-overlay-bottom">
+            <span class="stage-hint">Drag to rotate · Pinch / scroll to zoom</span>
+            <button type="button" id="reset-view-btn" class="reset-view-btn">Reset View</button>
+          </div>
+
+          <div id="webgl-fallback" class="webgl-fallback" hidden>
+            <div>
+              <p><strong>Could not start the 3D scene.</strong></p>
+              <p style="margin-top:0.4rem;color:var(--text-muted);font-size:0.9rem;">
+                Check your internet connection (Three.js loads from jsDelivr CDN) and ensure WebGL is enabled in your browser.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-legend" aria-label="Apparatus legend">
+          <span class="legend-item"><span class="swatch swatch--photon" id="legend-photon-dot" aria-hidden="true"></span>Incoming Photons (hν)</span>
+          <span class="legend-item"><span class="swatch swatch--electron" aria-hidden="true"></span>Photoelectrons (e⁻)</span>
+          <span class="legend-item"><span class="swatch swatch--emitter" id="legend-emitter-dot" aria-hidden="true"></span>Emitter Plate (C)</span>
+          <span class="legend-item"><span class="swatch swatch--tube" aria-hidden="true"></span>Glass Vacuum Tube</span>
+        </div>
+      </section>
+
+      <!-- Collapsible "Try This in Class" Card (exact 3 questions from SPEC.md) -->
+      <details class="try-card" open>
+        <summary class="try-card__summary">
+          <span class="try-card__summary-left">
+            Try This in Class
+            <span class="try-card__badge">3 NCERT Questions</span>
+          </span>
+          <svg class="try-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </summary>
+        <div class="try-card__body">
+          <ol class="try-list">
+            <li>Set metal to <strong>Sodium</strong> and light to <strong>Red (<code>650 nm</code>)</strong>. Push <strong>Intensity to 100%</strong>. Why is the current still <code>0 mA</code>?</li>
+            <li>Slide wavelength down to <strong>Blue (<code>450 nm</code>)</strong>. Now slowly drag Voltage into the negative side until current hits <code>0 mA</code>. What is this voltage called?</li>
+            <li>Switch metal from <strong>Sodium</strong> to <strong>Copper</strong> at <code>450 nm</code>. Why did emission suddenly stop?</li>
+          </ol>
+        </div>
+      </details>
+    </div>
+
+    <!-- Right Column: Live Readouts + Touch-Friendly Controls -->
+    <aside class="control-panel" aria-label="Simulation controls and measurements">
+      <!-- Live Readouts -->
+      <section class="panel-card" aria-label="Live physics readouts">
+        <p class="panel-card__label">Live Readouts</p>
+        <div class="readout-grid">
+          <div class="readout-tile">
+            <p class="readout-tile__label">Photon Energy (E)</p>
+            <p class="readout-tile__value" id="readout-energy">2.76<span class="readout-unit">eV</span></p>
+          </div>
+          <div class="readout-tile">
+            <p class="readout-tile__label">Work Function (φ₀)</p>
+            <p class="readout-tile__value" id="readout-phi">2.30<span class="readout-unit">eV</span></p>
+          </div>
+          <div class="readout-tile">
+            <p class="readout-tile__label">Max KE (K<sub>max</sub>)</p>
+            <p class="readout-tile__value" id="readout-kmax">0.46<span class="readout-unit">eV</span></p>
+          </div>
+          <div class="readout-tile readout-tile--accent">
+            <p class="readout-tile__label">Current (I)</p>
+            <p class="readout-tile__value" id="readout-current">0.00<span class="readout-unit">mA</span></p>
+          </div>
+        </div>
+        <div class="meter-bar" role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" id="current-bar-wrap">
+          <div class="meter-bar__fill" id="current-bar"></div>
+        </div>
+        <p class="meter-note" id="physics-note">Electrons eject when E ≥ φ₀.</p>
+      </section>
+
+      <!-- Metal & Sliders -->
+      <section class="panel-card" aria-label="Light source and apparatus controls">
+        <p class="panel-card__label">Light Source &amp; Target Metal</p>
+
+        <div class="control-group">
+          <label for="metal-select" class="field-label">Target Emitter Metal</label>
+          <select id="metal-select" class="filter-select metal-select">
+            <option value="Na" selected>Sodium (Na) — 2.3 eV</option>
+            <option value="K">Potassium (K) — 2.2 eV</option>
+            <option value="Zn">Zinc (Zn) — 4.3 eV</option>
+            <option value="Cu">Copper (Cu) — 4.7 eV</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="slider-header">
+            <label for="wavelength-slider" class="field-label" style="margin:0;">Wavelength (λ)</label>
+            <span class="slider-val">
+              <span class="wavelength-chip" id="wavelength-chip" aria-hidden="true"></span>
+              <span id="wavelength-val">450 nm · Blue</span>
+            </span>
+          </div>
+          <input
+            type="range"
+            id="wavelength-slider"
+            class="touch-slider"
+            min="200"
+            max="750"
+            step="1"
+            value="450"
+          />
+          <div class="slider-scale">
+            <span>200 nm (UV)</span>
+            <span id="freq-readout">ν = 6.67 × 10¹⁴ Hz</span>
+            <span>750 nm (Red)</span>
+          </div>
+          <div class="preset-row" aria-label="Quick wavelength presets">
+            <button type="button" class="preset-btn" data-wl="250">250 nm<br />UV</button>
+            <button type="button" class="preset-btn" data-wl="450">450 nm<br />Blue</button>
+            <button type="button" class="preset-btn" data-wl="550">550 nm<br />Green</button>
+            <button type="button" class="preset-btn" data-wl="650">650 nm<br />Red</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="slider-header">
+            <label for="intensity-slider" class="field-label" style="margin:0;">Light Intensity (I)</label>
+            <span class="slider-val" id="intensity-val">60%</span>
+          </div>
+          <input
+            type="range"
+            id="intensity-slider"
+            class="touch-slider"
+            min="0"
+            max="100"
+            step="1"
+            value="60"
+          />
+          <div class="slider-scale">
+            <span>0% (Off)</span>
+            <span>50%</span>
+            <span>100% (Bright)</span>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="slider-header">
+            <label for="voltage-slider" class="field-label" style="margin:0;">Plate Voltage (V)</label>
+            <span class="slider-val" id="voltage-val">0.0 V</span>
+          </div>
+          <input
+            type="range"
+            id="voltage-slider"
+            class="touch-slider"
+            min="-4.0"
+            max="4.0"
+            step="0.1"
+            value="0.0"
+          />
+          <div class="slider-scale">
+            <span>−4.0 V (Retarding)</span>
+            <span>0 V</span>
+            <span>+4.0 V (Accelerating)</span>
+          </div>
+          <div class="preset-row preset-row--3" aria-label="Quick voltage presets">
+            <button type="button" class="preset-btn" data-v="-2.0">−2.0 V</button>
+            <button type="button" class="preset-btn" data-v="0.0">0.0 V</button>
+            <button type="button" class="preset-btn" data-v="2.0">+2.0 V</button>
+          </div>
+        </div>
+
+        <div class="equation-box" aria-label="Einstein photoelectric equation">
+          <span><strong>K<sub>max</sub> = E − φ₀</strong></span>
+          <span id="threshold-readout">λ₀ ≈ 539 nm (Na)</span>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    /* ----------------------------------------------------------------------
+       Physics Model (Exact equations from SPEC.md)
+       ---------------------------------------------------------------------- */
+    const METALS = {
+      Na: { name: "Sodium", symbol: "Na", phi: 2.3, color: 0xd9b96f },
+      K:  { name: "Potassium", symbol: "K", phi: 2.2, color: 0xc9c3dc },
+      Zn: { name: "Zinc", symbol: "Zn", phi: 4.3, color: 0x94a3b8 },
+      Cu: { name: "Copper", symbol: "Cu", phi: 4.7, color: 0xc87544 }
+    };
+
+    const MAX_SAT_CURRENT_MA = 10.0;
+
+    const simState = {
+      metalKey: "Na",
+      wavelengthNm: 450,
+      intensity: 60,
+      voltage: 0.0,
+      energyEv: 2.756,
+      phiEv: 2.3,
+      kMaxEv: 0.456,
+      currentMa: 0.0,
+      emitting: true,
+      stoppedByVoltage: false
+    };
+
+    function wavelengthToHex(nm) {
+      // Smooth spectral approximation from 200 nm (UV violet-white) to 750 nm (Red)
+      let r = 0, g = 0, b = 0;
+      if (nm < 380) {
+        // UV shown visibly as glowing violet-lavender (keeps contrast on white Projector Mode)
+        const t = Math.max(0, (nm - 200) / 180);
+        r = 0.66 - 0.14 * t;
+        g = 0.48 - 0.40 * t;
+        b = 1.0;
+      } else if (nm < 440) {
+        r = -(nm - 440) / (440 - 380);
+        g = 0.0;
+        b = 1.0;
+      } else if (nm < 490) {
+        r = 0.0;
+        g = (nm - 440) / (490 - 440);
+        b = 1.0;
+      } else if (nm < 510) {
+        r = 0.0;
+        g = 1.0;
+        b = -(nm - 510) / (510 - 490);
+      } else if (nm < 580) {
+        r = (nm - 510) / (580 - 510);
+        g = 1.0;
+        b = 0.0;
+      } else if (nm < 645) {
+        r = 1.0;
+        g = -(nm - 645) / (645 - 580);
+        b = 0.0;
+      } else {
+        r = 1.0;
+        g = 0.0;
+        b = 0.0;
+      }
+
+      // Gentle intensity falloff only at far red edge for realistic hue
+      let factor = 1.0;
+      if (nm > 700) {
+        factor = 0.45 + 0.55 * ((750 - nm) / 50);
+      }
+
+      const to255 = (v) => Math.max(0, Math.min(255, Math.round(v * factor * 255)));
+      const hex = (to255(r) << 16) | (to255(g) << 8) | to255(b);
+      return {
+        hex,
+        css: "#" + hex.toString(16).padStart(6, "0")
+      };
+    }
+
+    function getBandLabel(nm) {
+      if (nm < 380) return "UV";
+      if (nm < 440) return "Violet";
+      if (nm < 490) return "Blue";
+      if (nm < 520) return "Cyan";
+      if (nm < 565) return "Green";
+      if (nm < 590) return "Yellow";
+      if (nm < 625) return "Orange";
+      return "Red";
+    }
+
+    function computePhysics() {
+      const metal = METALS[simState.metalKey];
+      const E = 1240 / simState.wavelengthNm; // eV
+      const phi = metal.phi;
+      const kMax = Math.max(0, E - phi);
+      const emitting = E >= phi && simState.intensity > 0;
+      const V = simState.voltage;
+
+      let currentMa = 0;
+      let stoppedByVoltage = false;
+
+      if (emitting) {
+        const satI = MAX_SAT_CURRENT_MA * (simState.intensity / 100);
+        if (V >= 0) {
+          // Gentle rise to saturation current as accelerating voltage collects electrons
+          currentMa = satI * (0.92 + 0.08 * (1 - Math.exp(-V / 0.8)));
+        } else {
+          // Retarding potential: stops all electrons cleanly once |V| >= K_max (V0)
+          if (kMax <= 0 || Math.abs(V) >= kMax) {
+            currentMa = 0;
+            stoppedByVoltage = true;
+          } else {
+            const fraction = 1 - Math.abs(V) / kMax;
+            currentMa = satI * 0.92 * fraction;
+          }
+        }
+      }
+
+      simState.energyEv = E;
+      simState.phiEv = phi;
+      simState.kMaxEv = kMax;
+      simState.currentMa = currentMa;
+      simState.emitting = emitting;
+      simState.stoppedByVoltage = stoppedByVoltage;
+    }
+
+    /* ----------------------------------------------------------------------
+       DOM References
+       ---------------------------------------------------------------------- */
+    const ui = {
+      container: document.getElementById("scene-container"),
+      fallback: document.getElementById("webgl-fallback"),
+      metalSelect: document.getElementById("metal-select"),
+      wlSlider: document.getElementById("wavelength-slider"),
+      intSlider: document.getElementById("intensity-slider"),
+      vSlider: document.getElementById("voltage-slider"),
+      wlVal: document.getElementById("wavelength-val"),
+      wlChip: document.getElementById("wavelength-chip"),
+      freqReadout: document.getElementById("freq-readout"),
+      intVal: document.getElementById("intensity-val"),
+      vVal: document.getElementById("voltage-val"),
+      rEnergy: document.getElementById("readout-energy"),
+      rPhi: document.getElementById("readout-phi"),
+      rKmax: document.getElementById("readout-kmax"),
+      rCurrent: document.getElementById("readout-current"),
+      currentBar: document.getElementById("current-bar"),
+      currentBarWrap: document.getElementById("current-bar-wrap"),
+      physicsNote: document.getElementById("physics-note"),
+      thresholdReadout: document.getElementById("threshold-readout"),
+      emissionPill: document.getElementById("emission-pill"),
+      emissionLabel: document.getElementById("emission-label"),
+      voltagePill: document.getElementById("voltage-pill"),
+      legendPhotonDot: document.getElementById("legend-photon-dot"),
+      legendEmitterDot: document.getElementById("legend-emitter-dot"),
+      resetViewBtn: document.getElementById("reset-view-btn"),
+      wlPresets: document.querySelectorAll(".preset-btn[data-wl]"),
+      vPresets: document.querySelectorAll(".preset-btn[data-v]")
+    };
+
+    function isProjector() {
+      return document.documentElement.getAttribute("data-projector") === "true";
+    }
+
+    /* ----------------------------------------------------------------------
+       Canvas Badge Sprite Helpers
+       ---------------------------------------------------------------------- */
+    function makeBadgeTexture(text, bgColor, fgColor, borderColor, w = 256, h = 128, fontSize = 54) {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, w, h);
+
+      const r = h * 0.28;
+      const m = 8;
+      ctx.beginPath();
+      ctx.moveTo(m + r, m);
+      ctx.lineTo(w - m - r, m);
+      ctx.quadraticCurveTo(w - m, m, w - m, m + r);
+      ctx.lineTo(w - m, h - m - r);
+      ctx.quadraticCurveTo(w - m, h - m, w - m - r, h - m);
+      ctx.lineTo(m + r, h - m);
+      ctx.quadraticCurveTo(m, h - m, m, h - m - r);
+      ctx.lineTo(m, m + r);
+      ctx.quadraticCurveTo(m, m, m + r, m);
+      ctx.closePath();
+
+      ctx.fillStyle = bgColor;
+      ctx.fill();
+      if (borderColor) {
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 8;
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = fgColor;
+      ctx.font = `700 ${fontSize}px Inter, system-ui, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, w / 2, h / 2 + 2);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    /* ----------------------------------------------------------------------
+       Three.js Scene Setup (Vacuum Tube, Lamp, Emitter/Collector, Circuit)
+       ---------------------------------------------------------------------- */
+    const EMITTER_X = -2.35;
+    const COLLECTOR_X = 2.35;
+    const GAP_L = COLLECTOR_X - EMITTER_X; // 4.70 world units
+    const TUBE_Y = 0.55;
+    const WIRE_BOTTOM_Y = -2.3;
+    const LAMP_POS = new THREE.Vector3(-4.0, 3.05, 1.35);
+    const TARGET_EMITTER = new THREE.Vector3(EMITTER_X + 0.14, TUBE_Y + 0.05, 0);
+    const ACCEL_SCALE = 18.0; // Shared physics-to-world kinematics constant
+
+    let scene, camera, renderer, controls;
+    let emitterMat, collectorMat, tubeMat, tubeRimMat, wireMat;
+    let lampLensMat, beamMat, photonMat, electronMat;
+    let batteryLeftBadge, batteryRightBadge, emitterPolBadge, collectorPolBadge;
+    let labelEmitter, labelCollector, meterSprite, meterCanvas, meterCtx, meterTex;
+    let pulseMat, pulseMeshes = [], loopCurve;
+    let lastMeterText = "";
+    let polarityTextures = null;
+
+    // Particle pools
+    const photons = [];
+    const electrons = [];
+    const MAX_PHOTONS = 42;
+    const MAX_ELECTRONS = 48;
+    let photonSpawnAccum = 0;
+    let pulsePhase = 0;
+    let sharedPhotonGeo, sharedElectronGeo;
+
+    function initThree() {
+      try {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(isProjector() ? 0xffffff : 0xf1f5f9);
+
+        const w = ui.container.clientWidth || 800;
+        const h = ui.container.clientHeight || 500;
+        camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+        camera.position.set(0.3, 2.0, 11.8);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h);
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        ui.container.appendChild(renderer.domElement);
+
+        controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.07;
+        controls.target.set(0, -0.25, 0);
+        controls.minDistance = 5.5;
+        controls.maxDistance = 21;
+        controls.maxPolarAngle = Math.PI * 0.92;
+        controls.update();
+
+        // Studio lighting
+        scene.add(new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.15));
+        const keyLight = new THREE.DirectionalLight(0xffffff, 0.95);
+        keyLight.position.set(6, 10, 9);
+        scene.add(keyLight);
+        const rimLight = new THREE.DirectionalLight(0xe0f2fe, 0.5);
+        rimLight.position.set(-7, -3, -6);
+        scene.add(rimLight);
+
+        sharedPhotonGeo = new THREE.SphereGeometry(0.11, 12, 12);
+        sharedElectronGeo = new THREE.SphereGeometry(0.095, 12, 12);
+
+        buildVacuumTubeAndPlates();
+        buildLightLamp();
+        buildExternalCircuitAndMeter();
+        buildStageLabels();
+        applyLightColor();
+        applyProjectorTheme();
+
+        window.addEventListener("resize", handleResize);
+        window.addEventListener("projector-mode-change", applyProjectorTheme);
+        ui.resetViewBtn.addEventListener("click", resetCameraView);
+
+        return true;
+      } catch (err) {
+        console.error("Three.js init error:", err);
+        ui.fallback.hidden = false;
+        return false;
+      }
+    }
+
+    function resetCameraView() {
+      if (!camera || !controls) return;
+      camera.position.set(0.3, 2.0, 11.8);
+      controls.target.set(0, -0.25, 0);
+      controls.update();
+    }
+
+    function buildVacuumTubeAndPlates() {
+      // Horizontal glass cylinder (evacuated chamber)
+      const tubeRadius = 1.48;
+      const tubeLen = 6.1;
+      const tubeGeo = new THREE.CylinderGeometry(tubeRadius, tubeRadius, tubeLen, 36, 1, false);
+      tubeGeo.rotateZ(Math.PI / 2);
+
+      tubeMat = new THREE.MeshPhysicalMaterial({
+        color: 0xe0f2fe,
+        transparent: true,
+        opacity: 0.16,
+        roughness: 0.12,
+        metalness: 0.05,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const tubeMesh = new THREE.Mesh(tubeGeo, tubeMat);
+      tubeMesh.position.set(0, TUBE_Y, 0);
+      tubeMesh.renderOrder = 3;
+      scene.add(tubeMesh);
+
+      // Subtle crisp rim rings so glass tube silhouette reads cleanly on white Projector Mode
+      const ringGeo = new THREE.TorusGeometry(tubeRadius, 0.032, 10, 48);
+      ringGeo.rotateY(Math.PI / 2);
+      tubeRimMat = new THREE.MeshBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.65 });
+      for (const rx of [-tubeLen / 2, -tubeLen / 2 + 0.18, tubeLen / 2 - 0.18, tubeLen / 2]) {
+        const ring = new THREE.Mesh(ringGeo, tubeRimMat);
+        ring.position.set(rx, TUBE_Y, 0);
+        scene.add(ring);
+      }
+
+      // Metallic end flange caps (narrow rings leaving glass transparent)
+      const flangeGeo = new THREE.CylinderGeometry(tubeRadius + 0.06, tubeRadius + 0.06, 0.22, 32);
+      flangeGeo.rotateZ(Math.PI / 2);
+      const flangeMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.55, roughness: 0.35 });
+      for (const fx of [-tubeLen / 2 - 0.05, tubeLen / 2 + 0.05]) {
+        const fl = new THREE.Mesh(flangeGeo, flangeMat);
+        fl.position.set(fx, TUBE_Y, 0);
+        scene.add(fl);
+      }
+
+      // Emitter Plate (Cathode, left) — slightly curved concave metallic plate look via wide rounded plate
+      const plateGeo = new THREE.CylinderGeometry(0.95, 0.95, 0.18, 28);
+      plateGeo.rotateZ(Math.PI / 2);
+
+      emitterMat = new THREE.MeshStandardMaterial({
+        color: METALS[simState.metalKey].color,
+        metalness: 0.65,
+        roughness: 0.28
+      });
+      const emitterMesh = new THREE.Mesh(plateGeo, emitterMat);
+      emitterMesh.position.set(EMITTER_X, TUBE_Y, 0);
+      scene.add(emitterMesh);
+
+      // Collector Plate (Anode, right)
+      collectorMat = new THREE.MeshStandardMaterial({
+        color: 0x64748b,
+        metalness: 0.6,
+        roughness: 0.32
+      });
+      const collectorMesh = new THREE.Mesh(plateGeo, collectorMat);
+      collectorMesh.position.set(COLLECTOR_X, TUBE_Y, 0);
+      scene.add(collectorMesh);
+
+      // Thin metal lead rods exiting the glass tube to the outer wire junctions
+      const rodGeo = new THREE.CylinderGeometry(0.08, 0.08, 1.3, 12);
+      rodGeo.rotateZ(Math.PI / 2);
+      const rodMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.3 });
+      const leftRod = new THREE.Mesh(rodGeo, rodMat);
+      leftRod.position.set(EMITTER_X - 0.72, TUBE_Y, 0);
+      scene.add(leftRod);
+      const rightRod = new THREE.Mesh(rodGeo, rodMat);
+      rightRod.position.set(COLLECTOR_X + 0.72, TUBE_Y, 0);
+      scene.add(rightRod);
+
+      // Small quartz window ring on the tube facing the lamp
+      const winRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.55, 0.035, 10, 28),
+        tubeRimMat
+      );
+      winRing.position.set(-2.55, TUBE_Y + 1.15, 0.78);
+      winRing.lookAt(LAMP_POS);
+      scene.add(winRing);
+
+      // Shared materials for pooled photons & photoelectrons
+      photonMat = new THREE.MeshBasicMaterial({ color: wavelengthToHex(simState.wavelengthNm).hex });
+      electronMat = new THREE.MeshStandardMaterial({
+        color: 0x06b6d4,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.35,
+        roughness: 0.2
+      });
+    }
+
+    function buildLightLamp() {
+      const lampGroup = new THREE.Group();
+      lampGroup.position.copy(LAMP_POS);
+      lampGroup.lookAt(TARGET_EMITTER);
+
+      // Housing cylinder aligned along +Z (since lookAt points +Z at target)
+      const bodyGeo = new THREE.CylinderGeometry(0.36, 0.48, 1.05, 24);
+      bodyGeo.rotateX(Math.PI / 2);
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: 0x1e293b,
+        metalness: 0.45,
+        roughness: 0.4
+      });
+      const body = new THREE.Mesh(bodyGeo, bodyMat);
+      body.position.set(0, 0, -0.35);
+      lampGroup.add(body);
+
+      // Glowing front lens
+      const lensGeo = new THREE.CircleGeometry(0.39, 24);
+      lampLensMat = new THREE.MeshBasicMaterial({
+        color: wavelengthToHex(simState.wavelengthNm).hex,
+        side: THREE.DoubleSide
+      });
+      const lens = new THREE.Mesh(lensGeo, lampLensMat);
+      lens.position.set(0, 0, 0.19);
+      lampGroup.add(lens);
+
+      scene.add(lampGroup);
+
+      // Translucent light beam cone from lamp lens to emitter plate
+      const dist = LAMP_POS.distanceTo(TARGET_EMITTER) - 0.2;
+      const beamGeo = new THREE.CylinderGeometry(0.34, 0.85, dist, 24, 1, true);
+      beamGeo.rotateX(Math.PI / 2);
+      beamGeo.translate(0, 0, 0.2 + dist / 2);
+      beamMat = new THREE.MeshBasicMaterial({
+        color: wavelengthToHex(simState.wavelengthNm).hex,
+        transparent: true,
+        opacity: 0.12,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const beamMesh = new THREE.Mesh(beamGeo, beamMat);
+      beamMesh.renderOrder = 2;
+      lampGroup.add(beamMesh);
+    }
+
+    function buildExternalCircuitAndMeter() {
+      const xL = -4.25;
+      const xR = 4.25;
+
+      wireMat = new THREE.MeshStandardMaterial({
+        color: 0x334155,
+        metalness: 0.4,
+        roughness: 0.4
+      });
+
+      const leftPath = new THREE.CurvePath();
+      leftPath.add(new THREE.LineCurve3(new THREE.Vector3(-1.75, WIRE_BOTTOM_Y, 0), new THREE.Vector3(xL, WIRE_BOTTOM_Y, 0)));
+      leftPath.add(new THREE.LineCurve3(new THREE.Vector3(xL, WIRE_BOTTOM_Y, 0), new THREE.Vector3(xL, TUBE_Y, 0)));
+      leftPath.add(new THREE.LineCurve3(new THREE.Vector3(xL, TUBE_Y, 0), new THREE.Vector3(EMITTER_X - 1.35, TUBE_Y, 0)));
+      scene.add(new THREE.Mesh(new THREE.TubeGeometry(leftPath, 30, 0.08, 10, false), wireMat));
+
+      const rightPath = new THREE.CurvePath();
+      rightPath.add(new THREE.LineCurve3(new THREE.Vector3(COLLECTOR_X + 1.35, TUBE_Y, 0), new THREE.Vector3(xR, TUBE_Y, 0)));
+      rightPath.add(new THREE.LineCurve3(new THREE.Vector3(xR, TUBE_Y, 0), new THREE.Vector3(xR, WIRE_BOTTOM_Y, 0)));
+      rightPath.add(new THREE.LineCurve3(new THREE.Vector3(xR, WIRE_BOTTOM_Y, 0), new THREE.Vector3(1.95, WIRE_BOTTOM_Y, 0)));
+      scene.add(new THREE.Mesh(new THREE.TubeGeometry(rightPath, 30, 0.08, 10, false), wireMat));
+
+      // Bridge wire between Battery (−0.05) and Ammeter (+0.5)
+      const midWire = new THREE.LineCurve3(new THREE.Vector3(-0.05, WIRE_BOTTOM_Y, 0), new THREE.Vector3(0.45, WIRE_BOTTOM_Y, 0));
+      scene.add(new THREE.Mesh(new THREE.TubeGeometry(midWire, 8, 0.08, 10, false), wireMat));
+
+      // Rounded corner joints
+      const jointGeo = new THREE.SphereGeometry(0.105, 10, 10);
+      for (const [jx, jy] of [[xL, WIRE_BOTTOM_Y], [xL, TUBE_Y], [xR, WIRE_BOTTOM_Y], [xR, TUBE_Y]]) {
+        const j = new THREE.Mesh(jointGeo, wireMat);
+        j.position.set(jx, jy, 0);
+        scene.add(j);
+      }
+
+      // Full loop curve for animated current beads
+      loopCurve = new THREE.CurvePath();
+      loopCurve.add(new THREE.LineCurve3(new THREE.Vector3(COLLECTOR_X, TUBE_Y, 0), new THREE.Vector3(xR, TUBE_Y, 0)));
+      loopCurve.add(new THREE.LineCurve3(new THREE.Vector3(xR, TUBE_Y, 0), new THREE.Vector3(xR, WIRE_BOTTOM_Y, 0)));
+      loopCurve.add(new THREE.LineCurve3(new THREE.Vector3(xR, WIRE_BOTTOM_Y, 0), new THREE.Vector3(xL, WIRE_BOTTOM_Y, 0)));
+      loopCurve.add(new THREE.LineCurve3(new THREE.Vector3(xL, WIRE_BOTTOM_Y, 0), new THREE.Vector3(xL, TUBE_Y, 0)));
+      loopCurve.add(new THREE.LineCurve3(new THREE.Vector3(xL, TUBE_Y, 0), new THREE.Vector3(EMITTER_X, TUBE_Y, 0)));
+
+      const pulseGeo = new THREE.SphereGeometry(0.13, 10, 10);
+      pulseMat = new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0 });
+      for (let i = 0; i < 12; i++) {
+        const pm = new THREE.Mesh(pulseGeo, pulseMat);
+        pm.visible = false;
+        scene.add(pm);
+        pulseMeshes.push(pm);
+      }
+
+      // DC Battery Housing (left-of-center bottom)
+      const batBody = new THREE.Mesh(
+        new THREE.BoxGeometry(1.72, 0.88, 0.9),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.25 })
+      );
+      batBody.position.set(-0.9, WIRE_BOTTOM_Y, 0);
+      scene.add(batBody);
+
+      const batLabelTex = makeBadgeTexture("DC Supply", "#0F172A", "#F8FAFC", "#475569", 256, 80, 38);
+      const batLabel = new THREE.Sprite(new THREE.SpriteMaterial({ map: batLabelTex, transparent: true }));
+      batLabel.position.set(-0.9, WIRE_BOTTOM_Y, 0.54);
+      batLabel.scale.set(1.38, 0.44, 1);
+      scene.add(batLabel);
+
+      // 3D Live Ammeter Box (right-of-center bottom)
+      const ammeterBody = new THREE.Mesh(
+        new THREE.BoxGeometry(1.55, 0.88, 0.9),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.2 })
+      );
+      ammeterBody.position.set(1.2, WIRE_BOTTOM_Y, 0);
+      scene.add(ammeterBody);
+
+      meterCanvas = document.createElement("canvas");
+      meterCanvas.width = 256;
+      meterCanvas.height = 128;
+      meterCtx = meterCanvas.getContext("2d");
+      meterTex = new THREE.CanvasTexture(meterCanvas);
+      meterTex.colorSpace = THREE.SRGBColorSpace;
+      meterSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: meterTex, transparent: true }));
+      meterSprite.position.set(1.2, WIRE_BOTTOM_Y, 0.55);
+      meterSprite.scale.set(1.42, 0.72, 1);
+      scene.add(meterSprite);
+      update3DMeter(0);
+
+      // Flipping Polarity Badges (+ / −) on Battery and Emitter / Collector contacts
+      batteryLeftBadge = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
+      batteryLeftBadge.position.set(-2.05, WIRE_BOTTOM_Y + 0.56, 0.3);
+      batteryLeftBadge.scale.set(0.62, 0.62, 1);
+      scene.add(batteryLeftBadge);
+
+      batteryRightBadge = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
+      batteryRightBadge.position.set(0.18, WIRE_BOTTOM_Y + 0.56, 0.3);
+      batteryRightBadge.scale.set(0.62, 0.62, 1);
+      scene.add(batteryRightBadge);
+
+      emitterPolBadge = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
+      emitterPolBadge.position.set(EMITTER_X - 0.15, TUBE_Y + 2.02, 0);
+      emitterPolBadge.scale.set(0.55, 0.55, 1);
+      scene.add(emitterPolBadge);
+
+      collectorPolBadge = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
+      collectorPolBadge.position.set(COLLECTOR_X + 0.15, TUBE_Y + 2.02, 0);
+      collectorPolBadge.scale.set(0.55, 0.55, 1);
+      scene.add(collectorPolBadge);
+    }
+
+    function update3DMeter(mA) {
+      if (!meterCtx) return;
+      const text = mA.toFixed(2) + " mA";
+      const proj = isProjector();
+      const key = text + "|" + proj;
+      if (key === lastMeterText) return;
+      lastMeterText = key;
+
+      meterCtx.fillStyle = proj ? "#FFFFFF" : "#0F172A";
+      meterCtx.fillRect(0, 0, 256, 128);
+      meterCtx.strokeStyle = mA > 0.01 ? (proj ? "#0055FF" : "#38BDF8") : (proj ? "#020617" : "#475569");
+      meterCtx.lineWidth = 10;
+      meterCtx.strokeRect(5, 5, 246, 118);
+
+      meterCtx.fillStyle = proj ? "#334155" : "#94A3B8";
+      meterCtx.font = "700 24px Inter, system-ui, sans-serif";
+      meterCtx.textAlign = "center";
+      meterCtx.fillText("AMMETER", 128, 38);
+
+      meterCtx.fillStyle = mA > 0.01 ? (proj ? "#0055FF" : "#38BDF8") : (proj ? "#020617" : "#F8FAFC");
+      meterCtx.font = "700 46px Inter, system-ui, sans-serif";
+      meterCtx.fillText(text, 128, 92);
+
+      meterTex.needsUpdate = true;
+    }
+
+    function buildStageLabels() {
+      labelEmitter = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
+      labelEmitter.position.set(EMITTER_X - 0.15, TUBE_Y - 1.9, 0);
+      labelEmitter.scale.set(2.1, 0.54, 1);
+      scene.add(labelEmitter);
+
+      labelCollector = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
+      labelCollector.position.set(COLLECTOR_X + 0.15, TUBE_Y - 1.9, 0);
+      labelCollector.scale.set(2.2, 0.54, 1);
+      scene.add(labelCollector);
+    }
+
+    function getPolarityTextures() {
+      if (!polarityTextures) {
+        polarityTextures = {
+          normal: {
+            plus: makeBadgeTexture("+", "#DC2626", "#FFFFFF", "#991B1B", 128, 128, 86),
+            minus: makeBadgeTexture("−", "#2563EB", "#FFFFFF", "#1E40AF", 128, 128, 86),
+            neutral: makeBadgeTexture("0V", "#E2E8F0", "#334155", "#64748B", 128, 128, 52)
+          },
+          proj: {
+            plus: makeBadgeTexture("+", "#E60026", "#FFFFFF", "#020617", 128, 128, 86),
+            minus: makeBadgeTexture("−", "#0055FF", "#FFFFFF", "#020617", 128, 128, 86),
+            neutral: makeBadgeTexture("0V", "#FFFFFF", "#020617", "#020617", 128, 128, 52)
+          }
+        };
+      }
+      return isProjector() ? polarityTextures.proj : polarityTextures.normal;
+    }
+
+    function updatePolarityBadges() {
+      if (!batteryLeftBadge) return;
+      const tex = getPolarityTextures();
+      const assign = (sprite, t) => {
+        if (sprite.material.map !== t) {
+          sprite.material.map = t;
+          sprite.material.needsUpdate = true;
+        }
+      };
+
+      if (simState.voltage > 0.05) {
+        // Accelerating: Collector (+) on right, Emitter (−) on left
+        assign(batteryLeftBadge, tex.minus);
+        assign(batteryRightBadge, tex.plus);
+        assign(emitterPolBadge, tex.minus);
+        assign(collectorPolBadge, tex.plus);
+      } else if (simState.voltage < -0.05) {
+        // Retarding: Collector (−) on right, Emitter (+) on left (flips polarity!)
+        assign(batteryLeftBadge, tex.plus);
+        assign(batteryRightBadge, tex.minus);
+        assign(emitterPolBadge, tex.plus);
+        assign(collectorPolBadge, tex.minus);
+      } else {
+        assign(batteryLeftBadge, tex.neutral);
+        assign(batteryRightBadge, tex.neutral);
+        assign(emitterPolBadge, tex.neutral);
+        assign(collectorPolBadge, tex.neutral);
+      }
+    }
+
+    function applyLightColor() {
+      const col = wavelengthToHex(simState.wavelengthNm);
+      ui.wlChip.style.backgroundColor = col.css;
+      ui.legendPhotonDot.style.backgroundColor = col.css;
+      if (lampLensMat) {
+        lampLensMat.color.setHex(col.hex);
+        beamMat.color.setHex(col.hex);
+        beamMat.opacity = (simState.intensity / 100) * (isProjector() ? 0.24 : 0.15);
+        photonMat.color.setHex(col.hex);
+      }
+    }
+
+    function applyProjectorTheme() {
+      if (!scene) return;
+      const proj = isProjector();
+
+      scene.background = new THREE.Color(proj ? 0xffffff : 0xf1f5f9);
+      tubeMat.opacity = proj ? 0.12 : 0.16;
+      tubeRimMat.color.setHex(proj ? 0x020617 : 0x64748b);
+      tubeRimMat.opacity = proj ? 0.95 : 0.65;
+      wireMat.color.setHex(proj ? 0x0a0a0a : 0x334155);
+      electronMat.color.setHex(proj ? 0x0055ff : 0x06b6d4);
+      pulseMat.color.setHex(proj ? 0x0055ff : 0x06b6d4);
+      beamMat.opacity = (simState.intensity / 100) * (proj ? 0.24 : 0.15);
+
+      const setLabel = (sprite, text, bg, fg, border) => {
+        if (sprite.material.map) sprite.material.map.dispose();
+        sprite.material.map = makeBadgeTexture(text, bg, fg, border, 320, 82, 38);
+        sprite.material.needsUpdate = true;
+      };
+      setLabel(labelEmitter, "Emitter (C)", proj ? "#FEF3C7" : "#F8FAFC", proj ? "#020617" : "#1E293B", proj ? "#020617" : "#94A3B8");
+      setLabel(labelCollector, "Collector (A)", proj ? "#DBEAFE" : "#EFF6FF", proj ? "#020617" : "#1E3A8A", proj ? "#0055FF" : "#93C5FD");
+
+      updatePolarityBadges();
+      update3DMeter(simState.currentMa);
+    }
+
+    function handleResize() {
+      if (!renderer || !camera) return;
+      const w = ui.container.clientWidth || 640;
+      const h = ui.container.clientHeight || 400;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    /* ----------------------------------------------------------------------
+       Particle Spawning & Real-Time Physics Animation
+       ---------------------------------------------------------------------- */
+    function spawnPhoton() {
+      if (photons.length >= MAX_PHOTONS) return;
+      const mesh = new THREE.Mesh(sharedPhotonGeo, photonMat);
+      // Slight jitter across the lamp lens
+      const start = LAMP_POS.clone().add(new THREE.Vector3(
+        (Math.random() - 0.5) * 0.25,
+        (Math.random() - 0.5) * 0.25,
+        (Math.random() - 0.5) * 0.25
+      ));
+      const end = new THREE.Vector3(
+        EMITTER_X + 0.1,
+        TUBE_Y + (Math.random() - 0.5) * 1.1,
+        (Math.random() - 0.5) * 1.05
+      );
+      mesh.position.copy(start);
+      mesh.renderOrder = 4;
+      scene.add(mesh);
+
+      const dir = end.clone().sub(start).normalize();
+      photons.push({
+        mesh,
+        vel: dir.multiplyScalar(5.8),
+        targetY: end.y,
+        targetZ: end.z
+      });
+    }
+
+    function spawnElectron(hitY, hitZ) {
+      if (electrons.length >= MAX_ELECTRONS || !simState.emitting) return;
+      const mesh = new THREE.Mesh(sharedElectronGeo, electronMat);
+      mesh.position.set(EMITTER_X + 0.14, hitY, hitZ);
+      mesh.renderOrder = 5;
+      scene.add(mesh);
+
+      // Uniform energy fraction [0.05, 1.0] so visual turn-back matches current curve linearly!
+      const energyFrac = 0.05 + Math.random() * 0.95;
+      const K0 = Math.max(0.01, simState.kMaxEv * energyFrac);
+      const vx0 = Math.sqrt(2 * ACCEL_SCALE * K0);
+
+      electrons.push({
+        mesh,
+        vx: vx0,
+        vy: (Math.random() - 0.5) * 0.45,
+        vz: (Math.random() - 0.5) * 0.45,
+        age: 0
+      });
+    }
+
+    function removeParticle(list, idx) {
+      scene.remove(list[idx].mesh);
+      list.splice(idx, 1);
+    }
+
+    /* ----------------------------------------------------------------------
+       UI Synchronization
+       ---------------------------------------------------------------------- */
+    function updateUI() {
+      computePhysics();
+
+      const metal = METALS[simState.metalKey];
+      const freq1e14 = 3.0 / (simState.wavelengthNm / 100); // c / λ in 10^14 Hz
+      const band = getBandLabel(simState.wavelengthNm);
+      const thresholdNm = Math.round(1240 / metal.phi);
+
+      ui.wlVal.textContent = simState.wavelengthNm + " nm · " + band;
+      ui.freqReadout.textContent = "ν = " + freq1e14.toFixed(2) + " × 10¹⁴ Hz";
+      ui.intVal.textContent = simState.intensity + "%";
+
+      const vSign = simState.voltage > 0 ? "+" : simState.voltage < 0 ? "−" : "";
+      const vText = vSign + Math.abs(simState.voltage).toFixed(1) + " V";
+      ui.vVal.textContent = vText;
+
+      ui.rEnergy.innerHTML = simState.energyEv.toFixed(2) + '<span class="readout-unit">eV</span>';
+      ui.rPhi.innerHTML = simState.phiEv.toFixed(2) + '<span class="readout-unit">eV</span>';
+      ui.rKmax.innerHTML = simState.kMaxEv.toFixed(2) + '<span class="readout-unit">eV</span>';
+      ui.rCurrent.innerHTML = simState.currentMa.toFixed(2) + '<span class="readout-unit">mA</span>';
+
+      const pct = Math.max(0, Math.min(100, (simState.currentMa / MAX_SAT_CURRENT_MA) * 100));
+      ui.currentBar.style.width = pct.toFixed(1) + "%";
+      ui.currentBarWrap.setAttribute("aria-valuenow", simState.currentMa.toFixed(2));
+      ui.thresholdReadout.textContent = "λ₀ ≈ " + thresholdNm + " nm (" + metal.symbol + ")";
+
+      // Plate color matching chosen metal
+      const metalHex = "#" + metal.color.toString(16).padStart(6, "0");
+      ui.legendEmitterDot.style.backgroundColor = metalHex;
+      if (emitterMat) emitterMat.color.setHex(metal.color);
+
+      // HUD pills & contextual teaching note
+      ui.emissionPill.classList.remove("is-emitting", "is-stopped");
+      if (simState.intensity === 0) {
+        ui.emissionLabel.textContent = "Light Off (0%)";
+        ui.physicsNote.textContent = "Raise Intensity above 0% to send photons onto the emitter.";
+      } else if (simState.energyEv < simState.phiEv) {
+        ui.emissionPill.classList.add("is-stopped");
+        ui.emissionLabel.textContent = "No Emission (E < φ₀)";
+        ui.physicsNote.textContent =
+          "Photon energy (" + simState.energyEv.toFixed(2) + " eV) is below " +
+          metal.name + "'s work function (" + simState.phiEv.toFixed(1) + " eV). Intensity cannot eject electrons!";
+      } else if (simState.stoppedByVoltage) {
+        ui.emissionPill.classList.add("is-stopped");
+        ui.emissionLabel.textContent = "Stopped (|V| ≥ V₀)";
+        ui.physicsNote.textContent =
+          "Retarding voltage (" + vText + ") reaches/exceeds stopping potential V₀ = " +
+          simState.kMaxEv.toFixed(2) + " V — all electrons turn back!";
+      } else if (simState.voltage < 0) {
+        ui.emissionPill.classList.add("is-emitting");
+        ui.emissionLabel.textContent = "Retarded Flow";
+        ui.physicsNote.textContent =
+          "Slower electrons turn back; only the most energetic reach the collector.";
+      } else {
+        ui.emissionPill.classList.add("is-emitting");
+        ui.emissionLabel.textContent = "Emitting Photoelectrons";
+        ui.physicsNote.textContent =
+          "E ≥ φ₀: electrons fly with K_max = " + simState.kMaxEv.toFixed(2) + " eV. Higher intensity adds more electrons.";
+      }
+
+      if (simState.voltage > 0.05) {
+        ui.voltagePill.textContent = vText + " (Accelerating)";
+      } else if (simState.voltage < -0.05) {
+        ui.voltagePill.textContent = vText + " (Retarding)";
+      } else {
+        ui.voltagePill.textContent = "0.0 V (Neutral)";
+      }
+
+      applyLightColor();
+      updatePolarityBadges();
+      update3DMeter(simState.currentMa);
+    }
+
+    /* ----------------------------------------------------------------------
+       Animation Loop
+       ---------------------------------------------------------------------- */
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      // Spawn incoming photons scaled by intensity (0% = none, 100% = ~24/sec)
+      if (simState.intensity > 0) {
+        const spawnRate = 1.5 + (simState.intensity / 100) * 22.0;
+        photonSpawnAccum += dt * spawnRate;
+        while (photonSpawnAccum >= 1) {
+          photonSpawnAccum -= 1;
+          spawnPhoton();
+        }
+      }
+
+      // Move incoming photons toward Emitter plate
+      for (let i = photons.length - 1; i >= 0; i--) {
+        const p = photons[i];
+        p.mesh.position.addScaledVector(p.vel, dt);
+        if (p.mesh.position.x >= EMITTER_X + 0.08 || p.mesh.position.y <= TUBE_Y - 1.4) {
+          const hitY = Math.max(TUBE_Y - 0.8, Math.min(TUBE_Y + 0.8, p.mesh.position.y));
+          const hitZ = Math.max(-0.75, Math.min(0.75, p.mesh.position.z));
+          removeParticle(photons, i);
+          if (simState.emitting) {
+            spawnElectron(hitY, hitZ);
+          }
+        }
+      }
+
+      // Move ejected photoelectrons under exact uniform electric field acceleration
+      const ax = ACCEL_SCALE * (simState.voltage / GAP_L);
+      for (let i = electrons.length - 1; i >= 0; i--) {
+        const e = electrons[i];
+        e.age += dt;
+        e.vx += ax * dt;
+        e.mesh.position.x += e.vx * dt;
+        e.mesh.position.y += e.vy * dt;
+        e.mesh.position.z += e.vz * dt;
+
+        // Keep gently inside tube wall radius
+        const dy = e.mesh.position.y - TUBE_Y;
+        const dz = e.mesh.position.z;
+        const radSq = dy * dy + dz * dz;
+        if (radSq > 1.08 * 1.08) {
+          const r = Math.sqrt(radSq);
+          e.mesh.position.y = TUBE_Y + (dy / r) * 1.08;
+          e.mesh.position.z = (dz / r) * 1.08;
+          e.vy *= -0.5;
+          e.vz *= -0.5;
+        }
+
+        // Remove if collected, returned to emitter under retarding V, or timed out
+        if (e.mesh.position.x >= COLLECTOR_X - 0.08 || e.mesh.position.x <= EMITTER_X + 0.02 || e.age > 5.0) {
+          removeParticle(electrons, i);
+        }
+      }
+
+      // Animate conventional current pulses along external wire loop when I > 0
+      const flowNorm = Math.min(1, simState.currentMa / MAX_SAT_CURRENT_MA);
+      const showPulses = simState.currentMa >= 0.05;
+      pulseMat.opacity = showPulses ? 0.4 + flowNorm * 0.6 : 0;
+      if (showPulses) {
+        pulsePhase = (pulsePhase + dt * (0.07 + flowNorm * 0.28)) % 1;
+        for (let i = 0; i < pulseMeshes.length; i++) {
+          const u = (pulsePhase + i / pulseMeshes.length) % 1;
+          const pt = loopCurve.getPointAt(u);
+          // Hide when passing behind battery/ammeter housing
+          const behindBox = pt.y < WIRE_BOTTOM_Y + 0.2 && pt.x > -1.85 && pt.x < 2.05;
+          pulseMeshes[i].visible = !behindBox;
+          pulseMeshes[i].position.copy(pt);
+        }
+      } else {
+        for (const m of pulseMeshes) m.visible = false;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    /* ----------------------------------------------------------------------
+       Event Bindings
+       ---------------------------------------------------------------------- */
+    ui.metalSelect.addEventListener("change", () => {
+      simState.metalKey = ui.metalSelect.value;
+      updateUI();
+    });
+
+    ui.wlSlider.addEventListener("input", () => {
+      simState.wavelengthNm = parseInt(ui.wlSlider.value, 10);
+      updateUI();
+    });
+
+    ui.intSlider.addEventListener("input", () => {
+      simState.intensity = parseInt(ui.intSlider.value, 10);
+      updateUI();
+    });
+
+    ui.vSlider.addEventListener("input", () => {
+      simState.voltage = parseFloat(ui.vSlider.value);
+      updateUI();
+    });
+
+    ui.wlPresets.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        simState.wavelengthNm = parseInt(btn.dataset.wl, 10);
+        ui.wlSlider.value = String(simState.wavelengthNm);
+        updateUI();
+      });
+    });
+
+    ui.vPresets.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        simState.voltage = parseFloat(btn.dataset.v);
+        ui.vSlider.value = String(simState.voltage);
+        updateUI();
+      });
+    });
+
+    /* ----------------------------------------------------------------------
+       Boot
+       ---------------------------------------------------------------------- */
+    updateUI();
+    if (initThree()) {
+      animate();
+    }
+  </script>
+</body>
+</html>

@@ -53,6 +53,26 @@
       '<polyline points="19,13 24,8 29,13" />' +
       '<polygon points="24,18 35,23 24,28 13,23" stroke-dasharray="3 3" />' +
       "</svg>",
+    photon:
+      '<svg viewBox="0 0 48 48" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<line x1="36" y1="12" x2="36" y2="36" />' +
+      '<path d="M8 18c3-4 6 4 9 0s6 4 9 0" />' +
+      '<polyline points="21,14 27,18 21,22" />' +
+      '<circle cx="29" cy="31" r="3" fill="currentColor" />' +
+      '<line x1="24" y1="31" x2="12" y2="31" />' +
+      '<polyline points="16,27 11,31 16,35" />' +
+      "</svg>",
+    waves:
+      '<svg viewBox="0 0 48 48" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<line x1="15" y1="8" x2="15" y2="16" />' +
+      '<line x1="15" y1="21" x2="15" y2="27" />' +
+      '<line x1="15" y1="32" x2="15" y2="40" />' +
+      '<path d="M18 14a8 8 0 0 1 0 10" />' +
+      '<path d="M21 10a13 13 0 0 1 0 18" />' +
+      '<path d="M18 24a8 8 0 0 1 0 10" />' +
+      '<path d="M21 20a13 13 0 0 1 0 18" />' +
+      '<line x1="38" y1="8" x2="38" y2="40" />' +
+      "</svg>",
     default:
       '<svg viewBox="0 0 48 48" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<polygon points="24,6 40,15 40,33 24,42 8,33 8,15" />' +
