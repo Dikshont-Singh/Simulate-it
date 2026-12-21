@@ -1200,6 +1200,49 @@ html[data-projector="true"] .help-bar__welcome {
   font-weight: 500;
 }
 
+/* Minimal Credit Footer (shared across index, graph, notes & all sims) */
+.site-credit {
+  flex-shrink: 0;
+  text-align: center;
+  padding: 0.5rem 1rem;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+  background-color: var(--surface);
+  border-top: var(--border-width) solid var(--border);
+}
+
+.site-credit strong {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.site-credit a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.site-credit a:hover {
+  text-decoration: underline;
+}
+
+html[data-projector="true"] .site-credit {
+  color: #020617;
+  background-color: #FFFFFF;
+  border-top: 2px solid #020617;
+  font-size: 0.85rem;
+}
+
+html[data-projector="true"] .site-credit strong {
+  color: #020617;
+}
+
+html[data-projector="true"] .site-credit a {
+  color: #0055FF;
+  text-decoration: underline;
+}
+
 /* ==========================================================================
    Responsive Breakpoints (Laptops, Smartboards, Tablets, Phones)
    ========================================================================== */

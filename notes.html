@@ -58,7 +58,11 @@
       box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.06);
       flex-shrink: 0;
       z-index: 10;
-      padding-bottom: max(0.35rem, env(safe-area-inset-bottom, 0px));
+    }
+
+    .notes-credit {
+      padding: 0.25rem 0.75rem max(0.25rem, env(safe-area-inset-bottom, 0px));
+      font-size: 0.72rem;
     }
 
     html[data-theme="dark"]:not([data-projector="true"]) .board-toolbar {
@@ -1105,5 +1109,10 @@
       syncHistoryButtons();
     })();
   </script>
+
+  <footer class="site-credit notes-credit">
+    Built by <strong>Dikshant Singh</strong> ·
+    <a href="https://github.com/Dikshont-Singh/simulate-it" target="_blank" rel="noopener noreferrer">GitHub</a>
+  </footer>
 </body>
 </html>
