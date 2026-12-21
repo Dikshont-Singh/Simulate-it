@@ -7,6 +7,17 @@
   "use strict";
 
   const PROJECTOR_STORAGE_KEY = "student-hope-projector-mode";
+  const THEME_STORAGE_KEY = "simulate-it-theme";
+
+  const ID_ICON_MAP = {
+    "physics-ch10-ydse": "waves",
+    "physics-ch11-photoelectric": "photon",
+    "physics-ch12-rutherford": "atom",
+    "physics-ch14-pn-diode": "diode",
+    "physics-ch04-magnetic-field": "magnet",
+    "chemistry-ch04-vsepr": "molecule",
+    "math-ch11-vectors-3d": "axes"
+  };
 
   const DEFAULT_HELP = {
     title: "Welcome to Simulate It",
@@ -89,6 +100,65 @@
   };
 
   /* ------------------------------------------------------------------------
+     Dark / Light Theme Mode (shared across pages via localStorage)
+     ------------------------------------------------------------------------ */
+  function readStoredTheme() {
+    try {
+      const value = window.localStorage.getItem(THEME_STORAGE_KEY);
+      return value === "dark" ? "dark" : "light";
+    } catch (_err) {
+      return "light";
+    }
+  }
+
+  function saveTheme(theme) {
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme === "dark" ? "dark" : "light");
+    } catch (_err) {
+      /* Ignore storage errors in restricted browsing contexts */
+    }
+  }
+
+  function applyTheme(theme) {
+    const normalized = theme === "dark" ? "dark" : "light";
+    const isDark = normalized === "dark";
+    document.documentElement.setAttribute("data-theme", normalized);
+
+    const toggleBtn = document.getElementById("theme-toggle");
+    if (toggleBtn) {
+      toggleBtn.classList.toggle("is-dark", isDark);
+      toggleBtn.setAttribute("aria-pressed", String(isDark));
+      toggleBtn.setAttribute(
+        "aria-label",
+        isDark ? "Switch to light mode" : "Switch to dark mode"
+      );
+      const iconEl = toggleBtn.querySelector(".theme-toggle__icon");
+      const labelEl = toggleBtn.querySelector(".theme-toggle__label");
+      if (iconEl) iconEl.textContent = isDark ? "☀️" : "🌙";
+      if (labelEl) labelEl.textContent = isDark ? "Light Mode" : "Dark Mode";
+    }
+
+    window.dispatchEvent(
+      new CustomEvent("theme-change", { detail: { theme: normalized, isDark: isDark } })
+    );
+  }
+
+  function initThemeMode() {
+    const initial = readStoredTheme();
+    applyTheme(initial);
+
+    const toggleBtn = document.getElementById("theme-toggle");
+    if (!toggleBtn) return;
+
+    toggleBtn.addEventListener("click", function () {
+      const current = document.documentElement.getAttribute("data-theme");
+      const next = current === "dark" ? "light" : "dark";
+      applyTheme(next);
+      saveTheme(next);
+    });
+  }
+
+  /* ------------------------------------------------------------------------
      Projector Mode (shared across pages via localStorage)
      ------------------------------------------------------------------------ */
   function readStoredProjectorMode() {
@@ -146,22 +216,50 @@
     });
   }
 
-  /* Export small helper for future simulation pages */
-  window.StudentHopeClassroom = {
+  /* Export shared helpers for simulation pages */
+  const classroomAPI = {
     isProjectorMode: function () {
       return document.documentElement.getAttribute("data-projector") === "true";
     },
     setProjectorMode: function (enabled) {
       applyProjectorMode(enabled);
       saveProjectorMode(Boolean(enabled));
+    },
+    getTheme: function () {
+      return document.documentElement.getAttribute("data-theme") === "dark"
+        ? "dark"
+        : "light";
+    },
+    isDarkMode: function () {
+      return document.documentElement.getAttribute("data-theme") === "dark";
+    },
+    setTheme: function (theme) {
+      applyTheme(theme);
+      saveTheme(theme);
+    },
+    getStageBackgroundHex: function () {
+      if (document.documentElement.getAttribute("data-projector") === "true") {
+        return 0xffffff;
+      }
+      return document.documentElement.getAttribute("data-theme") === "dark"
+        ? 0x0b1120
+        : 0xf1f5f9;
     }
   };
+
+  window.SimulateItClassroom = classroomAPI;
+  window.StudentHopeClassroom = classroomAPI;
+
+  /* Apply persisted theme & projector attributes immediately to avoid flicker */
+  applyTheme(readStoredTheme());
+  applyProjectorMode(readStoredProjectorMode());
 
   /* ------------------------------------------------------------------------
      Catalog State & DOM References (Landing Page)
      ------------------------------------------------------------------------ */
   const state = {
     simulations: [],
+    classLevel: "All",
     subject: "All",
     chapter: "All",
     topic: "All",
@@ -173,11 +271,15 @@
       grid: document.getElementById("sim-grid"),
       count: document.getElementById("catalog-count"),
       emptyState: document.getElementById("empty-state"),
+      emptyTitle: document.getElementById("empty-state-title"),
+      emptyText: document.getElementById("empty-state-text"),
       errorState: document.getElementById("error-state"),
       errorMessage: document.getElementById("error-message"),
+      classSelect: document.getElementById("class-filter"),
       subjectTabs: document.querySelectorAll(".tab-btn[data-subject]"),
       chapterSelect: document.getElementById("chapter-filter"),
       topicSelect: document.getElementById("topic-filter"),
+      topicField: document.getElementById("topic-field"),
       clearBtn: document.getElementById("clear-filters"),
       emptyClearBtn: document.getElementById("empty-clear-btn"),
       helpBar: document.getElementById("help-bar"),
@@ -191,6 +293,42 @@
       helpDerivationText: document.getElementById("help-derivation-text"),
       helpConcepts: document.getElementById("help-concepts")
     };
+  }
+
+  function normalizeClassNumber(value) {
+    if (typeof value === "number" && Number.isFinite(value)) return value;
+    if (typeof value === "string") {
+      const match = value.match(/\d+/);
+      if (match) return parseInt(match[0], 10);
+    }
+    return 999;
+  }
+
+  function formatClassLabel(sim) {
+    const num = normalizeClassNumber(sim.class);
+    if (num !== 999) return "Class " + num;
+    return sim.class ? String(sim.class) : "";
+  }
+
+  function getChapterNumber(sim) {
+    if (typeof sim.chapterNumber === "number" && Number.isFinite(sim.chapterNumber)) {
+      return sim.chapterNumber;
+    }
+    if (typeof sim.chapter === "string") {
+      const match = sim.chapter.match(/\d+/);
+      if (match) return parseInt(match[0], 10);
+    }
+    return 999;
+  }
+
+  function sortSimulationsAscending(list) {
+    return list.slice().sort(function (a, b) {
+      const classDiff = normalizeClassNumber(a.class) - normalizeClassNumber(b.class);
+      if (classDiff !== 0) return classDiff;
+      const chDiff = getChapterNumber(a) - getChapterNumber(b);
+      if (chDiff !== 0) return chDiff;
+      return String(a.title || "").localeCompare(String(b.title || ""));
+    });
   }
 
   function isLiveStatus(status) {
@@ -208,10 +346,11 @@
   }
 
   function formatChapterShort(sim) {
-    const classPart = sim.class ? sim.class + " · " : "";
-    const chNum =
-      typeof sim.chapterNumber === "number" ? "Ch " + sim.chapterNumber : sim.chapter;
-    return classPart + chNum;
+    const cls = formatClassLabel(sim);
+    const classPart = cls ? cls + " · " : "";
+    const chNum = getChapterNumber(sim);
+    const chPart = chNum !== 999 ? "Ch. " + chNum : sim.chapter || "";
+    return classPart + chPart;
   }
 
   function getUniqueValues(items, key) {
@@ -225,6 +364,27 @@
       }
     });
     return result;
+  }
+
+  function getSortedChapters(items) {
+    const chapterMap = new Map();
+    items.forEach(function (sim) {
+      if (!sim.chapter) return;
+      const num = getChapterNumber(sim);
+      if (!chapterMap.has(sim.chapter)) {
+        chapterMap.set(sim.chapter, num);
+      } else if (num < chapterMap.get(sim.chapter)) {
+        chapterMap.set(sim.chapter, num);
+      }
+    });
+    return Array.from(chapterMap.entries())
+      .sort(function (a, b) {
+        if (a[1] !== b[1]) return a[1] - b[1];
+        return a[0].localeCompare(b[0]);
+      })
+      .map(function (entry) {
+        return entry[0];
+      });
   }
 
   function populateSelect(selectEl, allLabel, values, currentValue) {
@@ -249,11 +409,18 @@
   }
 
   function syncFilterOptions(refs) {
-    const bySubject = state.simulations.filter(function (sim) {
-      return state.subject === "All" || sim.subject === state.subject;
+    const byClassAndSubject = state.simulations.filter(function (sim) {
+      if (
+        state.classLevel !== "All" &&
+        normalizeClassNumber(sim.class) !== normalizeClassNumber(state.classLevel)
+      ) {
+        return false;
+      }
+      if (state.subject !== "All" && sim.subject !== state.subject) return false;
+      return true;
     });
 
-    const chapters = getUniqueValues(bySubject, "chapter");
+    const chapters = getSortedChapters(byClassAndSubject);
     state.chapter = populateSelect(
       refs.chapterSelect,
       "All Chapters",
@@ -261,32 +428,55 @@
       state.chapter
     );
 
-    const byChapter = bySubject.filter(function (sim) {
+    const byChapter = byClassAndSubject.filter(function (sim) {
       return state.chapter === "All" || sim.chapter === state.chapter;
     });
 
-    const topics = getUniqueValues(byChapter, "topic");
-    state.topic = populateSelect(
-      refs.topicSelect,
-      "All Topics",
-      topics,
-      state.topic
-    );
+    const hasAnyTopics = state.simulations.some(function (sim) {
+      return Boolean(sim.topic);
+    });
+    if (refs.topicField) {
+      refs.topicField.hidden = !hasAnyTopics;
+    }
+
+    if (hasAnyTopics) {
+      const topics = getUniqueValues(byChapter, "topic").sort(function (a, b) {
+        return a.localeCompare(b);
+      });
+      state.topic = populateSelect(
+        refs.topicSelect,
+        "All Topics",
+        topics,
+        state.topic
+      );
+    } else {
+      state.topic = "All";
+    }
 
     const hasActiveFilter =
-      state.subject !== "All" || state.chapter !== "All" || state.topic !== "All";
+      state.classLevel !== "All" ||
+      state.subject !== "All" ||
+      state.chapter !== "All" ||
+      state.topic !== "All";
     if (refs.clearBtn) {
       refs.clearBtn.hidden = !hasActiveFilter;
     }
   }
 
   function getFilteredSimulations() {
-    return state.simulations.filter(function (sim) {
+    const filtered = state.simulations.filter(function (sim) {
+      if (
+        state.classLevel !== "All" &&
+        normalizeClassNumber(sim.class) !== normalizeClassNumber(state.classLevel)
+      ) {
+        return false;
+      }
       if (state.subject !== "All" && sim.subject !== state.subject) return false;
       if (state.chapter !== "All" && sim.chapter !== state.chapter) return false;
       if (state.topic !== "All" && sim.topic !== state.topic) return false;
       return true;
     });
+    return sortSimulationsAscending(filtered);
   }
 
   /* ------------------------------------------------------------------------
@@ -351,6 +541,7 @@
     refs.helpExplanation.classList.remove("help-section__body--muted");
 
     refs.helpDerivationText.textContent =
+      sim.derivation ||
       sim.derivationPlaceholder ||
       "Key formulas and derivations for this topic will be added soon.";
 
@@ -396,7 +587,8 @@
 
     const iconWrap = document.createElement("span");
     iconWrap.className = "sim-card__icon";
-    iconWrap.innerHTML = THUMB_ICONS[sim.icon] || THUMB_ICONS.default;
+    const iconKey = sim.icon || ID_ICON_MAP[sim.id] || "default";
+    iconWrap.innerHTML = THUMB_ICONS[iconKey] || THUMB_ICONS.default;
 
     const previewLabel = document.createElement("span");
     previewLabel.className =
@@ -417,7 +609,7 @@
 
     const topic = document.createElement("p");
     topic.className = "sim-card__topic";
-    topic.textContent = sim.topic;
+    topic.textContent = sim.description || sim.topic || "";
 
     const metaRow = document.createElement("div");
     metaRow.className = "sim-card__footer";
@@ -487,6 +679,19 @@
     refs.grid.innerHTML = "";
 
     if (filtered.length === 0) {
+      if (refs.emptyTitle) {
+        if (state.classLevel !== "All") {
+          refs.emptyTitle.textContent = "Simulations for this class are coming soon!";
+        } else if (state.chapter !== "All") {
+          refs.emptyTitle.textContent = "Simulations for this chapter are coming soon!";
+        } else {
+          refs.emptyTitle.textContent = "No simulations match these filters.";
+        }
+      }
+      if (refs.emptyText) {
+        refs.emptyText.textContent =
+          "Try selecting another class, subject, or chapter, or reset your filters to view live 3D simulations.";
+      }
       refs.emptyState.hidden = false;
       renderHelpBar(refs, null);
       return;
@@ -527,9 +732,14 @@
   }
 
   function resetAllFilters(refs) {
+    state.classLevel = "All";
     state.subject = "All";
     state.chapter = "All";
     state.topic = "All";
+
+    if (refs.classSelect) {
+      refs.classSelect.value = "All";
+    }
 
     refs.subjectTabs.forEach(function (btn) {
       const isAll = btn.dataset.subject === "All";
@@ -542,6 +752,14 @@
   }
 
   function bindControls(refs) {
+    if (refs.classSelect) {
+      refs.classSelect.addEventListener("change", function () {
+        state.classLevel = refs.classSelect.value || "All";
+        syncFilterOptions(refs);
+        renderCatalog(refs);
+      });
+    }
+
     refs.subjectTabs.forEach(function (btn) {
       btn.addEventListener("click", function () {
         state.subject = btn.dataset.subject || "All";
@@ -599,11 +817,16 @@
         throw new Error("HTTP " + response.status);
       }
       const data = await response.json();
-      if (!data || !Array.isArray(data.simulations)) {
+      const rawList = Array.isArray(data)
+        ? data
+        : data && Array.isArray(data.simulations)
+          ? data.simulations
+          : null;
+      if (!rawList) {
         throw new Error("Invalid catalog format in data/sims.json");
       }
 
-      state.simulations = data.simulations;
+      state.simulations = sortSimulationsAscending(rawList);
       refs.errorState.hidden = true;
       syncFilterOptions(refs);
       renderCatalog(refs);
@@ -627,6 +850,7 @@
      Boot
      ------------------------------------------------------------------------ */
   document.addEventListener("DOMContentLoaded", function () {
+    initThemeMode();
     initProjectorMode();
 
     const refs = getRefs();

@@ -194,10 +194,37 @@
       font-weight: 600;
     }
 
+    .stage-actions-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.45rem;
+      pointer-events: none;
+    }
+
     .stage-actions {
       display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
       gap: 0.45rem;
       pointer-events: auto;
+    }
+
+    .stage-btn.is-paused {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .stage-btn.is-paused:hover {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    html[data-projector="true"] .stage-btn.is-paused {
+      background-color: #020617;
+      border-color: #020617;
+      color: #FFFFFF;
     }
 
     .stage-btn {
@@ -265,6 +292,44 @@
       width: 14px;
       height: 4px;
     }
+
+    .paused-legend {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 0.65rem 1rem;
+      padding-left: 0.85rem;
+      border-left: var(--border-width) solid var(--border-strong);
+      font-weight: 600;
+    }
+
+    .swatch--straight {
+      background-color: #16A34A;
+      border-radius: 2px;
+      width: 16px;
+      height: 4px;
+    }
+
+    .swatch--deflected {
+      background-color: #2563EB;
+      border-radius: 2px;
+      width: 16px;
+      height: 4px;
+    }
+
+    .swatch--retraced {
+      background-color: #DC2626;
+      border-radius: 2px;
+      width: 16px;
+      height: 4px;
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .swatch--straight { background-color: #22C55E; }
+    html[data-theme="dark"]:not([data-projector="true"]) .swatch--deflected { background-color: #60A5FA; }
+    html[data-theme="dark"]:not([data-projector="true"]) .swatch--retraced { background-color: #F43F5E; }
+
+    html[data-projector="true"] .swatch--straight { background-color: #008000; }
+    html[data-projector="true"] .swatch--deflected { background-color: #0055FF; }
+    html[data-projector="true"] .swatch--retraced { background-color: #E60026; }
 
     /* Collapsible "Try This in Class" card */
     .try-card {
@@ -689,20 +754,33 @@
         <span class="badge badge--chapter">Physics · Ch 12</span>
       </div>
 
-      <button
-        type="button"
-        id="projector-toggle"
-        class="projector-toggle"
-        aria-pressed="false"
-      >
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="2" y="4" width="20" height="13" rx="2" />
-          <path d="M8 21h8" />
-          <path d="M12 17v4" />
-        </svg>
-        <span class="projector-toggle__label">Projector Mode</span>
-        <span class="projector-toggle__state" id="projector-state">Off</span>
-      </button>
+      <div class="topbar-controls">
+        <button
+          type="button"
+          id="theme-toggle"
+          class="theme-toggle"
+          aria-pressed="false"
+          aria-label="Switch to dark mode"
+        >
+          <span class="theme-toggle__icon" aria-hidden="true">🌙</span>
+          <span class="theme-toggle__label">Dark Mode</span>
+        </button>
+
+        <button
+          type="button"
+          id="projector-toggle"
+          class="projector-toggle"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="13" rx="2" />
+            <path d="M8 21h8" />
+            <path d="M12 17v4" />
+          </svg>
+          <span class="projector-toggle__label">Projector Mode</span>
+          <span class="projector-toggle__state" id="projector-state">Off</span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -723,8 +801,12 @@
 
           <div class="stage-overlay-bottom">
             <span class="stage-hint">Drag to rotate · Pinch / scroll to zoom</span>
-            <div class="stage-actions">
-              <button type="button" id="reset-view-btn" class="stage-btn">Reset View</button>
+            <div class="stage-actions-wrap">
+              <button type="button" id="lock-camera-btn" class="lock-camera-btn" aria-pressed="false" style="pointer-events:auto;">🔓 Lock View</button>
+              <div class="stage-actions">
+                <button type="button" id="pause-motion-btn" class="stage-btn" aria-pressed="false">⏸ Pause</button>
+                <button type="button" id="reset-view-btn" class="stage-btn">Reset View</button>
+              </div>
             </div>
           </div>
 
@@ -743,6 +825,11 @@
           <span class="legend-item"><span class="swatch swatch--nucleus" id="legend-nuc-dot" aria-hidden="true"></span>Target Nucleus (+Ze)</span>
           <span class="legend-item"><span class="swatch swatch--space" aria-hidden="true"></span>Empty Atomic Space</span>
           <span class="legend-item"><span class="swatch swatch--angle" aria-hidden="true"></span>Scattering Angle (θ)</span>
+          <span id="paused-legend" class="paused-legend" hidden>
+            <span class="legend-item"><span class="swatch swatch--straight" aria-hidden="true"></span>Straight Path</span>
+            <span class="legend-item"><span class="swatch swatch--deflected" aria-hidden="true"></span>Deflected Path</span>
+            <span class="legend-item"><span class="swatch swatch--retraced" aria-hidden="true"></span>Retraced Path</span>
+          </span>
         </div>
       </section>
 
@@ -921,6 +1008,11 @@
       return document.documentElement.getAttribute("data-projector") === "true";
     }
 
+    function getSceneBgHex() {
+      if (isProjector()) return 0xffffff;
+      return document.documentElement.getAttribute("data-theme") === "dark" ? 0x0b1120 : 0xf1f5f9;
+    }
+
     /* ----------------------------------------------------------------------
        DOM References
        ---------------------------------------------------------------------- */
@@ -946,6 +1038,9 @@
       fireBtn: document.getElementById("fire-btn"),
       clearBtn: document.getElementById("clear-btn"),
       resetViewBtn: document.getElementById("reset-view-btn"),
+      lockCameraBtn: document.getElementById("lock-camera-btn"),
+      pauseMotionBtn: document.getElementById("pause-motion-btn"),
+      pausedLegend: document.getElementById("paused-legend"),
       kPresets: document.querySelectorAll(".preset-btn[data-k]"),
       bPresets: document.querySelectorAll(".preset-btn[data-b]")
     };
@@ -1012,11 +1107,50 @@
     const MAX_TRAILS = 46;
     const MAX_ACTIVE = 34;
     let beamSpawnAccum = 0;
+    let isMotionPaused = false;
+
+    function getPathColorHex(category) {
+      const proj = isProjector();
+      const dark = document.documentElement.getAttribute("data-theme") === "dark";
+      if (!isMotionPaused) {
+        return proj ? 0xe60026 : 0xf43f5e;
+      }
+      if (category === "straight") {
+        return proj ? 0x008000 : (dark ? 0x22c55e : 0x16a34a);
+      }
+      if (category === "deflected") {
+        return proj ? 0x0055ff : (dark ? 0x60a5fa : 0x2563eb);
+      }
+      // retraced
+      return proj ? 0xe60026 : (dark ? 0xf43f5e : 0xdc2626);
+    }
+
+    function updateTrailVisuals() {
+      for (const p of particles) {
+        if (p.mesh) p.mesh.visible = !isMotionPaused;
+      }
+      for (const tr of trailLines) {
+        tr.line.material.color.setHex(getPathColorHex(tr.category));
+      }
+      if (ui.pausedLegend) {
+        ui.pausedLegend.hidden = !isMotionPaused;
+      }
+    }
+
+    function setMotionPaused(paused) {
+      isMotionPaused = Boolean(paused);
+      if (ui.pauseMotionBtn) {
+        ui.pauseMotionBtn.classList.toggle("is-paused", isMotionPaused);
+        ui.pauseMotionBtn.setAttribute("aria-pressed", String(isMotionPaused));
+        ui.pauseMotionBtn.textContent = isMotionPaused ? "▶ Resume" : "⏸ Pause";
+      }
+      updateTrailVisuals();
+    }
 
     function initThree() {
       try {
         scene = new THREE.Scene();
-        scene.background = new THREE.Color(isProjector() ? 0xffffff : 0xf1f5f9);
+        scene.background = new THREE.Color(getSceneBgHex());
 
         const w = ui.container.clientWidth || 800;
         const h = ui.container.clientHeight || 520;
@@ -1050,13 +1184,29 @@
 
         window.addEventListener("resize", handleResize);
         window.addEventListener("projector-mode-change", applyThemeAndTarget);
+        window.addEventListener("theme-change", applyThemeAndTarget);
         ui.resetViewBtn.addEventListener("click", resetCameraView);
+        if (ui.lockCameraBtn) ui.lockCameraBtn.addEventListener("click", toggleCameraLock);
+        if (ui.pauseMotionBtn) {
+          ui.pauseMotionBtn.addEventListener("click", () => setMotionPaused(!isMotionPaused));
+        }
 
         return true;
       } catch (err) {
         console.error("Three.js init error:", err);
         ui.fallback.hidden = false;
         return false;
+      }
+    }
+
+    let isCameraLocked = false;
+    function toggleCameraLock() {
+      isCameraLocked = !isCameraLocked;
+      if (controls) controls.enabled = !isCameraLocked;
+      if (ui.lockCameraBtn) {
+        ui.lockCameraBtn.classList.toggle("is-locked", isCameraLocked);
+        ui.lockCameraBtn.setAttribute("aria-pressed", String(isCameraLocked));
+        ui.lockCameraBtn.textContent = isCameraLocked ? "🔒 View Locked" : "🔓 Lock View";
       }
     }
 
@@ -1313,7 +1463,7 @@
       ui.hudNucLabel.textContent = nuc.name + " Nucleus (+" + nuc.Z + "e)";
 
       if (!scene) return;
-      scene.background = new THREE.Color(proj ? 0xffffff : 0xf1f5f9);
+      scene.background = new THREE.Color(getSceneBgHex());
       nucleusMat.color.setHex(nucHex);
       nucleusMat.emissive.setHex(nucHex);
       nucleusMat.emissiveIntensity = proj ? 0.25 : 0.35;
@@ -1344,10 +1494,8 @@
       );
       nucleusLabel.material.needsUpdate = true;
 
-      // Update active/stored trail base colors
-      for (const tr of trailLines) {
-        tr.line.material.color.setHex(proj ? 0xe60026 : 0xf43f5e);
-      }
+      // Update particle sphere visibility & path colors (respecting paused color-coding)
+      updateTrailVisuals();
 
       updateSingleShotGuides();
     }
@@ -1363,31 +1511,49 @@
 
     /* ----------------------------------------------------------------------
        Exact RK4 Coulomb Trajectory Integrator (in physical fm & MeV units)
+       Note: Continuous Beam mode optionally applies smooth electron-cloud
+       screening beyond r = 32..62 fm so outer α-particles passing through
+       empty atomic space travel straight, matching Rutherford's observation.
+       Single Shot mode always uses pure unscreened Coulomb repulsion.
        ---------------------------------------------------------------------- */
-    function coulombAccel(x, y, z, twoKZe2) {
+    const SCREEN_INNER_FM = 32;
+    const SCREEN_OUTER_FM = 62;
+
+    function screeningFactor(r) {
+      if (r <= SCREEN_INNER_FM) return 1.0;
+      if (r >= SCREEN_OUTER_FM) return 0.0;
+      const t = (r - SCREEN_INNER_FM) / (SCREEN_OUTER_FM - SCREEN_INNER_FM);
+      // Smoothstep falloff: 1 -> 0 with zero slope at both ends
+      return 1.0 - t * t * (3.0 - 2.0 * t);
+    }
+
+    function coulombAccel(x, y, z, twoKZe2, screened = false) {
       const r2 = x * x + y * y + z * z;
       const r = Math.max(Math.sqrt(r2), 0.3);
-      const factor = twoKZe2 / (r * r * r);
+      const s = screened ? screeningFactor(r) : 1.0;
+      if (s === 0) return [0, 0, 0];
+      const factor = (twoKZe2 * s) / (r * r * r);
       return [factor * x, factor * y, factor * z];
     }
 
     function rk4Step(p, h, twoKZe2) {
       const [x, y, z] = [p.x, p.y, p.z];
       const [vx, vy, vz] = [p.vx, p.vy, p.vz];
+      const sc = p.screened;
 
-      const [ax1, ay1, az1] = coulombAccel(x, y, z, twoKZe2);
+      const [ax1, ay1, az1] = coulombAccel(x, y, z, twoKZe2, sc);
 
       const x2 = x + 0.5 * h * vx, y2 = y + 0.5 * h * vy, z2 = z + 0.5 * h * vz;
       const vx2 = vx + 0.5 * h * ax1, vy2 = vy + 0.5 * h * ay1, vz2 = vz + 0.5 * h * az1;
-      const [ax2, ay2, az2] = coulombAccel(x2, y2, z2, twoKZe2);
+      const [ax2, ay2, az2] = coulombAccel(x2, y2, z2, twoKZe2, sc);
 
       const x3 = x + 0.5 * h * vx2, y3 = y + 0.5 * h * vy2, z3 = z + 0.5 * h * vz2;
       const vx3 = vx + 0.5 * h * ax2, vy3 = vy + 0.5 * h * ay2, vz3 = vz + 0.5 * h * az2;
-      const [ax3, ay3, az3] = coulombAccel(x3, y3, z3, twoKZe2);
+      const [ax3, ay3, az3] = coulombAccel(x3, y3, z3, twoKZe2, sc);
 
       const x4 = x + h * vx3, y4 = y + h * vy3, z4 = z + h * vz3;
       const vx4 = vx + h * ax3, vy4 = vy + h * ay3, vz4 = vz + h * az3;
-      const [ax4, ay4, az4] = coulombAccel(x4, y4, z4, twoKZe2);
+      const [ax4, ay4, az4] = coulombAccel(x4, y4, z4, twoKZe2, sc);
 
       p.x += (h / 6) * (vx + 2 * vx2 + 2 * vx3 + vx4);
       p.y += (h / 6) * (vy + 2 * vy2 + 2 * vy3 + vy4);
@@ -1399,20 +1565,20 @@
 
     const MAX_TRAIL_PTS = 300;
 
-    function createTrail() {
+    function createTrail(category = "deflected") {
       const positions = new Float32Array(MAX_TRAIL_PTS * 3);
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
       geo.setDrawRange(0, 0);
       const mat = new THREE.LineBasicMaterial({
-        color: isProjector() ? 0xe60026 : 0xf43f5e,
+        color: getPathColorHex(category),
         transparent: true,
         opacity: 0.92
       });
       const line = new THREE.Line(geo, mat);
       line.frustumCulled = false;
       scene.add(line);
-      const entry = { line, positions, count: 0, age: 0, finished: false };
+      const entry = { line, positions, count: 0, age: 0, finished: false, category };
       trailLines.push(entry);
 
       while (trailLines.length > MAX_TRAILS) {
@@ -1435,7 +1601,14 @@
       trail.line.geometry.attributes.position.needsUpdate = true;
     }
 
-    function fireParticle(bY, bZ = 0, isSingle = false) {
+    function classifySingleShotCategory(b) {
+      const th = computeTheory(simState.targetKey, simState.energyMev, Math.abs(b));
+      if (th.thetaDeg < 5) return "straight";
+      if (th.thetaDeg >= 150) return "retraced";
+      return "deflected";
+    }
+
+    function fireParticle(bY, bZ = 0, isSingle = false, categoryOverride = null) {
       if (!scene) return;
       if (particles.length >= MAX_ACTIVE) {
         const old = particles.shift();
@@ -1445,16 +1618,20 @@
       const K = simState.energyMev;
       const Z = NUCLEI[simState.targetKey].Z;
       const twoKZe2 = 2 * K_E2 * Z;
+      const screened = !isSingle;
+      const category = categoryOverride || (isSingle ? classifySingleShotCategory(bY) : "deflected");
       const startX = EMIT_X_FM;
-      // Subtract potential energy at finite launch point so total energy equals exact K from infinity
+      // Subtract potential energy at finite launch point so total energy equals exact K from infinity.
+      // For screened beam rays starting outside SCREEN_OUTER_FM, potential energy is zero.
       const rStart = Math.hypot(startX, bY, bZ);
-      const uStart = twoKZe2 / Math.max(rStart, 1);
+      const uStart = screened ? 0 : twoKZe2 / Math.max(rStart, 1);
       const v0 = Math.sqrt(2 * Math.max(0.2, K - uStart)); // m = 1 consistent simulation units
       const mesh = new THREE.Mesh(sharedAlphaGeo, alphaMat);
       mesh.position.set(startX * FM_TO_WORLD, bY * FM_TO_WORLD, bZ * FM_TO_WORLD);
+      mesh.visible = !isMotionPaused;
       scene.add(mesh);
 
-      const trail = createTrail();
+      const trail = createTrail(category);
       appendTrailPoint(trail, startX * FM_TO_WORLD, bY * FM_TO_WORLD, bZ * FM_TO_WORLD);
 
       particles.push({
@@ -1466,6 +1643,7 @@
         vy: 0,
         vz: 0,
         twoKZe2,
+        screened,
         trail,
         isSingle,
         age: 0
@@ -1504,7 +1682,11 @@
       ui.rR0.innerHTML = th.r0.toFixed(1) + '<span class="readout-tile__unit">fm</span>';
       ui.hudAnglePill.textContent = "θ = " + th.thetaDeg.toFixed(1) + "°";
 
-      if (simState.impactFm === 0) {
+      const isBeam = simState.mode === "beam";
+      if (isBeam) {
+        ui.rNote.textContent =
+          "Beam mode (screened): 70% pass straight through empty atomic space, 27% deflect, and 3% retrace back off the nucleus. Click Pause to freeze motion while keeping traces visible.";
+      } else if (simState.impactFm === 0) {
         ui.rNote.textContent =
           "Head-on collision: α-particle stops at r₀ = " + th.r0.toFixed(1) + " fm and rebounds by 180°.";
       } else {
@@ -1513,7 +1695,6 @@
           simState.impactFm + " fm: " + th.rMin.toFixed(1) + " fm.";
       }
 
-      const isBeam = simState.mode === "beam";
       ui.fireBtn.disabled = isBeam;
       ui.bGroup.classList.toggle("is-dimmed", isBeam);
 
@@ -1529,66 +1710,79 @@
       requestAnimationFrame(animate);
       const dtReal = Math.min(clock.getDelta(), 0.05);
 
-      // Continuous Beam Mode emitter (weighted blend so rare central deflections are visible!)
-      if (simState.mode === "beam") {
-        beamSpawnAccum += dtReal * 5.0;
-        while (beamSpawnAccum >= 1) {
-          beamSpawnAccum -= 1;
-          const u = Math.random();
-          let bMag;
-          if (u < 0.25) bMag = Math.random() * 24; // close encounters (large deflection / rebound)
-          else if (u < 0.55) bMag = 24 + Math.random() * 42; // moderate angles
-          else bMag = 66 + Math.random() * 44; // wide outer pass-through (almost straight!)
-          const phi = Math.random() * Math.PI * 2;
-          fireParticle(Math.cos(phi) * bMag, Math.sin(phi) * bMag, false);
-        }
-      }
-
-      // Advance physics for active α-particles using adaptive RK4 sub-steps
-      // Scale time so particles travel across the viewport in ~2.2–3.8 seconds cleanly
-      const totalDt = dtReal * 38.0;
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        p.age += dtReal;
-
-        const rCurr = Math.sqrt(p.x * p.x + p.y * p.y + p.z * p.z);
-        const speedCurr = Math.sqrt(p.vx * p.vx + p.vy * p.vy + p.vz * p.vz);
-        const maxStep = Math.max(0.08, (0.09 * Math.max(rCurr, 4)) / Math.max(speedCurr, 0.5));
-        const substeps = Math.min(24, Math.max(2, Math.ceil(totalDt / maxStep)));
-        const h = totalDt / substeps;
-
-        for (let s = 0; s < substeps; s++) {
-          rk4Step(p, h, p.twoKZe2);
+      if (!isMotionPaused) {
+        // Continuous Beam Mode emitter (70% straight, 27% deflected, 3% retrace)
+        if (simState.mode === "beam") {
+          beamSpawnAccum += dtReal * 6.0;
+          while (beamSpawnAccum >= 1) {
+            beamSpawnAccum -= 1;
+            const u = Math.random();
+            let bMag;
+            let category;
+            if (u < 0.03) {
+              // 3%: head-on bounce-back / retrace (~174°-178°, slightly offset so both lines stay visible)
+              bMag = 0.35 + Math.random() * 0.45;
+              category = "retraced";
+            } else if (u < 0.30) {
+              // 27%: clearly deflected off the nuclear neighborhood
+              bMag = 10 + Math.random() * 32;
+              category = "deflected";
+            } else {
+              // 70%: straight pass-through inside the screened empty atomic space
+              bMag = 64 + Math.random() * 48;
+              category = "straight";
+            }
+            const phi = Math.random() * Math.PI * 2;
+            fireParticle(Math.cos(phi) * bMag, Math.sin(phi) * bMag, false, category);
+          }
         }
 
-        const wx = p.x * FM_TO_WORLD;
-        const wy = p.y * FM_TO_WORLD;
-        const wz = p.z * FM_TO_WORLD;
-        p.mesh.position.set(wx, wy, wz);
+        // Advance physics for active α-particles using adaptive RK4 sub-steps
+        // Scale time so particles travel across the viewport in ~2.2–3.8 seconds cleanly
+        const totalDt = dtReal * 38.0;
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.age += dtReal;
 
-        // Append trail sample into preallocated buffer (zero GC per frame)
-        appendTrailPoint(p.trail, wx, wy, wz);
+          const rCurr = Math.sqrt(p.x * p.x + p.y * p.y + p.z * p.z);
+          const speedCurr = Math.sqrt(p.vx * p.vx + p.vy * p.vy + p.vz * p.vz);
+          const maxStep = Math.max(0.08, (0.09 * Math.max(rCurr, 4)) / Math.max(speedCurr, 0.5));
+          const substeps = Math.min(24, Math.max(2, Math.ceil(totalDt / maxStep)));
+          const h = totalDt / substeps;
 
-        const outOfBounds = Math.abs(p.x) > BOUNDS_FM || Math.abs(p.y) > BOUNDS_FM || Math.abs(p.z) > BOUNDS_FM;
-        if (outOfBounds || p.age > 9.0) {
-          p.trail.finished = true;
-          scene.remove(p.mesh);
-          particles.splice(i, 1);
+          for (let s = 0; s < substeps; s++) {
+            rk4Step(p, h, p.twoKZe2);
+          }
+
+          const wx = p.x * FM_TO_WORLD;
+          const wy = p.y * FM_TO_WORLD;
+          const wz = p.z * FM_TO_WORLD;
+          p.mesh.position.set(wx, wy, wz);
+
+          // Append trail sample into preallocated buffer (zero GC per frame)
+          appendTrailPoint(p.trail, wx, wy, wz);
+
+          const outOfBounds = Math.abs(p.x) > BOUNDS_FM || Math.abs(p.y) > BOUNDS_FM || Math.abs(p.z) > BOUNDS_FM;
+          if (outOfBounds || p.age > 9.0) {
+            p.trail.finished = true;
+            scene.remove(p.mesh);
+            particles.splice(i, 1);
+          }
         }
-      }
 
-      // Gently fade finished trails (keep Single Shot trails bright longer for class comparison)
-      for (let i = trailLines.length - 1; i >= 0; i--) {
-        const tr = trailLines[i];
-        if (!tr.finished) continue;
-        tr.age += dtReal;
-        const fadeRate = simState.mode === "beam" ? 0.16 : 0.015;
-        tr.line.material.opacity = Math.max(0, tr.line.material.opacity - dtReal * fadeRate);
-        if (tr.line.material.opacity <= 0.02) {
-          scene.remove(tr.line);
-          tr.line.geometry.dispose();
-          tr.line.material.dispose();
-          trailLines.splice(i, 1);
+        // Gently fade finished trails (keep Single Shot trails bright longer for class comparison)
+        for (let i = trailLines.length - 1; i >= 0; i--) {
+          const tr = trailLines[i];
+          if (!tr.finished) continue;
+          tr.age += dtReal;
+          const fadeRate = simState.mode === "beam" ? 0.16 : 0.015;
+          tr.line.material.opacity = Math.max(0, tr.line.material.opacity - dtReal * fadeRate);
+          if (tr.line.material.opacity <= 0.02) {
+            scene.remove(tr.line);
+            tr.line.geometry.dispose();
+            tr.line.material.dispose();
+            trailLines.splice(i, 1);
+          }
         }
       }
 
@@ -1652,6 +1846,7 @@
 
     ui.fireBtn.addEventListener("click", () => {
       if (simState.mode === "single") {
+        if (isMotionPaused) setMotionPaused(false);
         fireParticle(simState.impactFm, 0, true);
       }
     });

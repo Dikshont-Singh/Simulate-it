@@ -169,7 +169,7 @@
       position: absolute;
       bottom: 0.85rem;
       left: 0.85rem;
-      width: min(300px, calc(100% - 140px));
+      width: min(280px, calc(100% - 300px));
       background-color: rgba(255, 255, 255, 0.95);
       border: var(--border-width) solid var(--border-strong);
       border-radius: var(--radius-md);
@@ -222,6 +222,14 @@
       position: absolute;
       bottom: 0.85rem;
       right: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.45rem;
+      pointer-events: none;
+    }
+
+    .stage-actions-wrap {
       display: flex;
       flex-direction: column;
       align-items: flex-end;
@@ -706,20 +714,33 @@
         <span class="badge badge--chapter">Physics · Ch 10</span>
       </div>
 
-      <button
-        type="button"
-        id="projector-toggle"
-        class="projector-toggle"
-        aria-pressed="false"
-      >
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="2" y="4" width="20" height="13" rx="2" />
-          <path d="M8 21h8" />
-          <path d="M12 17v4" />
-        </svg>
-        <span class="projector-toggle__label">Projector Mode</span>
-        <span class="projector-toggle__state" id="projector-state">Off</span>
-      </button>
+      <div class="topbar-controls">
+        <button
+          type="button"
+          id="theme-toggle"
+          class="theme-toggle"
+          aria-pressed="false"
+          aria-label="Switch to dark mode"
+        >
+          <span class="theme-toggle__icon" aria-hidden="true">🌙</span>
+          <span class="theme-toggle__label">Dark Mode</span>
+        </button>
+
+        <button
+          type="button"
+          id="projector-toggle"
+          class="projector-toggle"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="13" rx="2" />
+            <path d="M8 21h8" />
+            <path d="M12 17v4" />
+          </svg>
+          <span class="projector-toggle__label">Projector Mode</span>
+          <span class="projector-toggle__state" id="projector-state">Off</span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -749,9 +770,12 @@
 
           <div class="stage-overlay-bottom-right">
             <span class="stage-hint">Drag to rotate · Top-down shows ripples</span>
-            <div class="stage-actions">
-              <button type="button" id="play-pause-btn" class="stage-btn" aria-pressed="false">Pause Waves</button>
-              <button type="button" id="reset-view-btn" class="stage-btn">Reset View</button>
+            <div class="stage-actions-wrap">
+              <button type="button" id="play-pause-btn" class="stage-btn" aria-pressed="false" style="pointer-events:auto;">Pause Waves</button>
+              <div class="stage-actions">
+                <button type="button" id="lock-camera-btn" class="lock-camera-btn" aria-pressed="false">🔓 Lock View</button>
+                <button type="button" id="reset-view-btn" class="stage-btn">Reset View</button>
+              </div>
             </div>
           </div>
 
@@ -982,6 +1006,11 @@
       return document.documentElement.getAttribute("data-projector") === "true";
     }
 
+    function getSceneBgHex() {
+      if (isProjector()) return 0xffffff;
+      return document.documentElement.getAttribute("data-theme") === "dark" ? 0x0b1120 : 0xf1f5f9;
+    }
+
     /* ----------------------------------------------------------------------
        DOM References
        ---------------------------------------------------------------------- */
@@ -1009,6 +1038,7 @@
       stageWrap: document.querySelector(".stage-canvas-wrap"),
       playPauseBtn: document.getElementById("play-pause-btn"),
       resetViewBtn: document.getElementById("reset-view-btn"),
+      lockCameraBtn: document.getElementById("lock-camera-btn"),
       wlPresets: document.querySelectorAll(".preset-btn[data-wl]"),
       dPresets: document.querySelectorAll(".preset-btn[data-d]"),
       DPresets: document.querySelectorAll(".preset-btn[data-D]")
@@ -1341,7 +1371,7 @@
     function initThree() {
       try {
         scene = new THREE.Scene();
-        scene.background = new THREE.Color(isProjector() ? 0xffffff : 0xf1f5f9);
+        scene.background = new THREE.Color(getSceneBgHex());
 
         const w = ui.container.clientWidth || 800;
         const h = ui.container.clientHeight || 520;
@@ -1379,13 +1409,26 @@
 
         window.addEventListener("resize", handleResize);
         window.addEventListener("projector-mode-change", applyColorAndTheme);
+        window.addEventListener("theme-change", applyColorAndTheme);
         ui.resetViewBtn.addEventListener("click", resetCameraView);
+        if (ui.lockCameraBtn) ui.lockCameraBtn.addEventListener("click", toggleCameraLock);
 
         return true;
       } catch (err) {
         console.error("Three.js init error:", err);
         ui.fallback.hidden = false;
         return false;
+      }
+    }
+
+    let isCameraLocked = false;
+    function toggleCameraLock() {
+      isCameraLocked = !isCameraLocked;
+      if (controls) controls.enabled = !isCameraLocked;
+      if (ui.lockCameraBtn) {
+        ui.lockCameraBtn.classList.toggle("is-locked", isCameraLocked);
+        ui.lockCameraBtn.setAttribute("aria-pressed", String(isCameraLocked));
+        ui.lockCameraBtn.textContent = isCameraLocked ? "🔒 View Locked" : "🔓 Lock View";
       }
     }
 
@@ -1636,7 +1679,7 @@
         `linear-gradient(90deg, #0F172A 0%, ${col.css} 50%, #0F172A 100%)`;
 
       if (scene) {
-        scene.background = new THREE.Color(proj ? 0xffffff : 0xf1f5f9);
+        scene.background = new THREE.Color(getSceneBgHex());
         benchMat.color.setHex(proj ? 0xffffff : 0xe2e8f0);
         benchEdgeMat.color.setHex(proj ? 0x020617 : 0x64748b);
         barrierMat.color.setHex(proj ? 0x0a0a0a : 0x1e293b);
