@@ -439,7 +439,92 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 0.5rem;
-      margin-bottom: 1rem;
+      margin-bottom: 0.9rem;
+    }
+
+    /* Quick Bias Mode Buttons (>= 44px touch target) */
+    .bias-modes {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.45rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .bias-btn {
+      min-height: var(--touch-target);
+      padding: 0.45rem 0.5rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text-secondary);
+      font-weight: 700;
+      font-size: 0.8rem;
+      line-height: 1.2;
+      text-align: center;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    .bias-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+      color: var(--text);
+    }
+
+    .bias-btn.is-active[data-bias="1.0"] {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .bias-btn.is-active[data-bias="0.0"] {
+      background-color: #334155;
+      border-color: #334155;
+      color: #FFFFFF;
+    }
+
+    .bias-btn.is-active[data-bias="-3.0"] {
+      background-color: #DC2626;
+      border-color: #DC2626;
+      color: #FFFFFF;
+    }
+
+    html[data-projector="true"] .bias-btn.is-active[data-bias="-3.0"] {
+      background-color: #E60026;
+      border-color: #020617;
+    }
+
+    html[data-projector="true"] .bias-btn.is-active[data-bias="0.0"] {
+      background-color: #020617;
+      border-color: #020617;
+    }
+
+    .meter-value.is-reverse {
+      color: #DC2626;
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .meter-value.is-reverse {
+      color: #F87171;
+    }
+
+    html[data-projector="true"] .meter-value.is-reverse {
+      color: #E60026;
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .hud-pill.is-reverse {
+      background-color: rgba(69, 10, 10, 0.92);
+      border-color: #F87171;
+      color: #FECACA;
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .hud-pill.is-reverse .hud-pill__dot {
+      background-color: #F87171;
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .hud-pill.is-forward {
+      background-color: rgba(23, 37, 84, 0.92);
+      border-color: #60A5FA;
+      color: #BFDBFE;
     }
 
     .mat-btn {
@@ -744,7 +829,7 @@
         </div>
       </section>
 
-      <!-- Collapsible "Try This in Class" Card (exact 3 questions from SPEC.md) -->
+      <!-- Collapsible "Try This in Class" Card (3 NCERT Ch. 14 Teacher Questions) -->
       <details class="try-card" open>
         <summary class="try-card__summary">
           <span class="try-card__summary-left">
@@ -757,9 +842,9 @@
         </summary>
         <div class="try-card__body">
           <ol class="try-list">
-            <li>Set voltage to <strong><code>+0.3 V</code> (Silicon)</strong>. Why is the current still almost zero even though the diode is forward biased?</li>
-            <li>Switch to <strong>Reverse Bias (<code>-3.0 V</code>)</strong>. What happens to the width of the yellow depletion layer, and why does current stop?</li>
-            <li>Keep voltage at <strong><code>+0.8 V</code></strong> and raise <strong>Temperature</strong>. Why do carriers move faster and why does current rise slightly?</li>
+            <li>Click <strong>Forward Bias (<code>+1.0 V</code>)</strong>, then click <strong>Reverse Bias (<code>-3.0 V</code>)</strong>. What happens to the width of the yellow depletion layer and the direction of carrier movement?</li>
+            <li>Why does a tiny <strong>reverse saturation current</strong> still flow even when the diode blocks majority carriers?</li>
+            <li>Keep the diode in <strong>Reverse Bias (<code>-3.0 V</code>)</strong> and raise <strong>Temperature</strong>. Why does the tiny reverse leakage current increase slightly?</li>
           </ol>
         </div>
       </details>
@@ -787,6 +872,12 @@
         <div class="mat-toggle" role="group" aria-label="Semiconductor material">
           <button type="button" class="mat-btn is-active" data-mat="Si" aria-pressed="true">Silicon (0.7 V)</button>
           <button type="button" class="mat-btn" data-mat="Ge" aria-pressed="false">Germanium (0.3 V)</button>
+        </div>
+
+        <div class="bias-modes" role="group" aria-label="Quick bias mode buttons">
+          <button type="button" class="bias-btn" data-bias="1.0" aria-pressed="false">Forward Bias (+1.0 V)</button>
+          <button type="button" class="bias-btn is-active" data-bias="0.0" aria-pressed="true">Zero Bias (0 V)</button>
+          <button type="button" class="bias-btn" data-bias="-3.0" aria-pressed="false">Reverse Bias (−3.0 V)</button>
         </div>
 
         <div class="slider-group">
@@ -881,19 +972,36 @@
     function computeDiodePhysics(matKey, V, T) {
       const mat = MATERIALS[matKey];
       const VT = K_OVER_Q * T; // Volts
+      const tempNorm = T / T0; // 1.0 at 300 K
       const Is =
         mat.Is0 *
-        Math.pow(T / T0, 3) *
+        Math.pow(tempNorm, 3) *
         Math.exp((mat.Eg / (mat.n * K_OVER_Q)) * (1 / T0 - 1 / T));
-      const exponent = Math.min(V / (mat.n * VT), 40);
-      const raw = Is * (Math.exp(exponent) - 1);
-      const clamped = raw >= I_CLAMP_MA;
-      const currentMa = Math.max(-1.0, Math.min(I_CLAMP_MA, raw));
+
+      let currentMa;
+      let raw;
+      let clamped = false;
+      if (V >= 0) {
+        const exponent = Math.min(V / (mat.n * VT), 40);
+        raw = Is * (Math.exp(exponent) - 1);
+        clamped = raw >= I_CLAMP_MA;
+        currentMa = Math.min(I_CLAMP_MA, raw);
+      } else {
+        // Reverse saturation / leakage current (~ -0.01 mA at 300 K, rising gently to ~ -0.05 mA with T)
+        const baseLeak = matKey === "Ge" ? 0.016 : 0.009;
+        const voltFactor = 1.0 + 0.35 * Math.min(Math.abs(V) / 5.0, 1.0);
+        const tempScale = Math.pow(tempNorm, matKey === "Ge" ? 3.2 : 4.2);
+        const leakMag = Math.min(0.05, Math.max(0.01, baseLeak * voltFactor * tempScale));
+        // Smooth transition from 0 V into reverse leakage near -0.05 V
+        const ramp = Math.min(1, Math.abs(V) / 0.15);
+        raw = -leakMag * ramp;
+        currentMa = raw;
+      }
 
       // Depletion layer width in 3D world units (total bar width = 7.6)
       const W0 = 1.75;
       const Wmin = 0.22;
-      const Wmax = 4.55;
+      const Wmax = 5.15;
       let W;
       if (V >= mat.Vb) {
         W = Wmin;
@@ -929,6 +1037,7 @@
       ivCanvas: document.getElementById("iv-canvas"),
       ivKneeNote: document.getElementById("iv-knee-note"),
       matButtons: document.querySelectorAll(".mat-btn[data-mat]"),
+      biasButtons: document.querySelectorAll(".bias-btn[data-bias]"),
       presetButtons: document.querySelectorAll(".preset-btn[data-v]"),
       resetViewBtn: document.getElementById("reset-view-btn"),
       lockCameraBtn: document.getElementById("lock-camera-btn")
@@ -961,24 +1070,33 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       const proj = isProjector();
-      const pad = { top: 16, right: 16, bottom: 28, left: 42 };
+      const dark = !proj && document.documentElement.getAttribute("data-theme") === "dark";
+      const pad = { top: 18, right: 16, bottom: 28, left: 42 };
       const pw = width - pad.left - pad.right;
       const ph = height - pad.top - pad.bottom;
 
       const vMin = -5.0;
       const vMax = 3.0;
-      const iMin = -12;
+      const iMin = -24;
       const iMax = 108;
 
       const xOf = (v) => pad.left + ((v - vMin) / (vMax - vMin)) * pw;
       const yOf = (i) => pad.top + ((iMax - i) / (iMax - iMin)) * ph;
+      // Visually exaggerate tiny negative leakage slightly below axis (0 to -0.05 mA -> 0 to -12 plot units)
+      const plotI = (iVal) => (iVal < 0 ? Math.max(-14, iVal * 240) : iVal);
 
       // Clear background
-      ctx.fillStyle = proj ? "#FFFFFF" : "#F8FAFC";
+      ctx.fillStyle = proj ? "#FFFFFF" : (dark ? "#0B1120" : "#F8FAFC");
       ctx.fillRect(0, 0, width, height);
 
+      // Subtle quadrant shading for 3rd quadrant (Reverse Bias)
+      ctx.fillStyle = proj
+        ? "rgba(230, 0, 38, 0.05)"
+        : (dark ? "rgba(248, 113, 113, 0.06)" : "rgba(220, 38, 38, 0.035)");
+      ctx.fillRect(pad.left, yOf(0), xOf(0) - pad.left, pad.top + ph - yOf(0));
+
       // Subtle grid lines
-      ctx.strokeStyle = proj ? "#CBD5E1" : "#E2E8F0";
+      ctx.strokeStyle = proj ? "#CBD5E1" : (dark ? "#1E293B" : "#E2E8F0");
       ctx.lineWidth = proj ? 1.2 : 1;
       for (const vTick of [-4, -2, 0, 1, 2, 3]) {
         const x = xOf(vTick);
@@ -996,7 +1114,7 @@
       }
 
       // Main axes (V=0 and I=0)
-      ctx.strokeStyle = proj ? "#020617" : "#475569";
+      ctx.strokeStyle = proj ? "#020617" : (dark ? "#CBD5E1" : "#475569");
       ctx.lineWidth = proj ? 2 : 1.5;
       // I = 0 axis
       ctx.beginPath();
@@ -1009,11 +1127,21 @@
       ctx.lineTo(xOf(0), pad.top + ph);
       ctx.stroke();
 
+      // Quadrant helper labels
+      ctx.font = (proj ? "700 " : "600 ") + "9.5px Inter, system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = proj ? "#B91C1C" : (dark ? "#FCA5A5" : "#B91C1C");
+      ctx.fillText("Reverse Bias (Q3)", pad.left + 5, yOf(0) + 4);
+      ctx.textAlign = "right";
+      ctx.fillStyle = proj ? "#1D4ED8" : (dark ? "#93C5FD" : "#1D4ED8");
+      ctx.fillText("Forward Bias (Q1)", pad.left + pw - 4, pad.top + 3);
+
       // Barrier knee dashed guide line (Vb)
       const mat = MATERIALS[simState.materialKey];
       ctx.save();
       ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = proj ? "#B45309" : "#CA8A04";
+      ctx.strokeStyle = proj ? "#B45309" : (dark ? "#FACC15" : "#CA8A04");
       ctx.lineWidth = proj ? 2 : 1.25;
       ctx.beginPath();
       ctx.moveTo(xOf(mat.Vb), pad.top);
@@ -1021,44 +1149,55 @@
       ctx.stroke();
       ctx.restore();
 
-      // I-V Curve stroke
-      ctx.strokeStyle = proj ? "#0055FF" : "#2563EB";
+      // I-V Curve stroke (1st quadrant Forward + 3rd quadrant Reverse flat leakage line)
+      ctx.strokeStyle = proj ? "#0055FF" : (dark ? "#60A5FA" : "#2563EB");
       ctx.lineWidth = proj ? 3.5 : 2.5;
       ctx.lineJoin = "round";
       ctx.beginPath();
-      const steps = 160;
+      const steps = 180;
       for (let s = 0; s <= steps; s++) {
         const v = vMin + (s / steps) * (vMax - vMin);
         const res = computeDiodePhysics(simState.materialKey, v, simState.temperature);
         const x = xOf(v);
-        const y = yOf(res.currentMa);
+        const y = yOf(plotI(res.currentMa));
         if (s === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
       ctx.stroke();
 
+      // Tiny annotation on reverse leakage line
+      ctx.textAlign = "left";
+      ctx.textBaseline = "bottom";
+      ctx.fillStyle = proj ? "#020617" : (dark ? "#94A3B8" : "#64748B");
+      ctx.font = "600 8.5px Inter, system-ui, sans-serif";
+      ctx.fillText("−I leakage (µA)", pad.left + 5, pad.top + ph - 3);
+
       // Operating point dot + faint drop guide
       const ox = xOf(simState.voltage);
-      const oy = yOf(simState.currentMa);
+      const oy = yOf(plotI(simState.currentMa));
       ctx.save();
       ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = proj ? "#E60026" : "#DC2626";
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = proj ? "#E60026" : (dark ? "#F87171" : "#DC2626");
+      ctx.lineWidth = 1.25;
       ctx.beginPath();
       ctx.moveTo(ox, oy);
       ctx.lineTo(ox, yOf(0));
       ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(xOf(0), oy);
+      ctx.lineTo(ox, oy);
+      ctx.stroke();
       ctx.restore();
 
       // Outer glow ring
-      ctx.fillStyle = proj ? "rgba(230, 0, 38, 0.25)" : "rgba(220, 38, 38, 0.2)";
+      ctx.fillStyle = proj ? "rgba(230, 0, 38, 0.25)" : (dark ? "rgba(248, 113, 113, 0.28)" : "rgba(220, 38, 38, 0.2)");
       ctx.beginPath();
       ctx.arc(ox, oy, proj ? 10 : 8.5, 0, Math.PI * 2);
       ctx.fill();
 
       // Core dot
-      ctx.fillStyle = proj ? "#E60026" : "#DC2626";
-      ctx.strokeStyle = "#FFFFFF";
+      ctx.fillStyle = proj ? "#E60026" : (dark ? "#F87171" : "#DC2626");
+      ctx.strokeStyle = dark ? "#0B1120" : "#FFFFFF";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(ox, oy, proj ? 5.5 : 4.8, 0, Math.PI * 2);
@@ -1066,7 +1205,7 @@
       ctx.stroke();
 
       // Axis labels
-      ctx.fillStyle = proj ? "#020617" : "#334155";
+      ctx.fillStyle = proj ? "#020617" : (dark ? "#E2E8F0" : "#334155");
       ctx.font = (proj ? "700 " : "600 ") + "10.5px Inter, system-ui, sans-serif";
       ctx.textAlign = "right";
       ctx.textBaseline = "middle";
@@ -1174,6 +1313,8 @@
     let ionSprites = [];
     let holes = [];
     let electrons = [];
+    let minorityHoles = [];
+    let minorityElectrons = [];
     let ionTextures = {};
     let currentPulsePhase = 0;
 
@@ -1344,7 +1485,7 @@
 
     function buildFixedIons() {
       // Fixed crystal lattice rows of acceptor (−) on P-side and donor (+) on N-side
-      const xCols = [0.38, 0.92, 1.48, 2.02];
+      const xCols = [0.38, 0.92, 1.46, 2.0, 2.48];
       const yRows = [-0.62, 0, 0.62];
       const zCols = [-0.52, 0.52];
 
@@ -1447,6 +1588,50 @@
           phase: Math.random() * Math.PI * 2,
           baseMat: eMat
         });
+      }
+
+      // Rare minority carriers for Reverse Bias leakage trickle (hidden unless V < -0.05)
+      const minEGeo = new THREE.SphereGeometry(0.08, 12, 12);
+      const minEMat = new THREE.MeshStandardMaterial({
+        color: 0x22d3ee,
+        emissive: 0x0891b2,
+        emissiveIntensity: 0.3,
+        transparent: true,
+        opacity: 0.72
+      });
+      for (let i = 0; i < 3; i++) {
+        const mesh = new THREE.Mesh(minEGeo, minEMat);
+        mesh.position.set(
+          -BAR_HALF + 0.6 + i * 2.4,
+          BAR_Y + (i - 1) * 0.45,
+          (i % 2 === 0 ? -0.35 : 0.35)
+        );
+        mesh.visible = false;
+        scene.add(mesh);
+        minorityElectrons.push({ mesh, speed: 0.32 + i * 0.08 });
+      }
+
+      const minHoleOuterGeo = new THREE.TorusGeometry(0.082, 0.028, 10, 18);
+      const minHoleInnerGeo = new THREE.CircleGeometry(0.058, 14);
+      const minHoleMat = new THREE.MeshStandardMaterial({
+        color: 0xfb7185,
+        emissive: 0xe11d48,
+        emissiveIntensity: 0.25,
+        transparent: true,
+        opacity: 0.75
+      });
+      for (let i = 0; i < 3; i++) {
+        const group = new THREE.Group();
+        group.add(new THREE.Mesh(minHoleOuterGeo, minHoleMat));
+        group.add(new THREE.Mesh(minHoleInnerGeo, holeInnerMat));
+        group.position.set(
+          BAR_HALF - 0.6 - i * 2.4,
+          BAR_Y + (1 - i) * 0.42,
+          (i % 2 === 0 ? 0.32 : -0.32)
+        );
+        group.visible = false;
+        scene.add(group);
+        minorityHoles.push({ mesh: group, speed: 0.28 + i * 0.07 });
       }
     }
 
@@ -1705,15 +1890,37 @@
       ui.vtReadout.textContent = "Vₜ = " + res.vtMv.toFixed(1) + " mV";
       ui.ivKneeNote.textContent = "Knee: ~" + res.mat.Vb.toFixed(1) + " V (" + res.mat.name + ")";
 
+      const isReverse = simState.voltage < -0.05 && res.currentMa < 0;
       const iAbs = Math.max(0, res.currentMa);
-      const displayI = res.currentMa < -0.005 ? res.currentMa.toFixed(2) : iAbs.toFixed(2);
-      ui.currentVal.innerHTML = displayI + '<span class="meter-unit">mA</span>';
+      let displayI;
+      let displayUnit;
+      if (isReverse) {
+        const currentUa = Math.abs(res.currentMa) * 1000;
+        displayI = "−" + currentUa.toFixed(1);
+        displayUnit = "µA";
+      } else {
+        displayI = iAbs.toFixed(2);
+        displayUnit = "mA";
+      }
+      ui.currentVal.innerHTML = displayI + '<span class="meter-unit">' + displayUnit + '</span>';
       const conducting = res.currentMa >= 0.5;
       ui.currentVal.classList.toggle("is-conducting", conducting);
+      ui.currentVal.classList.toggle("is-reverse", isReverse);
 
       const pct = Math.max(0, Math.min(100, (res.currentMa / I_CLAMP_MA) * 100));
       ui.currentBar.style.width = pct.toFixed(1) + "%";
       ui.currentBarWrap.setAttribute("aria-valuenow", String(Math.round(pct)));
+
+      // Sync Quick Bias Mode buttons active state
+      ui.biasButtons.forEach((btn) => {
+        const targetV = parseFloat(btn.dataset.bias);
+        const match =
+          (targetV > 0 && Math.abs(simState.voltage - targetV) < 0.05) ||
+          (targetV === 0 && Math.abs(simState.voltage) < 0.05) ||
+          (targetV < 0 && Math.abs(simState.voltage - targetV) < 0.05);
+        btn.classList.toggle("is-active", match);
+        btn.setAttribute("aria-pressed", String(match));
+      });
 
       // Bias pill & contextual classroom status
       ui.biasPill.classList.remove("is-forward", "is-reverse");
@@ -1732,12 +1939,11 @@
         }
       } else if (simState.voltage < -0.05) {
         ui.biasPill.classList.add("is-reverse");
-        ui.biasLabel.textContent = "Reverse Bias (" + vSign + Math.abs(simState.voltage).toFixed(1) + " V)";
+        ui.biasLabel.textContent = "REVERSE BIAS — Majority Carriers Blocked";
         ui.currentNote.textContent =
-          res.currentMa < -0.01
-            ? "Reverse blocking — only tiny minority leakage flows."
-            : "Reverse blocking — wide depletion layer stops current.";
-        ui.depletionPill.textContent = "Depletion: Widened";
+          "Tiny minority-carrier leakage only (" + displayI + " " + displayUnit + "). Rises slightly with temperature.";
+        ui.depletionPill.textContent =
+          Math.abs(simState.voltage) >= 4.0 ? "Depletion: Very Wide" : "Depletion: Widened";
       } else {
         ui.biasLabel.textContent = "Zero Bias (0.0 V)";
         ui.currentNote.textContent = "Barrier equilibrium — zero net current.";
@@ -1803,7 +2009,7 @@
         } else {
           // Bounced back by depletion barrier edge (on P-side: x <= -halfDep - 0.15)
           const rightWall = -halfDep - 0.18;
-          const biasPull = simState.voltage < 0 ? -0.9 : simState.voltage * 0.4;
+          const biasPull = simState.voltage < 0 ? -(1.1 + Math.abs(simState.voltage) * 0.25) : simState.voltage * 0.4;
           h.mesh.position.x += (h.vx * jitter + biasPull) * dt;
 
           if (h.mesh.position.x > rightWall) {
@@ -1836,7 +2042,7 @@
         } else {
           // Bounced back by depletion barrier edge (on N-side: x >= halfDep + 0.15)
           const leftWall = halfDep + 0.18;
-          const biasPull = simState.voltage < 0 ? 0.9 : -simState.voltage * 0.4;
+          const biasPull = simState.voltage < 0 ? (1.1 + Math.abs(simState.voltage) * 0.25) : -simState.voltage * 0.4;
           e.mesh.position.x += (e.vx * jitter + biasPull) * dt;
 
           if (e.mesh.position.x < leftWall) {
@@ -1853,6 +2059,29 @@
         if (e.mesh.position.y < yMin) { e.mesh.position.y = yMin; e.vy = Math.abs(e.vy); }
         if (e.mesh.position.z > zLim) { e.mesh.position.z = zLim; e.vz = -Math.abs(e.vz); }
         if (e.mesh.position.z < -zLim) { e.mesh.position.z = -zLim; e.vz = Math.abs(e.vz); }
+      }
+
+      // Animate rare minority-carrier leakage trickle ONLY in Reverse Bias (V < -0.05)
+      const isRevBias = simState.voltage < -0.05;
+      const revTempSpeed = 0.55 + ((simState.temperature - 250) / 150) * 1.45;
+      for (const me of minorityElectrons) {
+        me.mesh.visible = isRevBias;
+        if (isRevBias) {
+          me.mesh.position.x += me.speed * revTempSpeed * dt;
+          if (me.mesh.position.x > BAR_HALF - 0.24) {
+            me.mesh.position.x = -BAR_HALF + 0.24;
+          }
+        }
+      }
+      for (const mh of minorityHoles) {
+        mh.mesh.visible = isRevBias;
+        if (isRevBias) {
+          mh.mesh.lookAt(camera.position);
+          mh.mesh.position.x -= mh.speed * revTempSpeed * dt;
+          if (mh.mesh.position.x < -BAR_HALF + 0.24) {
+            mh.mesh.position.x = BAR_HALF - 0.24;
+          }
+        }
       }
 
       // Animate conventional current pulses along external wire loop when conducting
@@ -1898,6 +2127,15 @@
           b.classList.toggle("is-active", active);
           b.setAttribute("aria-pressed", String(active));
         });
+        updateSimulation();
+      });
+    });
+
+    ui.biasButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const v = parseFloat(btn.dataset.bias);
+        simState.voltage = v;
+        ui.voltageSlider.value = String(v);
         updateSimulation();
       });
     });

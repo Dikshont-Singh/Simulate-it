@@ -74,6 +74,24 @@
         "Reverse bias widens the depletion layer and restricts current to tiny leakage.",
         "Silicon has a barrier potential of ~0.7 V; Germanium is ~0.3 V."
       ]
+    },
+    {
+      "id": "physics-ch14-rectifier",
+      "subject": "Physics",
+      "class": "12",
+      "chapterNumber": 14,
+      "chapter": "Ch. 14: Semiconductor Electronics",
+      "title": "Diode as a Rectifier (AC → DC)",
+      "description": "Switch between 1, 2, and 4 diodes (Half-Wave, Center-Tap, Bridge) with live AC/DC oscilloscope waveforms and filter capacitor.",
+      "path": "sims/physics-ch14-rectifier/index.html",
+      "status": "live",
+      "explanation": "A rectifier converts alternating current (AC) into pulsating direct current (DC) using the one-way conducting property of PN junction diodes.",
+      "derivation": "Half-Wave: V_dc = V_m / π  |  Full-Wave: V_dc = 2V_m / π",
+      "concepts": [
+        "1 Diode (Half-Wave) conducts only during positive half-cycles, blocking negative ones.",
+        "2 Diodes (Center-Tap Full-Wave) and 4 Diodes (Bridge Full-Wave) invert the negative half-cycle so current always flows one way through the load.",
+        "Adding a filter capacitor smooths out the pulsating DC ripple into steady DC."
+      ]
     }
   ]
 }

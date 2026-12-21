@@ -14,6 +14,7 @@
     "physics-ch11-photoelectric": "photon",
     "physics-ch12-rutherford": "atom",
     "physics-ch14-pn-diode": "diode",
+    "physics-ch14-rectifier": "diode",
     "physics-ch04-magnetic-field": "magnet",
     "chemistry-ch04-vsepr": "molecule",
     "math-ch11-vectors-3d": "axes"

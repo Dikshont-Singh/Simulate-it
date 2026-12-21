@@ -1,0 +1,2164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diode as a Rectifier (AC → DC) — Simulate It</title>
+  <meta
+    name="description"
+    content="Interactive Half-Wave, Center-Tap Full-Wave, and Bridge Full-Wave Rectifier simulation with live oscilloscope waveforms and filter capacitor for NCERT Class 12 Physics Chapter 14."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="../../assets/css/classroom.css" />
+  <script src="../../assets/js/classroom.js" defer></script>
+
+  <style>
+    /* Page-scoped layout & smartboard controls for Diode as a Rectifier */
+    .sim-topbar {
+      background-color: var(--surface);
+      border-bottom: var(--border-width) solid var(--border);
+    }
+
+    .sim-topbar__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1rem;
+      padding-block: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-height: var(--touch-target);
+      padding: 0.5rem 0.95rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .back-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    .sim-heading {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .sim-heading__title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+    }
+
+    .sim-layout {
+      flex: 1 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.82fr) minmax(320px, 1fr);
+      gap: 1.25rem;
+      padding-block: 1.25rem 2rem;
+      align-items: start;
+    }
+
+    /* Diode Count / Rectifier Selector Bar */
+    .rect-selector {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.5rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .rect-btn {
+      min-height: calc(var(--touch-target) + 4px);
+      padding: 0.5rem 0.65rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text-secondary);
+      font-weight: 700;
+      font-size: 0.875rem;
+      line-height: 1.22;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.1rem;
+      text-align: center;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    .rect-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+      color: var(--text);
+    }
+
+    .rect-btn__sub {
+      font-size: 0.74rem;
+      font-weight: 500;
+      opacity: 0.85;
+    }
+
+    .rect-btn.is-active {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    html[data-projector="true"] .rect-btn.is-active {
+      background-color: #0055FF;
+      border-color: #020617;
+      color: #FFFFFF;
+    }
+
+    /* Stage Card (Circuit Diagram + Oscilloscope) */
+    .stage-card {
+      position: relative;
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .circuit-wrap {
+      position: relative;
+      width: 100%;
+      height: clamp(290px, 40vh, 390px);
+      background-color: #F1F5F9;
+      border-bottom: var(--border-width) solid var(--border);
+      touch-action: none;
+      cursor: grab;
+    }
+
+    .circuit-wrap.is-locked {
+      cursor: default;
+    }
+
+    .circuit-wrap:active:not(.is-locked) {
+      cursor: grabbing;
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .circuit-wrap {
+      background-color: #0B1120;
+    }
+
+    html[data-projector="true"] .circuit-wrap {
+      background-color: #FFFFFF;
+    }
+
+    #circuit-canvas,
+    #scope-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .stage-overlay-top {
+      position: absolute;
+      top: 0.75rem;
+      left: 0.8rem;
+      right: 0.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.34rem 0.75rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.84rem;
+      font-weight: 700;
+      background-color: rgba(255, 255, 255, 0.94);
+      color: var(--text);
+      border: var(--border-width) solid var(--border-strong);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-pill__dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background-color: #16A34A;
+      flex-shrink: 0;
+    }
+
+    .hud-pill.is-negative .hud-pill__dot {
+      background-color: #2563EB;
+    }
+
+    .hud-pill.is-blocked .hud-pill__dot {
+      background-color: #DC2626;
+    }
+
+    .hud-pill.is-discharge .hud-pill__dot {
+      background-color: #D97706;
+    }
+
+    html[data-projector="true"] .hud-pill {
+      background-color: #FFFFFF;
+      border-color: #020617;
+      box-shadow: none;
+      font-size: 0.94rem;
+    }
+
+    .stage-overlay-bottom {
+      position: absolute;
+      bottom: 0.65rem;
+      left: 0.8rem;
+      right: 0.8rem;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.6rem;
+      pointer-events: none;
+    }
+
+    .stage-hint {
+      padding: 0.32rem 0.65rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      background-color: rgba(255, 255, 255, 0.9);
+      border: var(--border-width) solid var(--border);
+    }
+
+    .stage-actions-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.45rem;
+      pointer-events: none;
+    }
+
+    .stage-btn {
+      min-height: var(--touch-target);
+      padding: 0.45rem 0.85rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: rgba(255, 255, 255, 0.96);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      white-space: nowrap;
+      pointer-events: auto;
+    }
+
+    .stage-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    .stage-btn.is-paused {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    html[data-projector="true"] .stage-btn.is-paused {
+      background-color: #020617;
+      border-color: #020617;
+      color: #FFFFFF;
+    }
+
+    /* Simulation-specific Speed selector (Rectifier only — independent of Frequency f) */
+    .speed-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-height: var(--touch-target);
+      padding: 0.2rem 0.6rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: rgba(255, 255, 255, 0.96);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.85rem;
+      pointer-events: auto;
+      white-space: nowrap;
+    }
+
+    .speed-control__select {
+      appearance: auto;
+      min-height: 36px;
+      border: 0;
+      background: transparent;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.875rem;
+      cursor: pointer;
+      padding-right: 0.15rem;
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .speed-control {
+      background-color: rgba(30, 41, 59, 0.94);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .speed-control__select {
+      color: #60A5FA;
+      background-color: #1E293B;
+    }
+
+    html[data-projector="true"] .speed-control {
+      background-color: #FFFFFF;
+      border-color: #020617;
+      color: #020617;
+    }
+
+    html[data-projector="true"] .speed-control__select {
+      color: #0055FF;
+      font-weight: 700;
+    }
+
+    #circuit-canvas {
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .circuit-wrap.is-locked #circuit-canvas {
+      cursor: default;
+    }
+
+    #circuit-canvas:active {
+      cursor: grabbing;
+    }
+
+    .circuit-wrap.is-locked #circuit-canvas:active {
+      cursor: default;
+    }
+
+    /* Oscilloscope Section */
+    .scope-section {
+      padding: 0.85rem 1rem 0.95rem;
+      background-color: var(--surface);
+    }
+
+    .scope-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .scope-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .scope-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 0.95rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .scope-wrap {
+      width: 100%;
+      height: clamp(210px, 28vh, 270px);
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border);
+      overflow: hidden;
+      background-color: #F8FAFC;
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .scope-wrap {
+      background-color: #0B1120;
+    }
+
+    html[data-projector="true"] .scope-wrap {
+      background-color: #FFFFFF;
+      border-color: #020617;
+    }
+
+    .stage-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem 1.15rem;
+      padding: 0.72rem 1rem;
+      border-top: var(--border-width) solid var(--border);
+      background-color: var(--surface);
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .swatch {
+      width: 14px;
+      height: 4px;
+      border-radius: 2px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .swatch--dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+    }
+
+    .swatch--on { background-color: #16A34A; }
+    .swatch--off { background-color: #DC2626; opacity: 0.7; }
+    .swatch--flow { background-color: #16A34A; border: 1.5px solid #14532D; }
+    .swatch--ac { background-color: #2563EB; }
+    .swatch--dc { background-color: #16A34A; }
+    .swatch--cap { background-color: #D97706; }
+
+    /* Side Control Panel */
+    .control-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .panel-card {
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.05rem 1.15rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-card__label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 0.6rem;
+    }
+
+    /* Live Readout Grid */
+    .readout-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.55rem;
+    }
+
+    .readout-tile {
+      background-color: var(--surface-muted);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.58rem 0.72rem;
+    }
+
+    .readout-tile__label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.12rem;
+    }
+
+    .readout-tile__value {
+      font-size: 1.2rem;
+      font-weight: 700;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .readout-tile__value--sm {
+      font-size: 0.96rem;
+    }
+
+    .readout-tile__unit {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-left: 0.15rem;
+    }
+
+    .readout-tile--accent .readout-tile__value {
+      color: var(--accent);
+    }
+
+    .readout-tile--active-on {
+      border-color: #16A34A;
+    }
+
+    .readout-tile--active-on .readout-tile__value {
+      color: #15803D;
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .readout-tile--active-on .readout-tile__value {
+      color: #4ADE80;
+    }
+
+    /* Toggle Groups */
+    .toggle-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .toggle-btn {
+      min-height: var(--touch-target);
+      padding: 0.45rem 0.65rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+
+    .toggle-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    .toggle-btn.is-active {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .cap-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .cap-toggle-btn {
+      min-height: var(--touch-target);
+      padding: 0.4rem 0.85rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text-secondary);
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .cap-toggle-btn.is-on {
+      background-color: #D97706;
+      border-color: #B45309;
+      color: #FFFFFF;
+    }
+
+    html[data-projector="true"] .cap-toggle-btn.is-on {
+      background-color: #FFB000;
+      border-color: #020617;
+      color: #020617;
+    }
+
+    /* Touch-Friendly Sliders (>= 44px height) */
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .slider-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .slider-group.is-dimmed {
+      opacity: 0.5;
+    }
+
+    .slider-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .slider-label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .slider-val {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .touch-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: var(--touch-target);
+      background: transparent;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .touch-slider:disabled {
+      cursor: not-allowed;
+    }
+
+    .touch-slider::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border-strong);
+    }
+
+    .touch-slider::-moz-range-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border-strong);
+    }
+
+    .touch-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      margin-top: -10px;
+    }
+
+    .touch-slider::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+    }
+
+    html[data-projector="true"] .touch-slider::-webkit-slider-thumb {
+      width: 30px;
+      height: 30px;
+      margin-top: -12px;
+      border-color: #020617;
+    }
+
+    html[data-projector="true"] .touch-slider::-moz-range-thumb {
+      width: 30px;
+      height: 30px;
+      border-color: #020617;
+    }
+
+    .slider-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .equation-box {
+      margin-top: 0.85rem;
+      padding: 0.65rem 0.8rem;
+      border-radius: var(--radius-md);
+      background-color: var(--bg);
+      border: var(--border-width) dashed var(--border-strong);
+      font-size: 0.83rem;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+
+    /* Collapsible "Try This in Class" card */
+    .try-card {
+      margin-top: 1rem;
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .try-card__summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      min-height: 52px;
+      padding: 0.75rem 1.2rem;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+      user-select: none;
+    }
+
+    .try-card__summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .try-card__summary:hover {
+      background-color: var(--bg);
+    }
+
+    .try-card__summary-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .try-card__badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.15rem 0.55rem;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border: var(--border-width) solid var(--accent-soft-border);
+    }
+
+    .try-card__chevron {
+      width: 18px;
+      height: 18px;
+      transition: transform 150ms ease;
+      flex-shrink: 0;
+    }
+
+    .try-card[open] .try-card__chevron {
+      transform: rotate(180deg);
+    }
+
+    .try-card__body {
+      padding: 0 1.2rem 1.2rem;
+      border-top: var(--border-width) solid var(--border);
+    }
+
+    .try-list {
+      margin: 0.9rem 0 0;
+      padding-left: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .try-list li::marker {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    @media (max-width: 1024px) {
+      .sim-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .rect-selector {
+        grid-template-columns: 1fr;
+      }
+      .stage-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Fixed Design Corners Top Bar -->
+  <header class="sim-topbar">
+    <div class="container sim-topbar__inner">
+      <a href="../../index.html" class="back-btn">← Back to Simulate It</a>
+
+      <div class="sim-heading">
+        <h1 class="sim-heading__title">Diode as a Rectifier (AC → DC)</h1>
+        <span class="badge badge--chapter">Physics · Ch 14</span>
+      </div>
+
+      <div class="topbar-controls">
+        <button
+          type="button"
+          id="theme-toggle"
+          class="theme-toggle"
+          aria-pressed="false"
+          aria-label="Switch to dark mode"
+        >
+          <span class="theme-toggle__icon" aria-hidden="true">🌙</span>
+          <span class="theme-toggle__label">Dark Mode</span>
+        </button>
+
+        <button
+          type="button"
+          id="projector-toggle"
+          class="projector-toggle"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="13" rx="2" />
+            <path d="M8 21h8" />
+            <path d="M12 17v4" />
+          </svg>
+          <span class="projector-toggle__label">Projector Mode</span>
+          <span class="projector-toggle__state" id="projector-state">Off</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container sim-layout">
+    <!-- Left Column: Rectifier Selector + Circuit Schematic + Dual Oscilloscope + Try This in Class -->
+    <div class="stage-column">
+      <!-- 1. Diode Count / Rectifier Selector -->
+      <div class="rect-selector" role="group" aria-label="Rectifier configuration selector">
+        <button type="button" class="rect-btn is-active" data-mode="half" aria-pressed="true">
+          <span>1 Diode (Half-Wave)</span>
+          <span class="rect-btn__sub">Ripple freq: f</span>
+        </button>
+        <button type="button" class="rect-btn" data-mode="center" aria-pressed="false">
+          <span>2 Diodes (Center-Tap)</span>
+          <span class="rect-btn__sub">Full-Wave · Ripple: 2f</span>
+        </button>
+        <button type="button" class="rect-btn" data-mode="bridge" aria-pressed="false">
+          <span>4 Diodes (Bridge)</span>
+          <span class="rect-btn__sub">Full-Wave · Ripple: 2f</span>
+        </button>
+      </div>
+
+      <section class="stage-card" aria-label="Live rectifier circuit and dual oscilloscope">
+        <!-- 2. Live Animated Circuit Diagram -->
+        <div class="circuit-wrap" id="circuit-wrap">
+          <canvas id="circuit-canvas"></canvas>
+
+          <div class="stage-overlay-top">
+            <span id="phase-pill" class="hud-pill">
+              <span class="hud-pill__dot" aria-hidden="true"></span>
+              <span id="phase-label">Positive Half-Cycle · D1 ON</span>
+            </span>
+            <span class="hud-pill" id="drop-pill">Model: Silicon (0.7 V drop)</span>
+          </div>
+
+          <div class="stage-overlay-bottom">
+            <span class="stage-hint">Drag to pan · Scroll to zoom</span>
+            <div class="stage-actions-wrap">
+              <div class="stage-actions">
+                <label class="speed-control" for="speed-select" title="Adjust visual switching speed without changing AC frequency">
+                  <span>Speed</span>
+                  <select id="speed-select" class="speed-control__select" aria-label="Simulation switching speed">
+                    <option value="0.1">0.1×</option>
+                    <option value="0.25">0.25×</option>
+                    <option value="0.5">0.5×</option>
+                    <option value="1" selected>1×</option>
+                    <option value="2">2×</option>
+                  </select>
+                </label>
+                <button type="button" id="lock-camera-btn" class="lock-camera-btn" aria-pressed="false">🔓 Lock View</button>
+                <button type="button" id="reset-view-btn" class="stage-btn">Reset View</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Live Dual Oscilloscope Waveform Canvas -->
+        <div class="scope-section">
+          <div class="scope-header">
+            <span class="scope-title">Live Dual Oscilloscope (v_in vs v_out)</span>
+            <div class="scope-legend">
+              <span class="legend-item"><span class="swatch swatch--ac" aria-hidden="true"></span>Input AC v<sub>in</sub>(t)</span>
+              <span class="legend-item"><span class="swatch swatch--dc" id="scope-out-swatch" aria-hidden="true"></span>Output DC v<sub>out</sub>(t)</span>
+              <span class="legend-item"><span class="swatch swatch--cap" aria-hidden="true"></span>Average V<sub>dc</sub></span>
+            </div>
+          </div>
+          <div class="scope-wrap" id="scope-wrap">
+            <canvas id="scope-canvas"></canvas>
+          </div>
+        </div>
+
+        <div class="stage-legend" aria-label="Circuit legend">
+          <span class="legend-item"><span class="swatch swatch--dot swatch--on" aria-hidden="true"></span>Conducting Diode (ON)</span>
+          <span class="legend-item"><span class="swatch swatch--dot swatch--off" aria-hidden="true"></span>Reverse-Biased Diode (OFF)</span>
+          <span class="legend-item"><span class="swatch swatch--dot swatch--flow" aria-hidden="true"></span>Current Flow Dots</span>
+          <span class="legend-item"><span class="swatch swatch--cap" aria-hidden="true"></span>Capacitor Discharge</span>
+        </div>
+      </section>
+
+      <!-- Collapsible "Try This in Class" Card (exact 3 questions from SPEC.md) -->
+      <details class="try-card" open>
+        <summary class="try-card__summary">
+          <span class="try-card__summary-left">
+            Try This in Class
+            <span class="try-card__badge">3 NCERT Questions</span>
+          </span>
+          <svg class="try-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </summary>
+        <div class="try-card__body">
+          <ol class="try-list">
+            <li>Switch from <strong>1 Diode (Half-Wave)</strong> to <strong>2 Diodes (Full-Wave)</strong>. What happens to the negative half-cycles and the output ripple frequency?</li>
+            <li>Switch to <strong>4 Diodes (Bridge)</strong> and toggle <strong>Practical Silicon (<code>0.7 V</code> drop)</strong>. Why is the output peak <code>1.4 V</code> lower than the input peak?</li>
+            <li>Turn ON the <strong>Filter Capacitor (<code>C</code>)</strong> and increase its value. How does the output waveform change?</li>
+          </ol>
+        </div>
+      </details>
+    </div>
+
+    <!-- Right Column: Live Readouts & Touch-Friendly Controls -->
+    <aside class="control-panel" aria-label="Rectifier readouts and controls">
+      <!-- Live Readout Panel -->
+      <section class="panel-card" aria-label="Live measurements">
+        <p class="panel-card__label">Live Readout Panel</p>
+        <div class="readout-grid">
+          <div class="readout-tile readout-tile--accent">
+            <div class="readout-tile__label">Peak Output V<sub>peak</sub></div>
+            <div class="readout-tile__value" id="readout-vpeak">9.30<span class="readout-tile__unit">V</span></div>
+          </div>
+          <div class="readout-tile">
+            <div class="readout-tile__label">Average DC V<sub>dc</sub></div>
+            <div class="readout-tile__value" id="readout-vdc">2.96<span class="readout-tile__unit">V</span></div>
+          </div>
+          <div class="readout-tile">
+            <div class="readout-tile__label">Ripple Frequency</div>
+            <div class="readout-tile__value" id="readout-ripple">1.5<span class="readout-tile__unit">Hz (f)</span></div>
+          </div>
+          <div class="readout-tile readout-tile--active-on" id="active-diodes-tile">
+            <div class="readout-tile__label">Active Diodes</div>
+            <div class="readout-tile__value readout-tile__value--sm" id="readout-diodes">D1 ON</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Circuit Parameters & Sliders -->
+      <section class="panel-card" aria-label="Rectifier parameters">
+        <p class="panel-card__label">Diode Model</p>
+        <div class="toggle-row" role="group" aria-label="Diode voltage drop model">
+          <button type="button" class="toggle-btn" data-model="ideal" aria-pressed="false">Ideal (0 V)</button>
+          <button type="button" class="toggle-btn is-active" data-model="silicon" aria-pressed="true">Silicon (0.7 V)</button>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="vm-slider" class="slider-label">AC Amplitude (V<sub>m</sub>)</label>
+            <span class="slider-val" id="vm-val">10.0 V</span>
+          </div>
+          <input type="range" id="vm-slider" class="touch-slider" min="2" max="20" step="0.5" value="10" />
+          <div class="slider-scale"><span>2 V</span><span>10 V</span><span>20 V</span></div>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="freq-slider" class="slider-label">Frequency (f)</label>
+            <span class="slider-val" id="freq-val">1.5 Hz</span>
+          </div>
+          <input type="range" id="freq-slider" class="touch-slider" min="0.5" max="5.0" step="0.1" value="1.5" />
+          <div class="slider-scale"><span>0.5 Hz</span><span>2.5 Hz</span><span>5.0 Hz</span></div>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="rl-slider" class="slider-label">Load Resistance (R<sub>L</sub>)</label>
+            <span class="slider-val" id="rl-val">500 Ω</span>
+          </div>
+          <input type="range" id="rl-slider" class="touch-slider" min="100" max="2000" step="50" value="500" />
+          <div class="slider-scale"><span>100 Ω</span><span>1000 Ω</span><span>2000 Ω</span></div>
+        </div>
+
+        <div class="cap-header-row">
+          <span class="slider-label">Filter Capacitor (C)</span>
+          <button type="button" id="cap-toggle-btn" class="cap-toggle-btn" aria-pressed="false">OFF</button>
+        </div>
+
+        <div class="slider-group is-dimmed" id="cap-slider-group">
+          <div class="slider-header">
+            <label for="cap-slider" class="slider-label">Capacitance</label>
+            <span class="slider-val" id="cap-val">300 µF</span>
+          </div>
+          <input type="range" id="cap-slider" class="touch-slider" min="50" max="1000" step="25" value="300" disabled />
+          <div class="slider-scale"><span>50 µF</span><span>500 µF</span><span>1000 µF</span></div>
+        </div>
+
+        <div class="equation-box" id="equation-box">
+          <strong>v<sub>in</sub>(t) = V<sub>m</sub> sin(2πft)</strong><br />
+          <span>Half-Wave: V<sub>dc</sub> = V<sub>m</sub> / π &nbsp;|&nbsp; Ripple = f</span>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* --------------------------------------------------------------------
+         Simulation State
+         -------------------------------------------------------------------- */
+      const sim = {
+        mode: "half",       // "half" | "center" | "bridge"
+        model: "silicon",   // "ideal" | "silicon"
+        Vm: 10.0,           // Volts
+        freq: 1.5,          // Hz (visual teaching speed)
+        RL: 500,            // Ohms
+        capOn: false,
+        capUf: 300,         // µF
+        speed: 1.0,         // Visual playback speed multiplier (independent of f)
+        simTime: 0.0,       // seconds
+        phaseRad: 0.0,      // continuous accumulated AC phase (avoids jumps when changing f)
+        lastSampleT: -1.0,  // throttles oscilloscope sampling uniformly across refresh rates & speeds
+        vIn: 0.0,
+        vOut: 0.0,
+        vCap: 0.0,
+        vDcAvg: 0.0,
+        vPeakOut: 0.0,
+        diodesOn: [],       // e.g. ["D1"], ["D1", "D3"], []
+        discharging: false,
+        flowPhase: 0.0,
+        capFlowPhase: 0.0
+      };
+
+      // Pan / zoom state for the circuit canvas (controlled by Lock View)
+      const view = {
+        locked: false,
+        scale: 1,
+        panX: 0,
+        panY: 0,
+        dragging: false,
+        lastX: 0,
+        lastY: 0
+      };
+
+      // Scrolling oscilloscope history buffer
+      const WINDOW_SEC = 2.6;
+      const MAX_SAMPLES = 420;
+      const history = []; // { t, vIn, vOut }
+
+      /* --------------------------------------------------------------------
+         DOM References
+         -------------------------------------------------------------------- */
+      const ui = {
+        circuitWrap: document.getElementById("circuit-wrap"),
+        circuitCanvas: document.getElementById("circuit-canvas"),
+        scopeWrap: document.getElementById("scope-wrap"),
+        scopeCanvas: document.getElementById("scope-canvas"),
+        rectBtns: document.querySelectorAll(".rect-btn[data-mode]"),
+        modelBtns: document.querySelectorAll(".toggle-btn[data-model]"),
+        vmSlider: document.getElementById("vm-slider"),
+        freqSlider: document.getElementById("freq-slider"),
+        rlSlider: document.getElementById("rl-slider"),
+        capSlider: document.getElementById("cap-slider"),
+        capSliderGroup: document.getElementById("cap-slider-group"),
+        capToggleBtn: document.getElementById("cap-toggle-btn"),
+        vmVal: document.getElementById("vm-val"),
+        freqVal: document.getElementById("freq-val"),
+        rlVal: document.getElementById("rl-val"),
+        capVal: document.getElementById("cap-val"),
+        rVpeak: document.getElementById("readout-vpeak"),
+        rVdc: document.getElementById("readout-vdc"),
+        rRipple: document.getElementById("readout-ripple"),
+        rDiodes: document.getElementById("readout-diodes"),
+        activeTile: document.getElementById("active-diodes-tile"),
+        phasePill: document.getElementById("phase-pill"),
+        phaseLabel: document.getElementById("phase-label"),
+        dropPill: document.getElementById("drop-pill"),
+        eqBox: document.getElementById("equation-box"),
+        scopeOutSwatch: document.getElementById("scope-out-swatch"),
+        speedSelect: document.getElementById("speed-select"),
+        resetViewBtn: document.getElementById("reset-view-btn"),
+        lockCameraBtn: document.getElementById("lock-camera-btn")
+      };
+
+      /* --------------------------------------------------------------------
+         Theme Helpers (Light, Dark, Projector override)
+         -------------------------------------------------------------------- */
+      function getPalette() {
+        const proj = document.documentElement.getAttribute("data-projector") === "true";
+        const dark = !proj && document.documentElement.getAttribute("data-theme") === "dark";
+        if (proj) {
+          return {
+            proj: true,
+            dark: false,
+            bg: "#FFFFFF",
+            wire: "#020617",
+            wireDim: "#64748B",
+            text: "#020617",
+            muted: "#1E293B",
+            grid: "#CBD5E1",
+            axis: "#020617",
+            ac: "#0055FF",
+            dc: "#008000",
+            dcCap: "#B45309",
+            on: "#008000",
+            onFill: "#DCFCE7",
+            off: "#E60026",
+            offFill: "#FEE2E2",
+            flow: "#008000",
+            flowCap: "#B45309",
+            badgeBg: "#FFFFFF",
+            badgeBorder: "#020617",
+            strokeW: 3.4,
+            wireW: 3.2
+          };
+        }
+        if (dark) {
+          return {
+            proj: false,
+            dark: true,
+            bg: "#0B1120",
+            wire: "#CBD5E1",
+            wireDim: "#475569",
+            text: "#F8FAFC",
+            muted: "#94A3B8",
+            grid: "#1E293B",
+            axis: "#94A3B8",
+            ac: "#60A5FA",
+            dc: "#22C55E",
+            dcCap: "#FBBF24",
+            on: "#22C55E",
+            onFill: "#052E16",
+            off: "#F87171",
+            offFill: "#450A0A",
+            flow: "#4ADE80",
+            flowCap: "#FBBF24",
+            badgeBg: "#1E293B",
+            badgeBorder: "#475569",
+            strokeW: 2.5,
+            wireW: 2.4
+          };
+        }
+        return {
+          proj: false,
+          dark: false,
+          bg: "#F8FAFC",
+          wire: "#334155",
+          wireDim: "#94A3B8",
+          text: "#0F172A",
+          muted: "#475569",
+          grid: "#E2E8F0",
+          axis: "#475569",
+          ac: "#2563EB",
+          dc: "#16A34A",
+          dcCap: "#D97706",
+          on: "#16A34A",
+          onFill: "#DCFCE7",
+          off: "#DC2626",
+          offFill: "#FEE2E2",
+          flow: "#16A34A",
+          flowCap: "#D97706",
+          badgeBg: "#FFFFFF",
+          badgeBorder: "#CBD5E1",
+          strokeW: 2.4,
+          wireW: 2.3
+        };
+      }
+
+      /* --------------------------------------------------------------------
+         Rectifier Physics Engine
+         -------------------------------------------------------------------- */
+      function diodeDropTotal() {
+        if (sim.model === "ideal") return 0.0;
+        return sim.mode === "bridge" ? 1.4 : 0.7;
+      }
+
+      function evalRectified(vIn) {
+        const drop = diodeDropTotal();
+        if (sim.mode === "half") {
+          return vIn > drop ? vIn - drop : 0.0;
+        }
+        const vAbs = Math.abs(vIn);
+        return vAbs > drop ? vAbs - drop : 0.0;
+      }
+
+      function stepPhysics(dt) {
+        const prevCap = sim.vCap;
+        sim.simTime += dt;
+        sim.phaseRad += 2 * Math.PI * sim.freq * dt;
+        const vIn = sim.Vm * Math.sin(sim.phaseRad);
+        const vRect = evalRectified(vIn);
+
+        let vOut;
+        let conducting = false;
+        let discharging = false;
+
+        if (!sim.capOn) {
+          vOut = vRect;
+          sim.vCap = vRect;
+          conducting = vRect > 0.001;
+        } else {
+          const tau = sim.RL * (sim.capUf * 1e-6);
+          const decayed = prevCap * Math.exp(-dt / Math.max(tau, 1e-5));
+          if (vRect >= decayed) {
+            vOut = vRect;
+            sim.vCap = vRect;
+            conducting = vRect > 0.001;
+          } else {
+            vOut = decayed;
+            sim.vCap = decayed;
+            conducting = false;
+            discharging = decayed > 0.05;
+          }
+        }
+
+        sim.vIn = vIn;
+        sim.vOut = vOut;
+        sim.discharging = discharging;
+
+        if (!conducting) {
+          sim.diodesOn = [];
+        } else if (sim.mode === "half") {
+          sim.diodesOn = vIn >= 0 ? ["D1"] : [];
+        } else if (sim.mode === "center") {
+          sim.diodesOn = vIn >= 0 ? ["D1"] : ["D2"];
+        } else {
+          sim.diodesOn = vIn >= 0 ? ["D1", "D3"] : ["D2", "D4"];
+        }
+
+        // Advance animated current dots
+        if (conducting) {
+          const normI = Math.min(1, vOut / Math.max(1, sim.Vm));
+          sim.flowPhase = (sim.flowPhase + dt * (0.45 + normI * 1.15)) % 1;
+        }
+        if (discharging || (sim.capOn && vOut > 0.1)) {
+          sim.capFlowPhase = (sim.capFlowPhase + dt * (0.35 + (vOut / Math.max(1, sim.Vm)) * 0.55)) % 1;
+        }
+
+        // Uniform time-based sampling so waveform never truncates at 120Hz or slow Speed (0.1×)
+        if (sim.lastSampleT < 0 || sim.simTime - sim.lastSampleT >= 0.008) {
+          sim.lastSampleT = sim.simTime;
+          history.push({ t: sim.simTime, vIn, vOut });
+          while (history.length > 0 && sim.simTime - history[0].t > WINDOW_SEC + 0.15) {
+            history.shift();
+          }
+          if (history.length > MAX_SAMPLES) {
+            history.splice(0, history.length - MAX_SAMPLES);
+          }
+        }
+      }
+
+      // Compute steady-state cycle peak & average DC numerically (exact for filtered + silicon drop)
+      function recomputeSummaryMetrics() {
+        const drop = diodeDropTotal();
+        const vPeak = Math.max(0, sim.Vm - drop);
+        sim.vPeakOut = vPeak;
+
+        if (!sim.capOn && sim.model === "ideal") {
+          sim.vDcAvg = sim.mode === "half" ? sim.Vm / Math.PI : (2 * sim.Vm) / Math.PI;
+          return;
+        }
+
+        // Simulate 4 full cycles to reach steady-state RC ripple and average the last cycle
+        const period = 1 / sim.freq;
+        const stepsPerCycle = 180;
+        const dt = period / stepsPerCycle;
+        const tau = sim.RL * (sim.capUf * 1e-6);
+        let vC = 0;
+        let sum = 0;
+        const totalCycles = sim.capOn ? 5 : 1;
+        for (let c = 0; c < totalCycles; c++) {
+          for (let s = 0; s < stepsPerCycle; s++) {
+            const t = (c * period) + s * dt;
+            const vIn = sim.Vm * Math.sin(2 * Math.PI * sim.freq * t);
+            const vRect = evalRectified(vIn);
+            if (!sim.capOn) {
+              vC = vRect;
+            } else {
+              const dec = vC * Math.exp(-dt / Math.max(tau, 1e-5));
+              vC = vRect >= dec ? vRect : dec;
+            }
+            if (c === totalCycles - 1) sum += vC;
+          }
+        }
+        sim.vDcAvg = sum / stepsPerCycle;
+      }
+
+      // Pre-fill history so the oscilloscope shows a rich waveform immediately on load / parameter change
+      function seedHistory() {
+        history.length = 0;
+        const period = 1 / sim.freq;
+        const warmSec = sim.capOn ? period * 4 : 0;
+        const dt = 0.008;
+        sim.simTime = 0;
+        sim.phaseRad = 0;
+        sim.lastSampleT = -1;
+        sim.vCap = 0;
+        if (warmSec > 0) {
+          const nWarm = Math.floor(warmSec / dt);
+          for (let i = 0; i < nWarm; i++) {
+            stepPhysics(dt);
+          }
+        }
+        const nFill = Math.floor(WINDOW_SEC / dt);
+        for (let i = 0; i < nFill; i++) {
+          stepPhysics(dt);
+        }
+        recomputeSummaryMetrics();
+        updateReadouts();
+      }
+
+      /* --------------------------------------------------------------------
+         Readouts & UI Sync
+         -------------------------------------------------------------------- */
+      function updateReadouts() {
+        const drop = diodeDropTotal();
+        ui.vmVal.textContent = sim.Vm.toFixed(1) + " V";
+        ui.freqVal.textContent = sim.freq.toFixed(1) + " Hz";
+        ui.rlVal.textContent = sim.RL + " Ω";
+        ui.capVal.textContent = sim.capUf + " µF";
+
+        ui.rVpeak.innerHTML = sim.vPeakOut.toFixed(2) + '<span class="readout-tile__unit">V</span>';
+        ui.rVdc.innerHTML = sim.vDcAvg.toFixed(2) + '<span class="readout-tile__unit">V</span>';
+
+        const rippleMult = sim.mode === "half" ? 1 : 2;
+        const rippleFreq = sim.freq * rippleMult;
+        const rippleLabel = rippleMult === 1 ? "Hz (f)" : "Hz (2f)";
+        ui.rRipple.innerHTML = rippleFreq.toFixed(1) + '<span class="readout-tile__unit">' + rippleLabel + '</span>';
+
+        // Active diodes text & phase pill
+        ui.phasePill.classList.remove("is-negative", "is-blocked", "is-discharge");
+        const onText = sim.diodesOn.length ? sim.diodesOn.join(" & ") + " ON" : (sim.discharging ? "C Discharging" : "ALL OFF");
+        ui.rDiodes.textContent = onText;
+        ui.activeTile.classList.toggle("readout-tile--active-on", sim.diodesOn.length > 0);
+
+        const posHalf = sim.vIn >= 0;
+        if (sim.discharging) {
+          ui.phasePill.classList.add("is-discharge");
+          ui.phaseLabel.textContent = "Cap Holding Output · Diodes OFF";
+        } else if (sim.diodesOn.length === 0) {
+          ui.phasePill.classList.add("is-blocked");
+          ui.phaseLabel.textContent = (posHalf ? "Below " + drop.toFixed(1) + " V Drop" : "Negative Half-Cycle") + " · Blocked";
+        } else if (posHalf) {
+          ui.phaseLabel.textContent = "Positive Half-Cycle · " + onText;
+        } else {
+          ui.phasePill.classList.add("is-negative");
+          ui.phaseLabel.textContent = "Negative Half-Cycle · " + onText;
+        }
+
+        if (sim.model === "ideal") {
+          ui.dropPill.textContent = "Model: Ideal (0 V drop)";
+        } else {
+          ui.dropPill.textContent =
+            sim.mode === "bridge"
+              ? "Model: Silicon (1.4 V total drop)"
+              : "Model: Silicon (0.7 V drop)";
+        }
+
+        // Equation box
+        const tauMs = (sim.RL * (sim.capUf * 1e-6) * 1000).toFixed(0);
+        if (sim.mode === "half") {
+          ui.eqBox.innerHTML =
+            "<strong>v<sub>in</sub>(t) = V<sub>m</sub> sin(2πft)</strong><br />" +
+            "<span>Half-Wave: V<sub>dc</sub> = V<sub>m</sub> / π &nbsp;|&nbsp; Ripple = f</span>" +
+            (sim.capOn ? "<br /><span>Time constant: τ = R<sub>L</sub>C = " + tauMs + " ms</span>" : "");
+        } else {
+          const bridgeNote = sim.mode === "bridge" && sim.model === "silicon"
+            ? "<br /><span>2 series diodes drop 2 × 0.7 V = 1.4 V</span>"
+            : "";
+          ui.eqBox.innerHTML =
+            "<strong>v<sub>in</sub>(t) = V<sub>m</sub> sin(2πft)</strong><br />" +
+            "<span>Full-Wave: V<sub>dc</sub> = 2V<sub>m</sub> / π &nbsp;|&nbsp; Ripple = 2f</span>" +
+            bridgeNote +
+            (sim.capOn ? "<br /><span>Time constant: τ = R<sub>L</sub>C = " + tauMs + " ms</span>" : "");
+        }
+
+        ui.scopeOutSwatch.style.backgroundColor = sim.capOn ? "#D97706" : "#16A34A";
+      }
+
+      /* --------------------------------------------------------------------
+         HiDPI Canvas Sizing Helper
+         -------------------------------------------------------------------- */
+      function syncCanvasSize(canvas, wrap) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(260, wrap.clientWidth);
+        const h = Math.max(180, wrap.clientHeight);
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+        return { w, h, dpr };
+      }
+
+      /* --------------------------------------------------------------------
+         Circuit Drawing Primitives
+         -------------------------------------------------------------------- */
+      function drawLine(ctx, x1, y1, x2, y2, color, width) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+
+      function drawNodeDot(ctx, x, y, color, r = 4) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawPolylineDots(ctx, pts, phase, color, count = 4, r = 4.6) {
+        const segLens = [];
+        let total = 0;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const len = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+          segLens.push(len);
+          total += len;
+        }
+        if (total <= 1) return;
+        ctx.fillStyle = color;
+        for (let k = 0; k < count; k++) {
+          let target = ((phase + k / count) % 1) * total;
+          for (let i = 0; i < segLens.length; i++) {
+            if (target <= segLens[i] || i === segLens.length - 1) {
+              const frac = segLens[i] > 0 ? target / segLens[i] : 0;
+              const x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * frac;
+              const y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * frac;
+              ctx.beginPath();
+              ctx.arc(x, y, r, 0, Math.PI * 2);
+              ctx.fill();
+              break;
+            }
+            target -= segLens[i];
+          }
+        }
+      }
+
+      function drawDiode(ctx, cx, cy, angleRad, label, isOn, pal, labelOffset = [0, -24]) {
+        const stroke = isOn ? pal.on : pal.off;
+        const fill = isOn ? pal.onFill : pal.offFill;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(angleRad);
+
+        // Glow halo when conducting
+        if (isOn) {
+          ctx.fillStyle = pal.proj ? "rgba(0, 128, 0, 0.14)" : "rgba(34, 197, 94, 0.22)";
+          ctx.beginPath();
+          ctx.arc(0, 0, 23, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Triangle anode -> cathode
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = pal.strokeW;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(-12, -11);
+        ctx.lineTo(10, 0);
+        ctx.lineTo(-12, 11);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Cathode bar
+        ctx.beginPath();
+        ctx.moveTo(10, -11);
+        ctx.lineTo(10, 11);
+        ctx.stroke();
+
+        ctx.restore();
+
+        // Diode Label
+        ctx.font = (pal.proj ? "700 13.5px" : "700 12.5px") + " Inter, system-ui, sans-serif";
+        ctx.fillStyle = isOn ? pal.on : pal.off;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label + (isOn ? " ●" : ""), cx + labelOffset[0], cy + labelOffset[1]);
+      }
+
+      function drawACSource(ctx, cx, cy, r, pal, topSign, botSign) {
+        ctx.save();
+        ctx.fillStyle = pal.badgeBg;
+        ctx.strokeStyle = pal.ac;
+        ctx.lineWidth = pal.strokeW;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Sine symbol inside
+        ctx.beginPath();
+        for (let i = -14; i <= 14; i++) {
+          const sx = cx + i;
+          const sy = cy - Math.sin((i / 14) * Math.PI) * (r * 0.36);
+          if (i === -14) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+
+        ctx.font = "700 12px Inter, system-ui, sans-serif";
+        ctx.fillStyle = pal.text;
+        ctx.textAlign = "center";
+        ctx.fillText("AC", cx, cy + r + 15);
+
+        // Live polarity signs
+        ctx.font = "800 16px Inter, system-ui, sans-serif";
+        ctx.fillStyle = topSign === "+" ? "#DC2626" : pal.ac;
+        ctx.fillText(topSign, cx - r - 12, cy - r * 0.72);
+        ctx.fillStyle = botSign === "+" ? "#DC2626" : pal.ac;
+        ctx.fillText(botSign, cx - r - 12, cy + r * 0.78);
+        ctx.restore();
+      }
+
+      function drawResistorV(ctx, cx, yTop, yBot, pal, label = "RL") {
+        const mid = (yTop + yBot) / 2;
+        const h = 44;
+        drawLine(ctx, cx, yTop, cx, mid - h / 2, pal.wire, pal.wireW);
+        drawLine(ctx, cx, mid + h / 2, cx, yBot, pal.wire, pal.wireW);
+
+        ctx.strokeStyle = pal.wire;
+        ctx.lineWidth = pal.strokeW;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(cx, mid - h / 2);
+        const segs = 6;
+        for (let i = 1; i < segs; i++) {
+          const yy = mid - h / 2 + (i / segs) * h;
+          const xx = cx + (i % 2 === 1 ? -9 : 9);
+          ctx.lineTo(xx, yy);
+        }
+        ctx.lineTo(cx, mid + h / 2);
+        ctx.stroke();
+
+        ctx.font = "700 12.5px Inter, system-ui, sans-serif";
+        ctx.fillStyle = pal.text;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText("R", cx + 15, mid - 2);
+        ctx.font = "700 9.5px Inter, system-ui, sans-serif";
+        ctx.fillText("L", cx + 25, mid + 3);
+      }
+
+      function drawCapacitorV(ctx, cx, yTop, yBot, pal, enabled) {
+        const mid = (yTop + yBot) / 2;
+        const gap = 8;
+        const col = enabled ? pal.dcCap : pal.wireDim;
+        ctx.save();
+        if (!enabled) ctx.setLineDash([4, 4]);
+        drawLine(ctx, cx, yTop, cx, mid - gap / 2, col, enabled ? pal.wireW : 1.7);
+        drawLine(ctx, cx, mid + gap / 2, cx, yBot, col, enabled ? pal.wireW : 1.7);
+        ctx.restore();
+
+        // Plates
+        drawLine(ctx, cx - 14, mid - gap / 2, cx + 14, mid - gap / 2, col, enabled ? pal.strokeW + 0.5 : 1.8);
+        drawLine(ctx, cx - 14, mid + gap / 2, cx + 14, mid + gap / 2, col, enabled ? pal.strokeW + 0.5 : 1.8);
+
+        ctx.font = "700 12px Inter, system-ui, sans-serif";
+        ctx.fillStyle = enabled ? pal.dcCap : pal.muted;
+        ctx.textAlign = "center";
+        ctx.fillText(enabled ? "C (" + sim.capUf + "µF)" : "C (OFF)", cx - 2, yBot - 14);
+      }
+
+      function drawLoadArrow(ctx, x, yTop, yBot, active, pal) {
+        if (!active) return;
+        const y1 = yTop + 18;
+        const y2 = yBot - 18;
+        ctx.save();
+        ctx.strokeStyle = sim.discharging ? pal.dcCap : pal.dc;
+        ctx.fillStyle = sim.discharging ? pal.dcCap : pal.dc;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(x, y1);
+        ctx.lineTo(x, y2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x, y2 + 4);
+        ctx.lineTo(x - 6, y2 - 6);
+        ctx.lineTo(x + 6, y2 - 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      /* --------------------------------------------------------------------
+         3 Schematic Renderers (Normalized 720 × 280 coordinate space)
+         -------------------------------------------------------------------- */
+      function drawCircuit() {
+        const { w, h, dpr } = syncCanvasSize(ui.circuitCanvas, ui.circuitWrap);
+        const ctx = ui.circuitCanvas.getContext("2d");
+        const pal = getPalette();
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = pal.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Fit normalized 720×280 schematic inside viewport + user pan/zoom
+        const baseScale = Math.min((w - 28) / 720, (h - 56) / 280);
+        const scale = baseScale * view.scale;
+        const ox = w / 2 + view.panX;
+        const oy = h / 2 + 4 + view.panY;
+
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.scale(scale, scale);
+        ctx.translate(-360, -140);
+
+        const pos = sim.vIn >= 0;
+        const onSet = new Set(sim.diodesOn);
+        const hasLoadCurrent = sim.diodesOn.length > 0 || sim.discharging;
+
+        if (sim.mode === "half") {
+          drawHalfWaveSchematic(ctx, pal, pos, onSet, hasLoadCurrent);
+        } else if (sim.mode === "center") {
+          drawCenterTapSchematic(ctx, pal, pos, onSet, hasLoadCurrent);
+        } else {
+          drawBridgeSchematic(ctx, pal, pos, onSet, hasLoadCurrent);
+        }
+
+        ctx.restore();
+      }
+
+      function drawHalfWaveSchematic(ctx, pal, pos, onSet, hasLoadCurrent) {
+        const yT = 68, yB = 224;
+        const xSrc = 128, xCap = 445, xRL = 580;
+
+        // Wires
+        drawLine(ctx, xSrc, yT, xRL, yT, pal.wire, pal.wireW);
+        drawLine(ctx, xSrc, yB, xRL, yB, pal.wire, pal.wireW);
+        drawLine(ctx, xSrc, yT, xSrc, yB, pal.wire, pal.wireW);
+
+        // AC source
+        drawACSource(ctx, xSrc, (yT + yB) / 2, 26, pal, pos ? "+" : "−", pos ? "−" : "+");
+
+        // Diode D1
+        drawDiode(ctx, 290, yT, 0, "D1", onSet.has("D1"), pal, [0, -26]);
+
+        // Optional Filter Capacitor C (parallel with RL)
+        drawCapacitorV(ctx, xCap, yT, yB, pal, sim.capOn);
+        drawNodeDot(ctx, xCap, yT, sim.capOn ? pal.dcCap : pal.wireDim);
+        drawNodeDot(ctx, xCap, yB, sim.capOn ? pal.dcCap : pal.wireDim);
+
+        // Load Resistor RL
+        drawResistorV(ctx, xRL, yT, yB, pal);
+        drawNodeDot(ctx, xRL, yT, pal.wire);
+        drawNodeDot(ctx, xRL, yB, pal.wire);
+        drawLoadArrow(ctx, xRL + 44, yT, yB, hasLoadCurrent, pal);
+
+        // Animated current dots
+        if (onSet.has("D1")) {
+          drawPolylineDots(ctx, [[xSrc, yT], [xRL, yT], [xRL, yB], [xSrc, yB], [xSrc, yT]], sim.flowPhase, pal.flow, 7, 5);
+        } else if (sim.discharging && sim.capOn) {
+          drawPolylineDots(ctx, [[xCap, yT], [xRL, yT], [xRL, yB], [xCap, yB], [xCap, yT]], sim.capFlowPhase, pal.flowCap, 5, 4.5);
+        }
+
+        // DC output label
+        ctx.font = "700 12px Inter, system-ui, sans-serif";
+        ctx.fillStyle = pal.muted;
+        ctx.textAlign = "center";
+        ctx.fillText("Vout", xRL, yT - 16);
+      }
+
+      function drawCenterTapSchematic(ctx, pal, pos, onSet, hasLoadCurrent) {
+        const yT = 56, yM = 144, yB = 232;
+        const xPri = 88, xCore = 136, xSec = 176, xDiode = 290, xJoin = 398, xCap = 485, xRL = 595;
+
+        // Primary AC coil & source
+        drawLine(ctx, xPri, yT + 14, xPri + 28, yT + 14, pal.wire, pal.wireW);
+        drawLine(ctx, xPri, yB - 14, xPri + 28, yB - 14, pal.wire, pal.wireW);
+        drawLine(ctx, xPri, yT + 14, xPri, yB - 14, pal.wire, pal.wireW);
+        drawACSource(ctx, xPri, yM, 23, pal, pos ? "+" : "−", pos ? "−" : "+");
+
+        // Transformer iron core
+        drawLine(ctx, xCore, yT + 8, xCore, yB - 8, pal.wireDim, 3);
+        drawLine(ctx, xCore + 9, yT + 8, xCore + 9, yB - 8, pal.wireDim, 3);
+
+        // Secondary coil arcs spanning seamlessly from yT to yB
+        ctx.strokeStyle = pal.ac;
+        ctx.lineWidth = pal.strokeW;
+        const coilCount = 6;
+        const coilTop = yT + 14;
+        const coilBot = yB - 14;
+        const coilR = (coilBot - coilTop) / (coilCount * 2);
+        for (let i = 0; i < coilCount; i++) {
+          const yy = coilTop + coilR * (2 * i + 1);
+          ctx.beginPath();
+          ctx.arc(xSec, yy, coilR, -Math.PI / 2, Math.PI / 2, true);
+          ctx.stroke();
+        }
+        drawLine(ctx, xSec, yT, xSec, coilTop, pal.wire, pal.wireW);
+        drawLine(ctx, xSec, coilBot, xSec, yB, pal.wire, pal.wireW);
+
+        // Secondary top & bottom diode branches
+        drawLine(ctx, xSec, yT, xJoin, yT, pal.wire, pal.wireW);
+        drawLine(ctx, xSec, yB, xJoin, yB, pal.wire, pal.wireW);
+        drawLine(ctx, xJoin, yT, xJoin, yB, pal.wire, pal.wireW);
+
+        // Center-tap ground/return line straight through middle to bottom of RL
+        // (with clean jump-over arc where it crosses the vertical diode join bus at xJoin)
+        drawLine(ctx, xSec, yM, xJoin - 8, yM, pal.wire, pal.wireW);
+        ctx.strokeStyle = pal.wire;
+        ctx.lineWidth = pal.wireW;
+        ctx.beginPath();
+        ctx.arc(xJoin, yM, 8, Math.PI, 0, false);
+        ctx.stroke();
+        drawLine(ctx, xJoin + 8, yM, xRL, yM, pal.wire, pal.wireW);
+        drawNodeDot(ctx, xSec, yM, pal.wire, 4.5);
+        ctx.font = "700 11px Inter, system-ui, sans-serif";
+        ctx.fillStyle = pal.muted;
+        ctx.textAlign = "left";
+        ctx.fillText("Center Tap", xSec + 10, yM - 10);
+
+        // Common DC output rail (from xJoin,yT to xRL,yT)
+        drawLine(ctx, xJoin, yT, xRL, yT, pal.wire, pal.wireW);
+        drawNodeDot(ctx, xJoin, yT, pal.wire);
+
+        // Diodes D1 (top) & D2 (bottom)
+        drawDiode(ctx, xDiode, yT, 0, "D1", onSet.has("D1"), pal, [0, -24]);
+        drawDiode(ctx, xDiode, yB, 0, "D2", onSet.has("D2"), pal, [0, 25]);
+
+        // Load Resistor RL & Optional Filter Cap C between top rail (yT) and Center Tap (yM)
+        drawCapacitorV(ctx, xCap, yT, yM, pal, sim.capOn);
+        drawNodeDot(ctx, xCap, yT, sim.capOn ? pal.dcCap : pal.wireDim);
+        drawNodeDot(ctx, xCap, yM, sim.capOn ? pal.dcCap : pal.wireDim);
+
+        drawResistorV(ctx, xRL, yT, yM, pal);
+        drawNodeDot(ctx, xRL, yT, pal.wire);
+        drawNodeDot(ctx, xRL, yM, pal.wire);
+        drawLoadArrow(ctx, xRL + 42, yT, yM, hasLoadCurrent, pal);
+
+        // Live polarity labels on secondary
+        ctx.font = "800 15px Inter, system-ui, sans-serif";
+        ctx.fillStyle = pos ? "#DC2626" : pal.ac;
+        ctx.fillText(pos ? "+" : "−", xSec + 8, yT - 12);
+        ctx.fillStyle = !pos ? "#DC2626" : pal.ac;
+        ctx.fillText(!pos ? "+" : "−", xSec + 8, yB + 15);
+
+        // Animated current dots (always top -> bottom through RL!)
+        if (onSet.has("D1")) {
+          drawPolylineDots(ctx, [[xSec, yT], [xRL, yT], [xRL, yM], [xSec, yM]], sim.flowPhase, pal.flow, 7, 4.8);
+        } else if (onSet.has("D2")) {
+          drawPolylineDots(ctx, [[xSec, yB], [xJoin, yB], [xJoin, yT], [xRL, yT], [xRL, yM], [xSec, yM]], sim.flowPhase, pal.flow, 8, 4.8);
+        } else if (sim.discharging && sim.capOn) {
+          drawPolylineDots(ctx, [[xCap, yT], [xRL, yT], [xRL, yM], [xCap, yM], [xCap, yT]], sim.capFlowPhase, pal.flowCap, 5, 4.3);
+        }
+      }
+
+      function drawBridgeSchematic(ctx, pal, pos, onSet, hasLoadCurrent) {
+        // Diamond nodes: Left(A), Right(B), Top(T), Bottom(G)
+        const A = [170, 144], B = [386, 144], T = [278, 52], G = [278, 236];
+        const xSrc = 90, xCap = 492, xRL = 602;
+
+        // AC source connected to left A and right B corners
+        drawLine(ctx, xSrc, 84, xSrc, 204, pal.wire, pal.wireW);
+        drawLine(ctx, xSrc, 84, A[0], 84, pal.wire, pal.wireW);
+        drawLine(ctx, A[0], 84, A[0], A[1], pal.wire, pal.wireW);
+        drawLine(ctx, xSrc, 204, B[0], 204, pal.wire, pal.wireW);
+        drawLine(ctx, B[0], 204, B[0], B[1], pal.wire, pal.wireW);
+        drawACSource(ctx, xSrc, 144, 24, pal, pos ? "+" : "−", pos ? "−" : "+");
+
+        // Diamond wires
+        drawLine(ctx, A[0], A[1], T[0], T[1], pal.wire, pal.wireW);
+        drawLine(ctx, B[0], B[1], T[0], T[1], pal.wire, pal.wireW);
+        drawLine(ctx, G[0], G[1], B[0], B[1], pal.wire, pal.wireW);
+        drawLine(ctx, G[0], G[1], A[0], A[1], pal.wire, pal.wireW);
+
+        // DC output rails (+ top T -> RL top; - bottom G -> RL bottom)
+        drawLine(ctx, T[0], T[1], xRL, T[1], pal.wire, pal.wireW);
+        drawLine(ctx, G[0], G[1], xRL, G[1], pal.wire, pal.wireW);
+
+        // Bridge corner nodes
+        [A, B, T, G].forEach(([nx, ny]) => drawNodeDot(ctx, nx, ny, pal.wire, 4.5));
+
+        // 4 Bridge Diodes:
+        // D1: A -> T (ON when pos)
+        // D2: B -> T (ON when neg)
+        // D3: G -> B (ON when pos)
+        // D4: G -> A (ON when neg)
+        const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+        const ang = (p, q) => Math.atan2(q[1] - p[1], q[0] - p[0]);
+
+        const m1 = mid(A, T);
+        drawDiode(ctx, m1[0], m1[1], ang(A, T), "D1", onSet.has("D1"), pal, [-30, -16]);
+
+        const m2 = mid(B, T);
+        drawDiode(ctx, m2[0], m2[1], ang(B, T), "D2", onSet.has("D2"), pal, [30, -16]);
+
+        const m3 = mid(G, B);
+        drawDiode(ctx, m3[0], m3[1], ang(G, B), "D3", onSet.has("D3"), pal, [32, 16]);
+
+        const m4 = mid(G, A);
+        drawDiode(ctx, m4[0], m4[1], ang(G, A), "D4", onSet.has("D4"), pal, [-32, 16]);
+
+        // DC polarity labels on output rail
+        ctx.font = "800 13px Inter, system-ui, sans-serif";
+        ctx.fillStyle = pal.dc;
+        ctx.textAlign = "left";
+        ctx.fillText("+ DC", T[0] + 12, T[1] - 12);
+        ctx.fillStyle = pal.muted;
+        ctx.fillText("− DC", G[0] + 12, G[1] + 16);
+
+        // Optional Filter Capacitor C + Load Resistor RL
+        drawCapacitorV(ctx, xCap, T[1], G[1], pal, sim.capOn);
+        drawNodeDot(ctx, xCap, T[1], sim.capOn ? pal.dcCap : pal.wireDim);
+        drawNodeDot(ctx, xCap, G[1], sim.capOn ? pal.dcCap : pal.wireDim);
+
+        drawResistorV(ctx, xRL, T[1], G[1], pal);
+        drawNodeDot(ctx, xRL, T[1], pal.wire);
+        drawNodeDot(ctx, xRL, G[1], pal.wire);
+        drawLoadArrow(ctx, xRL + 44, T[1], G[1], hasLoadCurrent, pal);
+
+        // Animated current flow dots
+        if (onSet.has("D1") && onSet.has("D3")) {
+          drawPolylineDots(ctx, [A, T, [xRL, T[1]], [xRL, G[1]], G, B], sim.flowPhase, pal.flow, 9, 4.8);
+        } else if (onSet.has("D2") && onSet.has("D4")) {
+          drawPolylineDots(ctx, [B, T, [xRL, T[1]], [xRL, G[1]], G, A], sim.flowPhase, pal.flow, 9, 4.8);
+        } else if (sim.discharging && sim.capOn) {
+          drawPolylineDots(ctx, [[xCap, T[1]], [xRL, T[1]], [xRL, G[1]], [xCap, G[1]], [xCap, T[1]]], sim.capFlowPhase, pal.flowCap, 5, 4.3);
+        }
+      }
+
+      /* --------------------------------------------------------------------
+         Dual Oscilloscope Waveform Renderer
+         -------------------------------------------------------------------- */
+      function drawScope() {
+        const { w, h, dpr } = syncCanvasSize(ui.scopeCanvas, ui.scopeWrap);
+        const ctx = ui.scopeCanvas.getContext("2d");
+        const pal = getPalette();
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = pal.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        const padL = 44, padR = 14, padT = 12, padB = 22;
+        const pw = w - padL - padR;
+        const totalH = h - padT - padB;
+        const gap = 14;
+        const laneH = (totalH - gap) / 2;
+
+        const topY = padT;
+        const botY = padT + laneH + gap;
+        const vMax = Math.max(22, sim.Vm * 1.15);
+
+        const drawGrid = (y0, lh, vMin, vHi, title, color) => {
+          ctx.strokeStyle = pal.grid;
+          ctx.lineWidth = 1;
+          for (let g = 0; g <= 5; g++) {
+            const gx = padL + (g / 5) * pw;
+            ctx.beginPath();
+            ctx.moveTo(gx, y0);
+            ctx.lineTo(gx, y0 + lh);
+            ctx.stroke();
+          }
+
+          // Zero axis
+          const yZero = y0 + ((vHi - 0) / (vHi - vMin)) * lh;
+          ctx.strokeStyle = pal.axis;
+          ctx.lineWidth = pal.proj ? 1.8 : 1.25;
+          ctx.beginPath();
+          ctx.moveTo(padL, yZero);
+          ctx.lineTo(padL + pw, yZero);
+          ctx.stroke();
+
+          // Frame border
+          ctx.strokeStyle = pal.grid;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(padL, y0, pw, lh);
+
+          // Labels
+          ctx.font = (pal.proj ? "700 10.5px" : "600 10px") + " Inter, system-ui, sans-serif";
+          ctx.fillStyle = pal.muted;
+          ctx.textAlign = "right";
+          ctx.textBaseline = "top";
+          ctx.fillText("+" + Math.round(vHi) + "V", padL - 5, y0 + 1);
+          ctx.textBaseline = "middle";
+          ctx.fillText("0", padL - 5, yZero);
+          if (vMin < 0) {
+            ctx.textBaseline = "bottom";
+            ctx.fillText(Math.round(vMin) + "V", padL - 5, y0 + lh - 1);
+          }
+
+          ctx.textAlign = "left";
+          ctx.textBaseline = "top";
+          ctx.fillStyle = color;
+          ctx.fillText(title, padL + 6, y0 + 3);
+        };
+
+        drawGrid(topY, laneH, -vMax, vMax, "v_in(t) — AC Input", pal.ac);
+        const outColor = sim.capOn ? pal.dcCap : pal.dc;
+        drawGrid(botY, laneH, -vMax * 0.25, vMax, sim.capOn ? "v_out(t) — Filtered DC" : "v_out(t) — Pulsating DC", outColor);
+
+        if (history.length < 2) return;
+        const tEnd = sim.simTime;
+        const tStart = tEnd - WINDOW_SEC;
+        const xOf = (t) => padL + ((t - tStart) / WINDOW_SEC) * pw;
+        const yInOf = (v) => topY + ((vMax - v) / (2 * vMax)) * laneH;
+        const yOutOf = (v) => botY + ((vMax - v) / (1.25 * vMax)) * laneH;
+
+        // Input AC sine trace
+        ctx.strokeStyle = pal.ac;
+        ctx.lineWidth = pal.proj ? 3.2 : 2.3;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        let started = false;
+        for (const s of history) {
+          if (s.t < tStart) continue;
+          const x = xOf(s.t), y = yInOf(s.vIn);
+          if (!started) { ctx.moveTo(x, y); started = true; }
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Output DC trace (with subtle soft fill)
+        ctx.save();
+        ctx.strokeStyle = outColor;
+        ctx.lineWidth = pal.proj ? 3.4 : 2.6;
+        ctx.beginPath();
+        started = false;
+        for (const s of history) {
+          if (s.t < tStart) continue;
+          const x = xOf(s.t), y = yOutOf(s.vOut);
+          if (!started) { ctx.moveTo(x, y); started = true; }
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Dashed V_dc average reference line across bottom lane
+        const yAvg = yOutOf(sim.vDcAvg);
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = pal.dcCap;
+        ctx.lineWidth = pal.proj ? 2.2 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(padL, yAvg);
+        ctx.lineTo(padL + pw, yAvg);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.font = "700 10px Inter, system-ui, sans-serif";
+        ctx.fillStyle = pal.dcCap;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "bottom";
+        ctx.fillText("Vdc = " + sim.vDcAvg.toFixed(1) + "V", padL + pw - 5, Math.max(botY + 14, yAvg - 2));
+
+        // Live head markers on right edge
+        const last = history[history.length - 1];
+        const hx = Math.min(padL + pw, xOf(last.t));
+        ctx.fillStyle = pal.ac;
+        ctx.beginPath();
+        ctx.arc(hx, yInOf(last.vIn), pal.proj ? 5 : 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = outColor;
+        ctx.beginPath();
+        ctx.arc(hx, yOutOf(last.vOut), pal.proj ? 5 : 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bottom time axis caption
+        ctx.fillStyle = pal.muted;
+        ctx.font = "600 10px Inter, system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillText("Time (t) — " + WINDOW_SEC.toFixed(1) + " s window", padL + pw / 2, botY + laneH + 5);
+      }
+
+      /* --------------------------------------------------------------------
+         Animation Loop (60 FPS target)
+         -------------------------------------------------------------------- */
+      let lastTs = performance.now();
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dtReal = Math.min((now - lastTs) / 1000, 0.045);
+        lastTs = now;
+
+        // Scale visual simulation time by independent Speed control (does NOT alter frequency f!)
+        const dtSim = dtReal * sim.speed;
+        const sub = Math.max(2, Math.ceil(dtSim / 0.008));
+        const subDt = dtSim / sub;
+        for (let i = 0; i < sub; i++) stepPhysics(subDt);
+        updateReadouts();
+
+        drawCircuit();
+        drawScope();
+      }
+
+      /* --------------------------------------------------------------------
+         Controls & Events
+         -------------------------------------------------------------------- */
+      ui.rectBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          sim.mode = btn.dataset.mode;
+          ui.rectBtns.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle("is-active", active);
+            b.setAttribute("aria-pressed", String(active));
+          });
+          seedHistory();
+        });
+      });
+
+      ui.modelBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          sim.model = btn.dataset.model;
+          ui.modelBtns.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle("is-active", active);
+            b.setAttribute("aria-pressed", String(active));
+          });
+          seedHistory();
+        });
+      });
+
+      ui.vmSlider.addEventListener("input", () => {
+        sim.Vm = parseFloat(ui.vmSlider.value);
+        recomputeSummaryMetrics();
+        updateReadouts();
+      });
+
+      ui.freqSlider.addEventListener("input", () => {
+        sim.freq = parseFloat(ui.freqSlider.value);
+        recomputeSummaryMetrics();
+        updateReadouts();
+      });
+
+      ui.rlSlider.addEventListener("input", () => {
+        sim.RL = parseInt(ui.rlSlider.value, 10);
+        recomputeSummaryMetrics();
+        updateReadouts();
+      });
+
+      ui.capToggleBtn.addEventListener("click", () => {
+        sim.capOn = !sim.capOn;
+        ui.capToggleBtn.classList.toggle("is-on", sim.capOn);
+        ui.capToggleBtn.setAttribute("aria-pressed", String(sim.capOn));
+        ui.capToggleBtn.textContent = sim.capOn ? "ON" : "OFF";
+        ui.capSlider.disabled = !sim.capOn;
+        ui.capSliderGroup.classList.toggle("is-dimmed", !sim.capOn);
+        seedHistory();
+      });
+
+      ui.capSlider.addEventListener("input", () => {
+        sim.capUf = parseInt(ui.capSlider.value, 10);
+        recomputeSummaryMetrics();
+        updateReadouts();
+      });
+
+      if (ui.speedSelect) {
+        ui.speedSelect.addEventListener("change", () => {
+          const val = parseFloat(ui.speedSelect.value);
+          if (Number.isFinite(val) && val > 0) {
+            sim.speed = val;
+          }
+        });
+      }
+
+      ui.resetViewBtn.addEventListener("click", () => {
+        view.scale = 1;
+        view.panX = 0;
+        view.panY = 0;
+        view.dragging = false;
+        drawCircuit();
+      });
+
+      ui.lockCameraBtn.addEventListener("click", () => {
+        view.locked = !view.locked;
+        view.dragging = false;
+        ui.lockCameraBtn.classList.toggle("is-locked", view.locked);
+        ui.lockCameraBtn.setAttribute("aria-pressed", String(view.locked));
+        ui.lockCameraBtn.textContent = view.locked ? "🔒 View Locked" : "🔓 Lock View";
+        ui.circuitWrap.classList.toggle("is-locked", view.locked);
+      });
+
+      // Pan & Zoom interactions bound ONLY to the canvas (never steals clicks from overlay buttons!)
+      ui.circuitCanvas.addEventListener("pointerdown", (e) => {
+        if (view.locked) return;
+        view.dragging = true;
+        view.lastX = e.clientX;
+        view.lastY = e.clientY;
+        try {
+          ui.circuitCanvas.setPointerCapture(e.pointerId);
+        } catch (_err) {
+          /* Ignore unsupported pointer capture environments */
+        }
+      });
+
+      ui.circuitCanvas.addEventListener("pointermove", (e) => {
+        if (!view.dragging || view.locked) return;
+        view.panX += e.clientX - view.lastX;
+        view.panY += e.clientY - view.lastY;
+        view.lastX = e.clientX;
+        view.lastY = e.clientY;
+      });
+
+      const stopDrag = (e) => {
+        if (!view.dragging) return;
+        view.dragging = false;
+        if (e && typeof e.pointerId === "number") {
+          try {
+            ui.circuitCanvas.releasePointerCapture(e.pointerId);
+          } catch (_err) {
+            /* Already released */
+          }
+        }
+      };
+      ui.circuitCanvas.addEventListener("pointerup", stopDrag);
+      ui.circuitCanvas.addEventListener("pointercancel", stopDrag);
+
+      ui.circuitCanvas.addEventListener("wheel", (e) => {
+        if (view.locked) return;
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.09 : 0.92;
+        view.scale = Math.max(0.65, Math.min(2.2, view.scale * factor));
+      }, { passive: false });
+
+      window.addEventListener("resize", () => {
+        drawCircuit();
+        drawScope();
+      });
+      window.addEventListener("theme-change", () => {
+        drawCircuit();
+        drawScope();
+      });
+      window.addEventListener("projector-mode-change", () => {
+        drawCircuit();
+        drawScope();
+      });
+
+      /* --------------------------------------------------------------------
+         Boot
+         -------------------------------------------------------------------- */
+      seedHistory();
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
