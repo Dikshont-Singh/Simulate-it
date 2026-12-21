@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notes Whiteboard — Simulate It</title>
+  <meta
+    name="description"
+    content="Zero-build smartboard whiteboard for classroom equations, sketches, and derivations."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="assets/css/classroom.css" />
+  <script src="assets/js/classroom.js" defer></script>
+
+  <style>
+    /* Full-viewport whiteboard layout */
+    html,
+    body {
+      height: 100%;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .notes-header {
+      background-color: var(--surface);
+      border-bottom: var(--border-width) solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .notes-header__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+      padding-block: 0.5rem;
+    }
+
+    /* Docked Smartboard Toolbar (bottom of screen for smartboard reach) */
+    .board-toolbar {
+      background-color: var(--surface);
+      border-top: var(--border-width) solid var(--border);
+      flex-shrink: 0;
+      z-index: 10;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .board-toolbar__inner {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem 0.9rem;
+      padding-block: 0.5rem;
+    }
+
+    .tb-group {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .tb-sep {
+      width: 1px;
+      height: 30px;
+      background-color: var(--border);
+      flex-shrink: 0;
+    }
+
+    .tb-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      min-height: var(--touch-target);
+      min-width: var(--touch-target);
+      padding: 0.4rem 0.78rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    .tb-btn:hover:not(:disabled) {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    .tb-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .tb-btn.is-active {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    html[data-projector="true"] .tb-btn.is-active {
+      background-color: #0055FF;
+      border-color: #020617;
+      color: #FFFFFF;
+    }
+
+    .tb-btn--danger:hover:not(:disabled) {
+      border-color: #DC2626;
+      color: #DC2626;
+    }
+
+    /* Color Swatches (>= 44px touch target) */
+    .swatch-btn {
+      width: var(--touch-target);
+      height: var(--touch-target);
+      padding: 0;
+      border-radius: 50%;
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface-muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+    }
+
+    .swatch-btn:hover {
+      transform: scale(1.06);
+    }
+
+    .swatch-btn.is-active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+      transform: scale(1.08);
+    }
+
+    html[data-projector="true"] .swatch-btn.is-active {
+      border: 3px solid #020617;
+      box-shadow: 0 0 0 2px #0055FF;
+    }
+
+    .swatch-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(15, 23, 42, 0.25);
+      display: block;
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .swatch-dot {
+      border-color: rgba(248, 250, 252, 0.35);
+    }
+
+    /* Stroke Size Slider + Live Visual Dot Preview */
+    .size-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      min-height: var(--touch-target);
+      padding-inline: 0.25rem;
+    }
+
+    .size-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 112px;
+      height: var(--touch-target);
+      background: transparent;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .size-slider::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border-strong);
+    }
+
+    .size-slider::-moz-range-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border-strong);
+    }
+
+    .size-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+      margin-top: -8px;
+    }
+
+    .size-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+    }
+
+    .size-preview-box {
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-sm);
+      border: var(--border-width) solid var(--border);
+      background-color: var(--bg);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .size-preview-dot {
+      border-radius: 50%;
+      display: block;
+    }
+
+    .size-readout {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      min-width: 2.4rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Full-Viewport Dual-Layer Canvas Stage */
+    .board-stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 260px;
+      width: 100%;
+      overflow: hidden;
+      background-color: #FFFFFF;
+      touch-action: none;
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .board-stage {
+      background-color: #0F172A;
+    }
+
+    html[data-projector="true"] .board-stage {
+      background-color: #FFFFFF;
+    }
+
+    .board-stage canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    #bg-canvas {
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    #preview-canvas {
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    #ink-canvas {
+      cursor: crosshair;
+      z-index: 3;
+    }
+
+    #ink-canvas.is-eraser {
+      cursor: none;
+    }
+
+    .brush-cursor {
+      position: absolute;
+      border-radius: 50%;
+      border: 2px solid var(--text-muted);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 4;
+      display: none;
+      background-color: rgba(148, 163, 184, 0.14);
+    }
+
+    @media (max-width: 900px) {
+      .tb-sep {
+        display: none;
+      }
+      .size-slider {
+        width: 92px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .board-toolbar__inner {
+        gap: 0.4rem;
+      }
+      .tb-btn {
+        padding: 0.35rem 0.6rem;
+        font-size: 0.82rem;
+      }
+      .notes-brand-tag {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Site-Wide 3-Tab Top Navigation Switcher -->
+  <nav class="mode-switcher" aria-label="Workspace mode">
+    <div class="container mode-switcher__inner">
+      <a href="index.html" class="mode-tab">
+        <span aria-hidden="true">🧪</span>
+        <span>Normal Simulations</span>
+      </a>
+      <a href="graph.html" class="mode-tab">
+        <span aria-hidden="true">📈</span>
+        <span>Graph Canvas</span>
+      </a>
+      <a href="notes.html" class="mode-tab is-active" aria-current="page">
+        <span aria-hidden="true">📝</span>
+        <span>Notes</span>
+      </a>
+    </div>
+  </nav>
+
+  <!-- Shared Classroom Header (Theme & Projector persistence) -->
+  <header class="notes-header">
+    <div class="container notes-header__inner">
+      <a href="index.html" class="brand" aria-label="Simulate It home">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 3.5L23.5 9v10L14 24.5 4.5 19V9L14 3.5z" />
+            <path d="M14 14l9.5-5" />
+            <path d="M14 14L4.5 9" />
+            <path d="M14 14v10.5" />
+          </svg>
+        </span>
+        <span class="brand__text">
+          <span class="brand__title">Simulate It</span>
+          <span class="brand__tag notes-brand-tag">Notes Whiteboard</span>
+        </span>
+      </a>
+
+      <div class="topbar-controls">
+        <button
+          type="button"
+          id="theme-toggle"
+          class="theme-toggle"
+          aria-pressed="false"
+          aria-label="Switch to dark mode"
+        >
+          <span class="theme-toggle__icon" aria-hidden="true">🌙</span>
+          <span class="theme-toggle__label">Dark Mode</span>
+        </button>
+
+        <button
+          type="button"
+          id="projector-toggle"
+          class="projector-toggle"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="13" rx="2" />
+            <path d="M8 21h8" />
+            <path d="M12 17v4" />
+          </svg>
+          <span class="projector-toggle__label">Projector Mode</span>
+          <span class="projector-toggle__state" id="projector-state">Off</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Full-Viewport Dual-Layer Drawing Stage -->
+  <main class="board-stage" id="board-stage" aria-label="Smartboard drawing canvas">
+    <canvas id="bg-canvas"></canvas>
+    <canvas id="preview-canvas"></canvas>
+    <canvas id="ink-canvas"></canvas>
+    <div id="brush-cursor" class="brush-cursor" aria-hidden="true"></div>
+  </main>
+
+  <!-- Bottom Docked Smartboard Whiteboard Toolbar -->
+  <section class="board-toolbar" aria-label="Whiteboard tools">
+    <div class="container board-toolbar__inner">
+      <!-- Tools -->
+      <div class="tb-group" role="group" aria-label="Drawing tool">
+        <button type="button" class="tb-btn is-active" data-tool="pen" aria-pressed="true">✏️ Pen</button>
+        <button type="button" class="tb-btn" data-tool="highlighter" aria-pressed="false">🖍 Highlighter</button>
+        <button type="button" class="tb-btn" data-tool="eraser" aria-pressed="false">🧽 Eraser</button>
+      </div>
+
+      <span class="tb-sep" aria-hidden="true"></span>
+
+      <!-- 5 Color Swatches -->
+      <div class="tb-group" role="group" aria-label="Ink color">
+        <button type="button" class="swatch-btn is-active" data-color="auto" aria-pressed="true" aria-label="Auto black or white ink">
+          <span class="swatch-dot" id="swatch-auto"></span>
+        </button>
+        <button type="button" class="swatch-btn" data-color="blue" aria-pressed="false" aria-label="Blue ink">
+          <span class="swatch-dot" id="swatch-blue"></span>
+        </button>
+        <button type="button" class="swatch-btn" data-color="red" aria-pressed="false" aria-label="Red ink">
+          <span class="swatch-dot" id="swatch-red"></span>
+        </button>
+        <button type="button" class="swatch-btn" data-color="green" aria-pressed="false" aria-label="Green ink">
+          <span class="swatch-dot" id="swatch-green"></span>
+        </button>
+        <button type="button" class="swatch-btn" data-color="yellow" aria-pressed="false" aria-label="Yellow ink">
+          <span class="swatch-dot" id="swatch-yellow"></span>
+        </button>
+      </div>
+
+      <span class="tb-sep" aria-hidden="true"></span>
+
+      <!-- Stroke Size Slider + Live Dot Preview -->
+      <div class="size-control">
+        <label for="stroke-size" class="visually-hidden" style="position:absolute;left:-9999px;">Stroke size</label>
+        <input type="range" id="stroke-size" class="size-slider" min="2" max="40" step="1" value="6" aria-label="Stroke size in pixels" />
+        <span class="size-preview-box" aria-hidden="true">
+          <span class="size-preview-dot" id="size-preview-dot"></span>
+        </span>
+        <span class="size-readout" id="size-readout">6px</span>
+      </div>
+
+      <span class="tb-sep" aria-hidden="true"></span>
+
+      <!-- Background Toggle: Blank | Lined | Grid -->
+      <div class="tb-group" role="group" aria-label="Board background">
+        <button type="button" class="tb-btn is-active" data-bg="blank" aria-pressed="true">Blank</button>
+        <button type="button" class="tb-btn" data-bg="lined" aria-pressed="false">Lined</button>
+        <button type="button" class="tb-btn" data-bg="grid" aria-pressed="false">Grid</button>
+      </div>
+
+      <span class="tb-sep" aria-hidden="true"></span>
+
+      <!-- History & Clear Board (NO Save/Export button) -->
+      <div class="tb-group" role="group" aria-label="Board actions">
+        <button type="button" id="undo-btn" class="tb-btn" disabled aria-label="Undo last stroke">↩ Undo</button>
+        <button type="button" id="redo-btn" class="tb-btn" disabled aria-label="Redo stroke">↪ Redo</button>
+        <button type="button" id="clear-btn" class="tb-btn tb-btn--danger" aria-label="Clear board">🗑 Clear</button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* --------------------------------------------------------------------
+         State
+         -------------------------------------------------------------------- */
+      const MAX_HISTORY = 30;
+      const state = {
+        tool: "pen",        // "pen" | "highlighter" | "eraser"
+        colorKey: "auto",   // "auto" | "blue" | "red" | "green" | "yellow"
+        size: 6,            // 2 - 40 px
+        bgMode: "blank",    // "blank" | "lined" | "grid"
+        drawing: false,
+        activePointerId: null,
+        points: [],
+        undoStack: [],
+        redoStack: [],
+        width: 0,
+        height: 0,
+        dpr: 1
+      };
+
+      const stage = document.getElementById("board-stage");
+      const bgCanvas = document.getElementById("bg-canvas");
+      const previewCanvas = document.getElementById("preview-canvas");
+      const inkCanvas = document.getElementById("ink-canvas");
+      const bgCtx = bgCanvas.getContext("2d");
+      const previewCtx = previewCanvas.getContext("2d");
+      const inkCtx = inkCanvas.getContext("2d");
+
+      const brushCursor = document.getElementById("brush-cursor");
+      const toolBtns = document.querySelectorAll(".tb-btn[data-tool]");
+      const bgBtns = document.querySelectorAll(".tb-btn[data-bg]");
+      const swatchBtns = document.querySelectorAll(".swatch-btn[data-color]");
+      const sizeSlider = document.getElementById("stroke-size");
+      const sizeReadout = document.getElementById("size-readout");
+      const sizePreviewDot = document.getElementById("size-preview-dot");
+      const undoBtn = document.getElementById("undo-btn");
+      const redoBtn = document.getElementById("redo-btn");
+      const clearBtn = document.getElementById("clear-btn");
+
+      /* --------------------------------------------------------------------
+         Theme-Aware Colors (Light, Dark chalkboard, Projector high-contrast)
+         -------------------------------------------------------------------- */
+      function getPalette() {
+        const proj = document.documentElement.getAttribute("data-projector") === "true";
+        const dark = !proj && document.documentElement.getAttribute("data-theme") === "dark";
+
+        if (proj) {
+          return {
+            bg: "#FFFFFF",
+            line: "#CBD5E1",
+            gridMajor: "#94A3B8",
+            margin: "#FCA5A5",
+            colors: {
+              auto: "#020617",
+              blue: "#0055FF",
+              red: "#E60026",
+              green: "#008000",
+              yellow: "#FFB000"
+            }
+          };
+        }
+        if (dark) {
+          return {
+            bg: "#0F172A",
+            line: "#1E293B",
+            gridMajor: "#334155",
+            margin: "#7F1D1D",
+            colors: {
+              auto: "#F8FAFC",
+              blue: "#60A5FA",
+              red: "#F87171",
+              green: "#4ADE80",
+              yellow: "#FACC15"
+            }
+          };
+        }
+        return {
+          bg: "#FFFFFF",
+          line: "#E2E8F0",
+          gridMajor: "#CBD5E1",
+          margin: "#FECACA",
+          colors: {
+            auto: "#0F172A",
+            blue: "#2563EB",
+            red: "#DC2626",
+            green: "#16A34A",
+            yellow: "#EAB308"
+          }
+        };
+      }
+
+      function getCurrentColor() {
+        return getPalette().colors[state.colorKey] || getPalette().colors.auto;
+      }
+
+      function getEffectiveWidth() {
+        if (state.tool === "highlighter") return Math.max(16, state.size * 2.2);
+        if (state.tool === "eraser") return Math.max(14, state.size * 1.45);
+        return state.size;
+      }
+
+      function updateSwatchAndPreviewUI() {
+        const pal = getPalette();
+        for (const key of Object.keys(pal.colors)) {
+          const el = document.getElementById("swatch-" + key);
+          if (el) el.style.backgroundColor = pal.colors[key];
+        }
+
+        sizeReadout.textContent = state.size + "px";
+        const previewDiameter = Math.max(4, Math.min(34, state.tool === "highlighter" ? state.size * 1.35 : state.size));
+        sizePreviewDot.style.width = previewDiameter + "px";
+        sizePreviewDot.style.height = previewDiameter + "px";
+
+        if (state.tool === "eraser") {
+          sizePreviewDot.style.backgroundColor = "transparent";
+          sizePreviewDot.style.border = "2px solid " + pal.colors.auto;
+          sizePreviewDot.style.opacity = "0.85";
+        } else if (state.tool === "highlighter") {
+          sizePreviewDot.style.backgroundColor = getCurrentColor();
+          sizePreviewDot.style.border = "none";
+          sizePreviewDot.style.opacity = "0.4";
+        } else {
+          sizePreviewDot.style.backgroundColor = getCurrentColor();
+          sizePreviewDot.style.border = "none";
+          sizePreviewDot.style.opacity = "1";
+        }
+
+        inkCanvas.classList.toggle("is-eraser", state.tool === "eraser");
+      }
+
+      /* --------------------------------------------------------------------
+         Separate Background Layer (Blank | Lined | Grid — never erased!)
+         -------------------------------------------------------------------- */
+      function drawBackground() {
+        const { width, height, dpr } = state;
+        if (width <= 0 || height <= 0) return;
+        const pal = getPalette();
+
+        bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        bgCtx.fillStyle = pal.bg;
+        bgCtx.fillRect(0, 0, width, height);
+
+        if (state.bgMode === "lined") {
+          const spacing = 36;
+          bgCtx.strokeStyle = pal.line;
+          bgCtx.lineWidth = 1;
+          bgCtx.beginPath();
+          for (let y = spacing; y < height; y += spacing) {
+            bgCtx.moveTo(0, y + 0.5);
+            bgCtx.lineTo(width, y + 0.5);
+          }
+          bgCtx.stroke();
+
+          // Subtle left notebook margin line
+          bgCtx.strokeStyle = pal.margin;
+          bgCtx.lineWidth = 1.5;
+          bgCtx.beginPath();
+          bgCtx.moveTo(64.5, 0);
+          bgCtx.lineTo(64.5, height);
+          bgCtx.stroke();
+        } else if (state.bgMode === "grid") {
+          const step = 32;
+          bgCtx.lineWidth = 1;
+
+          // Minor grid lines
+          bgCtx.strokeStyle = pal.line;
+          bgCtx.beginPath();
+          for (let x = step; x < width; x += step) {
+            if ((x / step) % 4 === 0) continue;
+            bgCtx.moveTo(x + 0.5, 0);
+            bgCtx.lineTo(x + 0.5, height);
+          }
+          for (let y = step; y < height; y += step) {
+            if ((y / step) % 4 === 0) continue;
+            bgCtx.moveTo(0, y + 0.5);
+            bgCtx.lineTo(width, y + 0.5);
+          }
+          bgCtx.stroke();
+
+          // Major grid lines every 4 squares
+          bgCtx.strokeStyle = pal.gridMajor;
+          bgCtx.beginPath();
+          for (let x = step * 4; x < width; x += step * 4) {
+            bgCtx.moveTo(x + 0.5, 0);
+            bgCtx.lineTo(x + 0.5, height);
+          }
+          for (let y = step * 4; y < height; y += step * 4) {
+            bgCtx.moveTo(0, y + 0.5);
+            bgCtx.lineTo(width, y + 0.5);
+          }
+          bgCtx.stroke();
+        }
+      }
+
+      /* --------------------------------------------------------------------
+         Graceful HiDPI Resize (NEVER wipes teacher's drawing!)
+         -------------------------------------------------------------------- */
+      function resizeCanvases() {
+        const rect = stage.getBoundingClientRect();
+        const newW = Math.max(100, Math.round(rect.width));
+        const newH = Math.max(100, Math.round(rect.height));
+        const newDpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        if (newW === state.width && newH === state.height && newDpr === state.dpr) {
+          return;
+        }
+
+        // Preserve existing ink bitmap before resizing
+        let snapshot = null;
+        if (inkCanvas.width > 0 && inkCanvas.height > 0 && state.width > 0) {
+          snapshot = document.createElement("canvas");
+          snapshot.width = inkCanvas.width;
+          snapshot.height = inkCanvas.height;
+          snapshot.getContext("2d").drawImage(inkCanvas, 0, 0);
+        }
+
+        state.width = newW;
+        state.height = newH;
+        state.dpr = newDpr;
+
+        [bgCanvas, previewCanvas, inkCanvas].forEach((c) => {
+          c.width = Math.round(newW * newDpr);
+          c.height = Math.round(newH * newDpr);
+        });
+
+        inkCtx.setTransform(newDpr, 0, 0, newDpr, 0, 0);
+        previewCtx.setTransform(newDpr, 0, 0, newDpr, 0, 0);
+
+        if (snapshot) {
+          inkCtx.save();
+          inkCtx.setTransform(1, 0, 0, 1, 0, 0);
+          inkCtx.drawImage(snapshot, 0, 0);
+          inkCtx.restore();
+        }
+
+        drawBackground();
+      }
+
+      /* --------------------------------------------------------------------
+         Snapshot History Stack (Undo / Redo)
+         -------------------------------------------------------------------- */
+      function captureSnapshot() {
+        const snap = document.createElement("canvas");
+        snap.width = inkCanvas.width;
+        snap.height = inkCanvas.height;
+        snap.getContext("2d").drawImage(inkCanvas, 0, 0);
+        return snap;
+      }
+
+      function restoreSnapshot(snap) {
+        inkCtx.save();
+        inkCtx.setTransform(1, 0, 0, 1, 0, 0);
+        inkCtx.clearRect(0, 0, inkCanvas.width, inkCanvas.height);
+        if (snap) {
+          inkCtx.drawImage(snap, 0, 0);
+        }
+        inkCtx.restore();
+      }
+
+      function pushUndoState() {
+        state.undoStack.push(captureSnapshot());
+        if (state.undoStack.length > MAX_HISTORY) {
+          state.undoStack.shift();
+        }
+        state.redoStack.length = 0;
+        syncHistoryButtons();
+      }
+
+      function syncHistoryButtons() {
+        undoBtn.disabled = state.undoStack.length === 0;
+        redoBtn.disabled = state.redoStack.length === 0;
+      }
+
+      function performUndo() {
+        if (state.undoStack.length === 0) return;
+        state.redoStack.push(captureSnapshot());
+        const prev = state.undoStack.pop();
+        restoreSnapshot(prev);
+        syncHistoryButtons();
+      }
+
+      function performRedo() {
+        if (state.redoStack.length === 0) return;
+        state.undoStack.push(captureSnapshot());
+        const next = state.redoStack.pop();
+        restoreSnapshot(next);
+        syncHistoryButtons();
+      }
+
+      /* --------------------------------------------------------------------
+         Smooth Quadratic Stroke Renderer
+         (Highlighter draws on previewCanvas then commits once at 0.32 alpha
+          so overlapping segments in a single stroke stay clean & even!)
+         -------------------------------------------------------------------- */
+      function traceSmoothPath(ctx, pts) {
+        if (pts.length === 0) return;
+        ctx.beginPath();
+        if (pts.length === 1) {
+          ctx.moveTo(pts[0].x, pts[0].y);
+          ctx.lineTo(pts[0].x + 0.01, pts[0].y + 0.01);
+          return;
+        }
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length - 1; i++) {
+          const midX = (pts[i].x + pts[i + 1].x) * 0.5;
+          const midY = (pts[i].y + pts[i + 1].y) * 0.5;
+          ctx.quadraticCurveTo(pts[i].x, pts[i].y, midX, midY);
+        }
+        const last = pts[pts.length - 1];
+        ctx.lineTo(last.x, last.y);
+      }
+
+      function renderActiveStroke(isFinal) {
+        const pts = state.points;
+        if (pts.length === 0) return;
+
+        const w = getEffectiveWidth();
+        const color = getCurrentColor();
+
+        if (state.tool === "highlighter") {
+          previewCtx.clearRect(0, 0, state.width, state.height);
+          if (!isFinal) {
+            previewCtx.save();
+            previewCtx.globalAlpha = 0.32;
+            previewCtx.strokeStyle = color;
+            previewCtx.lineWidth = w;
+            previewCtx.lineCap = "round";
+            previewCtx.lineJoin = "round";
+            traceSmoothPath(previewCtx, pts);
+            previewCtx.stroke();
+            previewCtx.restore();
+          } else {
+            inkCtx.save();
+            inkCtx.globalCompositeOperation = "source-over";
+            inkCtx.globalAlpha = 0.32;
+            inkCtx.strokeStyle = color;
+            inkCtx.lineWidth = w;
+            inkCtx.lineCap = "round";
+            inkCtx.lineJoin = "round";
+            traceSmoothPath(inkCtx, pts);
+            inkCtx.stroke();
+            inkCtx.restore();
+          }
+          return;
+        }
+
+        // Pen or Eraser draws smoothly onto inkCtx using the latest segment
+        inkCtx.save();
+        if (state.tool === "eraser") {
+          inkCtx.globalCompositeOperation = "destination-out";
+          inkCtx.strokeStyle = "rgba(0,0,0,1)";
+          inkCtx.globalAlpha = 1;
+        } else {
+          inkCtx.globalCompositeOperation = "source-over";
+          inkCtx.strokeStyle = color;
+          inkCtx.globalAlpha = 1;
+        }
+        inkCtx.lineWidth = w;
+        inkCtx.lineCap = "round";
+        inkCtx.lineJoin = "round";
+
+        if (pts.length === 1) {
+          inkCtx.beginPath();
+          inkCtx.moveTo(pts[0].x, pts[0].y);
+          inkCtx.lineTo(pts[0].x + 0.01, pts[0].y + 0.01);
+          inkCtx.stroke();
+        } else if (pts.length === 2) {
+          inkCtx.beginPath();
+          inkCtx.moveTo(pts[0].x, pts[0].y);
+          inkCtx.lineTo(pts[1].x, pts[1].y);
+          inkCtx.stroke();
+        } else {
+          const n = pts.length;
+          const p0 = pts[n - 3];
+          const p1 = pts[n - 2];
+          const p2 = pts[n - 1];
+          const mid1X = (p0.x + p1.x) * 0.5;
+          const mid1Y = (p0.y + p1.y) * 0.5;
+          const mid2X = (p1.x + p2.x) * 0.5;
+          const mid2Y = (p1.y + p2.y) * 0.5;
+          inkCtx.beginPath();
+          inkCtx.moveTo(mid1X, mid1Y);
+          inkCtx.quadraticCurveTo(p1.x, p1.y, mid2X, mid2Y);
+          if (isFinal) {
+            inkCtx.lineTo(p2.x, p2.y);
+          }
+          inkCtx.stroke();
+        }
+        inkCtx.restore();
+      }
+
+      /* --------------------------------------------------------------------
+         Pointer Events (Finger touch, stylus, mouse — zero accidental scroll!)
+         -------------------------------------------------------------------- */
+      function getLocalPoint(e) {
+        const rect = inkCanvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+
+      inkCanvas.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 && e.pointerType === "mouse") return;
+        if (state.drawing) return;
+
+        e.preventDefault();
+        pushUndoState();
+
+        state.drawing = true;
+        state.activePointerId = e.pointerId;
+        state.points = [getLocalPoint(e)];
+        try {
+          inkCanvas.setPointerCapture(e.pointerId);
+        } catch (_err) {}
+
+        renderActiveStroke(false);
+      });
+
+      inkCanvas.addEventListener("pointermove", (e) => {
+        const pt = getLocalPoint(e);
+
+        // Update circular eraser brush preview on desktop/hover
+        if (state.tool === "eraser" && e.pointerType !== "touch") {
+          const diam = getEffectiveWidth();
+          brushCursor.style.display = "block";
+          brushCursor.style.width = diam + "px";
+          brushCursor.style.height = diam + "px";
+          brushCursor.style.left = pt.x + "px";
+          brushCursor.style.top = pt.y + "px";
+        } else {
+          brushCursor.style.display = "none";
+        }
+
+        if (!state.drawing || e.pointerId !== state.activePointerId) return;
+        e.preventDefault();
+        state.points.push(pt);
+        renderActiveStroke(false);
+      });
+
+      function endStroke(e) {
+        if (!state.drawing || (e && e.pointerId !== state.activePointerId)) return;
+        renderActiveStroke(true);
+        state.drawing = false;
+        state.activePointerId = null;
+        state.points = [];
+        try {
+          if (e) inkCanvas.releasePointerCapture(e.pointerId);
+        } catch (_err) {}
+      }
+
+      inkCanvas.addEventListener("pointerup", endStroke);
+      inkCanvas.addEventListener("pointercancel", endStroke);
+      inkCanvas.addEventListener("pointerleave", () => {
+        brushCursor.style.display = "none";
+      });
+
+      /* --------------------------------------------------------------------
+         Toolbar Controls & Keyboard Shortcuts
+         -------------------------------------------------------------------- */
+      toolBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.tool = btn.dataset.tool;
+          toolBtns.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle("is-active", active);
+            b.setAttribute("aria-pressed", String(active));
+          });
+          updateSwatchAndPreviewUI();
+        });
+      });
+
+      swatchBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.colorKey = btn.dataset.color;
+          swatchBtns.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle("is-active", active);
+            b.setAttribute("aria-pressed", String(active));
+          });
+          // Selecting an ink color switches back to Pen if Eraser was active
+          if (state.tool === "eraser") {
+            state.tool = "pen";
+            toolBtns.forEach((b) => {
+              const active = b.dataset.tool === "pen";
+              b.classList.toggle("is-active", active);
+              b.setAttribute("aria-pressed", String(active));
+            });
+          }
+          updateSwatchAndPreviewUI();
+        });
+      });
+
+      sizeSlider.addEventListener("input", () => {
+        state.size = parseInt(sizeSlider.value, 10) || 6;
+        updateSwatchAndPreviewUI();
+      });
+
+      bgBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.bgMode = btn.dataset.bg;
+          bgBtns.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle("is-active", active);
+            b.setAttribute("aria-pressed", String(active));
+          });
+          drawBackground();
+        });
+      });
+
+      undoBtn.addEventListener("click", performUndo);
+      redoBtn.addEventListener("click", performRedo);
+
+      clearBtn.addEventListener("click", () => {
+        {}
+        pushUndoState();
+        inkCtx.save();
+        inkCtx.setTransform(1, 0, 0, 1, 0, 0);
+        inkCtx.clearRect(0, 0, inkCanvas.width, inkCanvas.height);
+        inkCtx.restore();
+        previewCtx.clearRect(0, 0, state.width, state.height);
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+          e.preventDefault();
+          if (e.shiftKey) performRedo();
+          else performUndo();
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+          e.preventDefault();
+          performRedo();
+        }
+      });
+
+      window.addEventListener("resize", resizeCanvases);
+      window.addEventListener("theme-change", () => {
+        updateSwatchAndPreviewUI();
+        drawBackground();
+      });
+      window.addEventListener("projector-mode-change", () => {
+        updateSwatchAndPreviewUI();
+        drawBackground();
+      });
+
+      /* --------------------------------------------------------------------
+         Boot
+         -------------------------------------------------------------------- */
+      updateSwatchAndPreviewUI();
+      resizeCanvases();
+      syncHistoryButtons();
+    })();
+  </script>
+</body>
+</html>
