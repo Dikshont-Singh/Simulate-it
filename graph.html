@@ -1830,24 +1830,18 @@
     });
 
     /* ----------------------------------------------------------------------
-       Boot with crisp starter 2D curves & 3D surface
+       Boot with a clean empty canvas (no preloaded equations)
        ---------------------------------------------------------------------- */
     function boot() {
       if (!hasMathJS()) {
         ui.libFallback.hidden = false;
         return;
       }
-      // Starter 2D curves
       state.mode = "2d";
-      addEquation("y = a*sin(b*x)", "#2563EB");
-      addEquation("x^2 + y^2 = r^2", "#DC2626");
-
-      // Preload starter 3D Ripple surface (built lazily when user switches to 3D Canvas)
-      try {
-        const c3 = compile3DEquation("z = sin(sqrt(x^2 + y^2))");
-        state.equations3D.push({ id: nextEqId++, ...c3, color: "#2563EB", visible: true });
-      } catch (_err) {}
-
+      state.equations2D = [];
+      state.equations3D = [];
+      ui.eqInput.value = "";
+      renderSidebarLists();
       draw2D();
       animate3D();
     }
