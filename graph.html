@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Graph Canvas (2D &amp; 3D) — Simulate It</title>
+  <meta
+    name="description"
+    content="Interactive 2D and 3D Math Graph Canvas powered by math.js and Three.js for NCERT classrooms."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="assets/css/classroom.css" />
+  <script src="assets/js/classroom.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjs@13.2.0/lib/browser/math.js"></script>
+
+  <style>
+    /* Page-scoped layout & controls for 2D / 3D Graph Canvas */
+    .graph-header {
+      background-color: var(--surface);
+      border-bottom: var(--border-width) solid var(--border);
+    }
+
+    .graph-header__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem 1rem;
+      padding-block: 0.75rem;
+    }
+
+    .graph-workspace {
+      flex: 1 0 auto;
+      display: grid;
+      grid-template-columns: minmax(300px, 355px) minmax(0, 1fr);
+      gap: 1.25rem;
+      padding-block: 1.25rem 2rem;
+      align-items: start;
+    }
+
+    .graph-workspace.is-drawer-collapsed {
+      grid-template-columns: 1fr;
+    }
+
+    /* Left Sidebar / Collapsible Drawer */
+    .graph-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 0.95rem;
+      min-width: 0;
+    }
+
+    .graph-workspace.is-drawer-collapsed .graph-sidebar {
+      display: none;
+    }
+
+    .panel-card {
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.05rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-card__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .panel-card__label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .drawer-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-height: var(--touch-target);
+      padding: 0.4rem 0.85rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .drawer-toggle-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    /* Equation Input Form */
+    .eq-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .eq-input {
+      width: 100%;
+      min-height: var(--touch-target);
+      padding: 0.55rem 0.8rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.96rem;
+      font-weight: 600;
+    }
+
+    .eq-input:focus {
+      outline: 3px solid var(--accent);
+      outline-offset: 1px;
+      border-color: var(--accent);
+    }
+
+    .eq-add-btn {
+      width: 100%;
+      min-height: var(--touch-target);
+      padding: 0.55rem 0.95rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--accent);
+      background-color: var(--accent);
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 0.9375rem;
+      cursor: pointer;
+      transition: background-color 140ms ease;
+    }
+
+    .eq-add-btn:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .eq-error {
+      margin-top: 0.45rem;
+      padding: 0.55rem 0.7rem;
+      border-radius: var(--radius-sm);
+      border: var(--border-width) solid #DC2626;
+      background-color: #FEF2F2;
+      color: #991B1B;
+      font-size: 0.83rem;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .eq-error {
+      background-color: #450A0A;
+      border-color: #F87171;
+      color: #FECACA;
+    }
+
+    .eq-help {
+      margin-top: 0.4rem;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Active Equations List */
+    .eq-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .eq-item {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.4rem 0.5rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border);
+      background-color: var(--bg);
+    }
+
+    .eq-item.is-hidden {
+      opacity: 0.55;
+    }
+
+    .eq-color {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: var(--border-width) solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .eq-expr {
+      flex: 1 1 auto;
+      min-width: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+      overflow-wrap: anywhere;
+    }
+
+    .eq-icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      display: grid;
+      place-items: center;
+      border-radius: var(--radius-sm);
+      border: var(--border-width) solid var(--border);
+      background-color: var(--surface);
+      color: var(--text-secondary);
+      font-size: 1rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .eq-icon-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+      color: var(--text);
+    }
+
+    .eq-icon-btn--del:hover {
+      border-color: #DC2626;
+      color: #DC2626;
+    }
+
+    .eq-empty {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      padding: 0.4rem 0;
+    }
+
+    /* Predefined Shape Chips */
+    .preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .shape-chip {
+      min-height: var(--touch-target);
+      padding: 0.4rem 0.72rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    .shape-chip:hover {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Parameter Sliders */
+    .param-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .param-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+    }
+
+    .param-row__head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .param-row__val {
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .touch-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: var(--touch-target);
+      background: transparent;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .touch-slider::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border-strong);
+    }
+
+    .touch-slider::-moz-range-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border-strong);
+    }
+
+    .touch-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      margin-top: -9px;
+    }
+
+    .touch-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+    }
+
+    /* Right Stage Column */
+    .graph-stage-col {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      min-width: 0;
+    }
+
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+    }
+
+    .canvas-mode-switch {
+      display: inline-flex;
+      gap: 0.35rem;
+      padding: 0.25rem;
+      border-radius: var(--radius-md);
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border-strong);
+    }
+
+    .canvas-mode-btn {
+      min-height: var(--touch-target);
+      padding: 0.45rem 1.1rem;
+      border-radius: var(--radius-sm);
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-weight: 700;
+      font-size: 0.9375rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .canvas-mode-btn:hover {
+      background-color: var(--surface-muted);
+      color: var(--text);
+    }
+
+    .canvas-mode-btn.is-active {
+      background-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    html[data-projector="true"] .canvas-mode-btn.is-active {
+      background-color: #0055FF;
+      color: #FFFFFF;
+    }
+
+    .toolbar-tools {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .tool-btn {
+      min-height: var(--touch-target);
+      padding: 0.45rem 0.8rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tool-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    .tool-btn.is-active {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Main Plot Card */
+    .plot-card {
+      position: relative;
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .plot-viewport {
+      position: relative;
+      width: 100%;
+      height: clamp(460px, 70vh, 720px);
+      background-color: #FFFFFF;
+      touch-action: none;
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .plot-viewport {
+      background-color: #0B1120;
+    }
+
+    html[data-projector="true"] .plot-viewport {
+      background-color: #FFFFFF;
+    }
+
+    #canvas-2d,
+    #scene-3d,
+    #scene-3d canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #canvas-2d {
+      cursor: grab;
+    }
+
+    .plot-viewport.is-locked #canvas-2d {
+      cursor: default;
+    }
+
+    #canvas-2d:active {
+      cursor: grabbing;
+    }
+
+    .plot-viewport.is-locked #canvas-2d:active {
+      cursor: default;
+    }
+
+    .stage-overlay-bottom {
+      position: absolute;
+      bottom: 0.85rem;
+      left: 0.85rem;
+      right: 0.85rem;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.65rem;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .stage-hint {
+      padding: 0.35rem 0.7rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      background-color: rgba(255, 255, 255, 0.92);
+      border: var(--border-width) solid var(--border);
+    }
+
+    .stage-btn {
+      min-height: var(--touch-target);
+      padding: 0.45rem 0.9rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: rgba(255, 255, 255, 0.96);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      white-space: nowrap;
+      pointer-events: auto;
+    }
+
+    .stage-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    .fallback-msg {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 2rem;
+      text-align: center;
+      background-color: var(--surface);
+      color: var(--text);
+      z-index: 6;
+    }
+
+    @media (max-width: 960px) {
+      .graph-workspace {
+        grid-template-columns: 1fr;
+      }
+      .plot-viewport {
+        height: clamp(380px, 60vh, 560px);
+      }
+      .stage-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#graph-stage">Skip to graph canvas</a>
+
+  <!-- Site-Wide Mode Switcher Bar -->
+  <nav class="mode-switcher" aria-label="Workspace mode">
+    <div class="container mode-switcher__inner">
+      <a href="index.html" class="mode-tab">
+        <span aria-hidden="true">🧪</span>
+        <span>Normal Simulations</span>
+      </a>
+      <a href="graph.html" class="mode-tab is-active" aria-current="page">
+        <span aria-hidden="true">📈</span>
+        <span>Graph Canvas</span>
+      </a>
+    </div>
+  </nav>
+
+  <!-- Shared Classroom Header -->
+  <header class="graph-header">
+    <div class="container graph-header__inner">
+      <a href="index.html" class="brand" aria-label="Simulate It home">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 3.5L23.5 9v10L14 24.5 4.5 19V9L14 3.5z" />
+            <path d="M14 14l9.5-5" />
+            <path d="M14 14L4.5 9" />
+            <path d="M14 14v10.5" />
+          </svg>
+        </span>
+        <span class="brand__text">
+          <span class="brand__title">Simulate It</span>
+          <span class="brand__tag">Graph Canvas</span>
+        </span>
+      </a>
+
+      <div class="topbar-controls">
+        <button
+          type="button"
+          id="drawer-toggle"
+          class="drawer-toggle-btn"
+          aria-expanded="true"
+        >☰ Hide Controls</button>
+
+        <button
+          type="button"
+          id="theme-toggle"
+          class="theme-toggle"
+          aria-pressed="false"
+          aria-label="Switch to dark mode"
+        >
+          <span class="theme-toggle__icon" aria-hidden="true">🌙</span>
+          <span class="theme-toggle__label">Dark Mode</span>
+        </button>
+
+        <button
+          type="button"
+          id="projector-toggle"
+          class="projector-toggle"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="13" rx="2" />
+            <path d="M8 21h8" />
+            <path d="M12 17v4" />
+          </svg>
+          <span class="projector-toggle__label">Projector Mode</span>
+          <span class="projector-toggle__state" id="projector-state">Off</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace: Collapsible Sidebar + 2D/3D Graph Stage -->
+  <main class="container graph-workspace" id="graph-workspace">
+    <!-- Left Sidebar / Control Drawer -->
+    <aside class="graph-sidebar" aria-label="Equation controls">
+      <!-- Equation Input -->
+      <section class="panel-card">
+        <div class="panel-card__head">
+          <h2 class="panel-card__label" id="eq-input-label">Add 2D Equation</h2>
+        </div>
+        <form class="eq-form" id="eq-form" novalidate>
+          <input
+            type="text"
+            id="eq-input"
+            class="eq-input"
+            placeholder="e.g. y = sin(x) or x^2 + y^2 = r^2"
+            autocomplete="off"
+            spellcheck="false"
+            aria-labelledby="eq-input-label"
+          />
+          <button type="submit" id="eq-add-btn" class="eq-add-btn">+ Add Graph</button>
+        </form>
+        <p id="eq-error" class="eq-error" role="alert" hidden></p>
+        <p class="eq-help" id="eq-help">
+          Try <code>y = a*x^2 + b*x + c</code>, <code>x^2 + y^2 = r^2</code>, or <code>x^2 - y^2 = 4</code>.
+        </p>
+      </section>
+
+      <!-- Active Equations List -->
+      <section class="panel-card">
+        <div class="panel-card__head">
+          <h2 class="panel-card__label" id="eq-list-label">Active 2D Graphs</h2>
+          <button type="button" id="clear-all-btn" class="tool-btn" style="min-height:44px;padding:0.25rem 0.65rem;font-size:0.78rem;">Clear All</button>
+        </div>
+        <ul id="eq-list" class="eq-list"></ul>
+        <p id="eq-empty" class="eq-empty" hidden>No equations plotted yet. Tap a preset below or enter one above.</p>
+      </section>
+
+      <!-- Predefined Shape Equation Chips -->
+      <section class="panel-card">
+        <div class="panel-card__head">
+          <h2 class="panel-card__label" id="presets-label">2D Shape Presets</h2>
+        </div>
+        <div id="preset-chips" class="preset-chips"></div>
+      </section>
+
+      <!-- Dynamic Parameter Sliders -->
+      <section class="panel-card" id="params-card">
+        <div class="panel-card__head">
+          <h2 class="panel-card__label">Parameters</h2>
+        </div>
+        <div id="param-list" class="param-list"></div>
+        <p id="param-empty" class="eq-empty" hidden>Add an equation using <code>a, b, c, m, r</code> to adjust parameters live.</p>
+      </section>
+    </aside>
+
+    <!-- Right Graph Stage -->
+    <section class="graph-stage-col" id="graph-stage" aria-label="Interactive math graph stage">
+      <div class="stage-toolbar">
+        <div class="canvas-mode-switch" role="group" aria-label="Graph dimension">
+          <button type="button" id="mode-2d-btn" class="canvas-mode-btn is-active" aria-pressed="true">2D Canvas</button>
+          <button type="button" id="mode-3d-btn" class="canvas-mode-btn" aria-pressed="false">3D Canvas</button>
+        </div>
+
+        <div class="toolbar-tools" id="tools-2d">
+          <button type="button" id="zoom-in-btn" class="tool-btn" aria-label="Zoom in">＋ Zoom</button>
+          <button type="button" id="zoom-out-btn" class="tool-btn" aria-label="Zoom out">－ Zoom</button>
+          <button type="button" id="grid-toggle-btn" class="tool-btn is-active" aria-pressed="true">Grid On</button>
+        </div>
+
+        <div class="toolbar-tools" id="tools-3d" hidden>
+          <button type="button" id="wireframe-toggle-btn" class="tool-btn" aria-pressed="false">Wireframe</button>
+          <button type="button" id="axes3d-toggle-btn" class="tool-btn is-active" aria-pressed="true">Axes On</button>
+        </div>
+      </div>
+
+      <div class="plot-card">
+        <div class="plot-viewport" id="plot-viewport">
+          <canvas id="canvas-2d"></canvas>
+          <div id="scene-3d" hidden></div>
+
+          <div class="stage-overlay-bottom">
+            <span class="stage-hint" id="stage-hint">Drag to pan · Scroll / pinch to zoom</span>
+            <div class="stage-actions">
+              <button type="button" id="lock-camera-btn" class="lock-camera-btn" aria-pressed="false">🔓 Lock View</button>
+              <button type="button" id="reset-view-btn" class="stage-btn">Reset View</button>
+            </div>
+          </div>
+
+          <div id="lib-fallback" class="fallback-msg" hidden>
+            <div>
+              <p><strong>Could not load graphing libraries.</strong></p>
+              <p style="margin-top:0.4rem;color:var(--text-muted);font-size:0.9rem;">
+                Check your internet connection so <code>math.js</code> and <code>Three.js</code> can load from CDN.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    /* ----------------------------------------------------------------------
+       Constants & Starter Data
+       ---------------------------------------------------------------------- */
+    const COLOR_PALETTE = [
+      "#2563EB", "#DC2626", "#16A34A", "#D97706", "#7C3AED", "#0891B2", "#DB2777"
+    ];
+
+    const PRESETS_2D = [
+      { label: "Line", expr: "y = m*x + c" },
+      { label: "Circle", expr: "x^2 + y^2 = r^2" },
+      { label: "Parabola", expr: "y = a*x^2 + b*x + c" },
+      { label: "Ellipse", expr: "x^2/a^2 + y^2/b^2 = 1" },
+      { label: "Sine Wave", expr: "y = a*sin(b*x)" }
+    ];
+
+    const PRESETS_3D = [
+      { label: "Paraboloid", expr: "z = x^2 + y^2" },
+      { label: "Saddle", expr: "z = x^2 - y^2" },
+      { label: "Ripple", expr: "z = sin(sqrt(x^2 + y^2))" },
+      { label: "Plane", expr: "z = a*x + b*y" }
+    ];
+
+    const PARAM_DEFS = {
+      a: { label: "a", min: -5, max: 5, step: 0.1, default: 2 },
+      b: { label: "b", min: -5, max: 5, step: 0.1, default: 1.5 },
+      c: { label: "c", min: -6, max: 6, step: 0.1, default: 0 },
+      m: { label: "m", min: -5, max: 5, step: 0.1, default: 1 },
+      r: { label: "r", min: 0.5, max: 8, step: 0.1, default: 4 }
+    };
+    const PARAM_NAMES = Object.keys(PARAM_DEFS);
+
+    /* ----------------------------------------------------------------------
+       Application State
+       ---------------------------------------------------------------------- */
+    let nextEqId = 1;
+    const state = {
+      mode: "2d",          // "2d" | "3d"
+      viewLocked: false,
+      showGrid2D: true,
+      wireframe3D: false,
+      showAxes3D: true,
+      drawerOpen: true,
+      params: { a: 2, b: 1.5, c: 0, m: 1, r: 4 },
+      equations2D: [],
+      equations3D: [],
+      // 2D camera state
+      cam2D: { centerX: 0, centerY: 0, pxPerUnit: 48 }
+    };
+
+    /* ----------------------------------------------------------------------
+       DOM References
+       ---------------------------------------------------------------------- */
+    const ui = {
+      workspace: document.getElementById("graph-workspace"),
+      drawerToggle: document.getElementById("drawer-toggle"),
+      mode2DBtn: document.getElementById("mode-2d-btn"),
+      mode3DBtn: document.getElementById("mode-3d-btn"),
+      tools2D: document.getElementById("tools-2d"),
+      tools3D: document.getElementById("tools-3d"),
+      zoomInBtn: document.getElementById("zoom-in-btn"),
+      zoomOutBtn: document.getElementById("zoom-out-btn"),
+      gridToggleBtn: document.getElementById("grid-toggle-btn"),
+      wireframeToggleBtn: document.getElementById("wireframe-toggle-btn"),
+      axes3DToggleBtn: document.getElementById("axes3d-toggle-btn"),
+      plotViewport: document.getElementById("plot-viewport"),
+      canvas2D: document.getElementById("canvas-2d"),
+      scene3DHost: document.getElementById("scene-3d"),
+      stageHint: document.getElementById("stage-hint"),
+      lockBtn: document.getElementById("lock-camera-btn"),
+      resetBtn: document.getElementById("reset-view-btn"),
+      eqForm: document.getElementById("eq-form"),
+      eqInput: document.getElementById("eq-input"),
+      eqInputLabel: document.getElementById("eq-input-label"),
+      eqListLabel: document.getElementById("eq-list-label"),
+      presetsLabel: document.getElementById("presets-label"),
+      eqError: document.getElementById("eq-error"),
+      eqHelp: document.getElementById("eq-help"),
+      eqList: document.getElementById("eq-list"),
+      eqEmpty: document.getElementById("eq-empty"),
+      clearAllBtn: document.getElementById("clear-all-btn"),
+      presetChips: document.getElementById("preset-chips"),
+      paramList: document.getElementById("param-list"),
+      paramEmpty: document.getElementById("param-empty"),
+      libFallback: document.getElementById("lib-fallback")
+    };
+
+    /* ----------------------------------------------------------------------
+       Safe Equation Parser / Compiler (via math.js CDN)
+       ---------------------------------------------------------------------- */
+    function hasMathJS() {
+      return typeof window.math !== "undefined" && typeof window.math.compile === "function";
+    }
+
+    function showError(msg) {
+      if (!msg) {
+        ui.eqError.hidden = true;
+        ui.eqError.textContent = "";
+        return;
+      }
+      ui.eqError.textContent = msg;
+      ui.eqError.hidden = false;
+    }
+
+    function detectParamsInExpression(raw) {
+      const used = new Set();
+      try {
+        const node = window.math.parse(raw.replace(/=/g, "-"));
+        node.traverse((n) => {
+          if (n.isSymbolNode && PARAM_NAMES.includes(n.name)) {
+            used.add(n.name);
+          }
+        });
+      } catch (_err) {
+        /* Fallback regex ignored if parse failed earlier */
+      }
+      return Array.from(used);
+    }
+
+    function normalizeInput(str) {
+      return str
+        .trim()
+        .replace(/−/g, "-")
+        .replace(/×/g, "*")
+        .replace(/÷/g, "/")
+        .replace(/²/g, "^2")
+        .replace(/³/g, "^3")
+        .replace(/√\s*\(/g, "sqrt(");
+    }
+
+    function compile2DEquation(rawInput) {
+      if (!hasMathJS()) {
+        throw new Error("math.js is not loaded yet. Check your internet connection.");
+      }
+      const expr = normalizeInput(rawInput);
+      if (!expr) throw new Error("Please enter an equation first.");
+
+      // Test-evaluate helper to catch invalid symbols immediately
+      const scopeBase = { x: 1, y: 1, ...state.params };
+      const parts = expr.split("=");
+      if (parts.length > 2) throw new Error("Use at most one '=' sign in an equation.");
+
+      if (parts.length === 1) {
+        const compiled = window.math.compile(parts[0]);
+        const testVal = compiled.evaluate(scopeBase);
+        if (typeof testVal === "function") throw new Error("Incomplete expression.");
+        return {
+          raw: expr,
+          kind: "explicit",
+          fn: compiled,
+          params: detectParamsInExpression(expr)
+        };
+      }
+
+      const lhs = parts[0].trim();
+      const rhs = parts[1].trim();
+      if (!lhs || !rhs) throw new Error("Both sides of '=' must be non-empty.");
+
+      if (lhs === "y" && !/\by\b/.test(rhs)) {
+        const compiled = window.math.compile(rhs);
+        const testVal = compiled.evaluate(scopeBase);
+        if (typeof testVal === "function") throw new Error("Incomplete right-hand side.");
+        return { raw: expr, kind: "explicit", fn: compiled, params: detectParamsInExpression(expr) };
+      }
+
+      if (rhs === "y" && !/\by\b/.test(lhs)) {
+        const compiled = window.math.compile(lhs);
+        const testVal = compiled.evaluate(scopeBase);
+        if (typeof testVal === "function") throw new Error("Incomplete left-hand side.");
+        return { raw: expr, kind: "explicit", fn: compiled, params: detectParamsInExpression(expr) };
+      }
+
+      const implicitExpr = "(" + lhs + ") - (" + rhs + ")";
+      const compiled = window.math.compile(implicitExpr);
+      const testVal = compiled.evaluate(scopeBase);
+      if (typeof testVal === "function") throw new Error("Could not evaluate implicit equation.");
+      return {
+        raw: expr,
+        kind: "implicit",
+        fn: compiled,
+        params: detectParamsInExpression(expr)
+      };
+    }
+
+    function compile3DEquation(rawInput) {
+      if (!hasMathJS()) {
+        throw new Error("math.js is not loaded yet. Check your internet connection.");
+      }
+      const expr = normalizeInput(rawInput);
+      if (!expr) throw new Error("Please enter a 3D equation like z = x^2 + y^2.");
+
+      const parts = expr.split("=");
+      if (parts.length > 2) throw new Error("Use at most one '=' sign in a 3D equation.");
+
+      let rhs = expr;
+      if (parts.length === 2) {
+        const lhs = parts[0].trim();
+        const right = parts[1].trim();
+        if (!lhs || !right) throw new Error("Both sides of '=' must be non-empty.");
+        if (lhs === "z") rhs = right;
+        else if (right === "z") rhs = lhs;
+        else throw new Error("3D surfaces must be written as z = f(x, y).");
+      }
+
+      const compiled = window.math.compile(rhs);
+      const testVal = compiled.evaluate({ x: 0.5, y: 0.5, ...state.params });
+      if (typeof testVal === "function") throw new Error("Incomplete 3D expression.");
+
+      return {
+        raw: parts.length === 2 ? expr : "z = " + expr,
+        kind: "surface",
+        fn: compiled,
+        params: detectParamsInExpression(rhs)
+      };
+    }
+
+    function getActiveList() {
+      return state.mode === "2d" ? state.equations2D : state.equations3D;
+    }
+
+    function addEquation(rawInput, preferredColor = null) {
+      showError("");
+      let compiledObj;
+      try {
+        compiledObj = state.mode === "2d"
+          ? compile2DEquation(rawInput)
+          : compile3DEquation(rawInput);
+      } catch (err) {
+        showError("Invalid equation: " + (err && err.message ? err.message : "check your syntax."));
+        return false;
+      }
+
+      const list = getActiveList();
+      const color = preferredColor || COLOR_PALETTE[(list.length) % COLOR_PALETTE.length];
+      list.push({
+        id: nextEqId++,
+        ...compiledObj,
+        color,
+        visible: true
+      });
+
+      renderSidebarLists();
+      if (state.mode === "2d") draw2D();
+      else rebuild3DSurfaces();
+      return true;
+    }
+
+    /* ----------------------------------------------------------------------
+       Theme Helpers (Light, Dark, Projector override)
+       ---------------------------------------------------------------------- */
+    function getThemeColors() {
+      const proj = document.documentElement.getAttribute("data-projector") === "true";
+      const dark = !proj && document.documentElement.getAttribute("data-theme") === "dark";
+      if (proj) {
+        return {
+          proj: true, dark: false,
+          bg: "#FFFFFF", bgHex: 0xffffff,
+          grid: "#CBD5E1", gridMajor: "#94A3B8",
+          axis: "#020617", label: "#020617",
+          curveW: 3.6, axisW: 2.5
+        };
+      }
+      if (dark) {
+        return {
+          proj: false, dark: true,
+          bg: "#0B1120", bgHex: 0x0b1120,
+          grid: "#1E293B", gridMajor: "#334155",
+          axis: "#E2E8F0", label: "#CBD5E1",
+          curveW: 2.8, axisW: 1.8
+        };
+      }
+      return {
+        proj: false, dark: false,
+        bg: "#FFFFFF", bgHex: 0xffffff,
+        grid: "#E2E8F0", gridMajor: "#CBD5E1",
+        axis: "#0F172A", label: "#334155",
+        curveW: 2.6, axisW: 1.6
+      };
+    }
+
+    /* ----------------------------------------------------------------------
+       2D Graph Engine (Explicit + Marching Squares Implicit)
+       ---------------------------------------------------------------------- */
+    function niceStep(rawStep) {
+      const pow10 = Math.pow(10, Math.floor(Math.log10(rawStep)));
+      const scaled = rawStep / pow10;
+      if (scaled < 1.5) return 1 * pow10;
+      if (scaled < 3.5) return 2 * pow10;
+      if (scaled < 7.5) return 5 * pow10;
+      return 10 * pow10;
+    }
+
+    function formatTick(v) {
+      if (Math.abs(v) < 1e-9) return "0";
+      if (Math.abs(v) >= 1000 || Math.abs(v) < 0.01) return v.toExponential(1);
+      return Number(v.toFixed(4)).toString();
+    }
+
+    function sync2DSize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(240, ui.plotViewport.clientWidth);
+      const h = Math.max(240, ui.plotViewport.clientHeight);
+      if (ui.canvas2D.width !== Math.round(w * dpr) || ui.canvas2D.height !== Math.round(h * dpr)) {
+        ui.canvas2D.width = Math.round(w * dpr);
+        ui.canvas2D.height = Math.round(h * dpr);
+      }
+      return { w, h, dpr };
+    }
+
+    function evalSafe(fn, scope) {
+      try {
+        const res = fn.evaluate(scope);
+        if (typeof res === "number" && Number.isFinite(res)) return res;
+        return NaN;
+      } catch (_err) {
+        return NaN;
+      }
+    }
+
+    function draw2D() {
+      if (state.mode !== "2d") return;
+      const { w, h, dpr } = sync2DSize();
+      const ctx = ui.canvas2D.getContext("2d");
+      const tc = getThemeColors();
+      const { centerX, centerY, pxPerUnit } = state.cam2D;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = tc.bg;
+      ctx.fillRect(0, 0, w, h);
+
+      const xToPx = (x) => w / 2 + (x - centerX) * pxPerUnit;
+      const yToPx = (y) => h / 2 - (y - centerY) * pxPerUnit;
+      const pxToX = (px) => centerX + (px - w / 2) / pxPerUnit;
+      const pxToY = (py) => centerY - (py - h / 2) / pxPerUnit;
+
+      const xMin = pxToX(0), xMax = pxToX(w);
+      const yMin = pxToY(h), yMax = pxToY(0);
+
+      // Grid & tick spacing
+      const step = niceStep(65 / pxPerUnit);
+      if (state.showGrid2D) {
+        ctx.strokeStyle = tc.grid;
+        ctx.lineWidth = 1;
+        const firstX = Math.floor(xMin / step) * step;
+        for (let x = firstX; x <= xMax + step; x += step) {
+          const px = xToPx(x);
+          ctx.beginPath();
+          ctx.moveTo(px, 0);
+          ctx.lineTo(px, h);
+          ctx.stroke();
+        }
+        const firstY = Math.floor(yMin / step) * step;
+        for (let y = firstY; y <= yMax + step; y += step) {
+          const py = yToPx(y);
+          ctx.beginPath();
+          ctx.moveTo(0, py);
+          ctx.lineTo(w, py);
+          ctx.stroke();
+        }
+      }
+
+      // Main X & Y Axes
+      const xAxisY = yToPx(0);
+      const yAxisX = xToPx(0);
+      ctx.strokeStyle = tc.axis;
+      ctx.lineWidth = tc.axisW;
+
+      if (xAxisY >= -2 && xAxisY <= h + 2) {
+        ctx.beginPath();
+        ctx.moveTo(0, xAxisY);
+        ctx.lineTo(w, xAxisY);
+        ctx.stroke();
+      }
+      if (yAxisX >= -2 && yAxisX <= w + 2) {
+        ctx.beginPath();
+        ctx.moveTo(yAxisX, 0);
+        ctx.lineTo(yAxisX, h);
+        ctx.stroke();
+      }
+
+      // Numbered tick labels
+      ctx.font = (tc.proj ? "700 12px" : "600 11px") + " Inter, system-ui, sans-serif";
+      ctx.fillStyle = tc.label;
+      const clampLabelY = Math.max(12, Math.min(h - 14, xAxisY + 14));
+      const clampLabelX = Math.max(14, Math.min(w - 14, yAxisX - 8));
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (let x = Math.floor(xMin / step) * step; x <= xMax + step; x += step) {
+        if (Math.abs(x) < 1e-9) continue;
+        const px = xToPx(x);
+        if (px < 18 || px > w - 18) continue;
+        ctx.fillText(formatTick(x), px, clampLabelY);
+      }
+
+      ctx.textAlign = yAxisX < 34 ? "left" : "right";
+      for (let y = Math.floor(yMin / step) * step; y <= yMax + step; y += step) {
+        if (Math.abs(y) < 1e-9) continue;
+        const py = yToPx(y);
+        if (py < 14 || py > h - 14) continue;
+        ctx.fillText(formatTick(y), yAxisX < 34 ? clampLabelX + 12 : clampLabelX, py);
+      }
+
+      // Plot equations
+      for (const eq of state.equations2D) {
+        if (!eq.visible) continue;
+        ctx.strokeStyle = eq.color;
+        ctx.lineWidth = tc.curveW;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+
+        if (eq.kind === "explicit") {
+          drawExplicit2D(ctx, eq.fn, w, h, pxToX, yToPx);
+        } else {
+          drawImplicit2D(ctx, eq.fn, w, h, pxToX, pxToY, xToPx, yToPx);
+        }
+      }
+    }
+
+    function drawExplicit2D(ctx, fn, w, h, pxToX, yToPx) {
+      const scope = { ...state.params, x: 0, y: 0 };
+      const pxStep = 2;
+      let penDown = false;
+      let prevY = 0;
+
+      ctx.beginPath();
+      for (let px = 0; px <= w + pxStep; px += pxStep) {
+        scope.x = pxToX(px);
+        const y = evalSafe(fn, scope);
+        if (!Number.isFinite(y)) {
+          penDown = false;
+          continue;
+        }
+        const py = yToPx(y);
+        if (Math.abs(py) > h * 6 || (penDown && Math.abs(py - prevY) > h * 1.2)) {
+          penDown = false;
+        }
+        if (!penDown) {
+          ctx.moveTo(px, py);
+          penDown = true;
+        } else {
+          ctx.lineTo(px, py);
+        }
+        prevY = py;
+      }
+      ctx.stroke();
+    }
+
+    // Marching Squares implicit curve plotter (smooth contours for circles, ellipses, hyperbolas)
+    function drawImplicit2D(ctx, fn, w, h, pxToX, pxToY) {
+      const cellPx = Math.max(8, Math.min(12, Math.round(Math.max(w, h) / 78)));
+      const cols = Math.ceil(w / cellPx);
+      const rows = Math.ceil(h / cellPx);
+      const grid = new Float32Array((cols + 1) * (rows + 1));
+      const scope = { ...state.params, x: 0, y: 0 };
+
+      for (let r = 0; r <= rows; r++) {
+        scope.y = pxToY(r * cellPx);
+        for (let c = 0; c <= cols; c++) {
+          scope.x = pxToX(c * cellPx);
+          grid[r * (cols + 1) + c] = evalSafe(fn, scope);
+        }
+      }
+
+      const interp = (p1, p2, v1, v2) => {
+        const d = v2 - v1;
+        if (!Number.isFinite(d) || Math.abs(d) < 1e-12) return (p1 + p2) * 0.5;
+        const t = Math.max(0, Math.min(1, -v1 / d));
+        return p1 + (p2 - p1) * t;
+      };
+
+      ctx.beginPath();
+      for (let r = 0; r < rows; r++) {
+        const y0 = r * cellPx;
+        const y1 = y0 + cellPx;
+        for (let c = 0; c < cols; c++) {
+          const vTL = grid[r * (cols + 1) + c];
+          const vTR = grid[r * (cols + 1) + c + 1];
+          const vBL = grid[(r + 1) * (cols + 1) + c];
+          const vBR = grid[(r + 1) * (cols + 1) + c + 1];
+          if (
+            !Number.isFinite(vTL) || !Number.isFinite(vTR) ||
+            !Number.isFinite(vBL) || !Number.isFinite(vBR)
+          ) {
+            continue;
+          }
+
+          const code =
+            (vTL > 0 ? 8 : 0) |
+            (vTR > 0 ? 4 : 0) |
+            (vBR > 0 ? 2 : 0) |
+            (vBL > 0 ? 1 : 0);
+          if (code === 0 || code === 15) continue;
+
+          const x0 = c * cellPx;
+          const x1 = x0 + cellPx;
+
+          const top = [interp(x0, x1, vTL, vTR), y0];
+          const right = [x1, interp(y0, y1, vTR, vBR)];
+          const bottom = [interp(x0, x1, vBL, vBR), y1];
+          const left = [x0, interp(y0, y1, vTL, vBL)];
+
+          const seg = (a, b) => {
+            ctx.moveTo(a[0], a[1]);
+            ctx.lineTo(b[0], b[1]);
+          };
+
+          switch (code) {
+            case 1: case 14: seg(left, bottom); break;
+            case 2: case 13: seg(bottom, right); break;
+            case 3: case 12: seg(left, right); break;
+            case 4: case 11: seg(top, right); break;
+            case 5: seg(left, top); seg(bottom, right); break;
+            case 6: case 9: seg(top, bottom); break;
+            case 7: case 8: seg(left, top); break;
+            case 10: seg(left, bottom); seg(top, right); break;
+          }
+        }
+      }
+      ctx.stroke();
+    }
+
+    /* ----------------------------------------------------------------------
+       3D Surface Engine (Three.js + OrbitControls, Math Z-up mapped to Y-up)
+       ---------------------------------------------------------------------- */
+    let scene3D, camera3D, renderer3D, controls3D;
+    let axesGroup3D, gridHelper3D, surfaceGroup3D;
+    let threeReady = false;
+
+    function makeAxisSprite(text, colorHex) {
+      const c = document.createElement("canvas");
+      c.width = 96; c.height = 96;
+      const ctx = c.getContext("2d");
+      ctx.font = "800 54px Inter, system-ui, sans-serif";
+      ctx.fillStyle = colorHex;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, 48, 50);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(0.85, 0.85, 1);
+      return sp;
+    }
+
+    function initThree() {
+      if (threeReady) return true;
+      try {
+        scene3D = new THREE.Scene();
+        const tc = getThemeColors();
+        scene3D.background = new THREE.Color(tc.bgHex);
+
+        const w = ui.plotViewport.clientWidth || 720;
+        const h = ui.plotViewport.clientHeight || 480;
+        camera3D = new THREE.PerspectiveCamera(45, w / h, 0.1, 200);
+        camera3D.position.set(10.5, 8.2, 11.2);
+
+        renderer3D = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer3D.setSize(w, h);
+        renderer3D.outputColorSpace = THREE.SRGBColorSpace;
+        ui.scene3DHost.appendChild(renderer3D.domElement);
+
+        controls3D = new OrbitControls(camera3D, renderer3D.domElement);
+        controls3D.enableDamping = true;
+        controls3D.dampingFactor = 0.08;
+        controls3D.target.set(0, 0.5, 0);
+        controls3D.enabled = !state.viewLocked;
+        controls3D.update();
+
+        scene3D.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.15));
+        const keyLight = new THREE.DirectionalLight(0xffffff, 0.9);
+        keyLight.position.set(8, 14, 10);
+        scene3D.add(keyLight);
+
+        surfaceGroup3D = new THREE.Group();
+        scene3D.add(surfaceGroup3D);
+
+        rebuildAxesAndGrid3D();
+        threeReady = true;
+        return true;
+      } catch (err) {
+        console.error("Three.js init error:", err);
+        ui.libFallback.hidden = false;
+        return false;
+      }
+    }
+
+    function rebuildAxesAndGrid3D() {
+      if (!scene3D) return;
+      const tc = getThemeColors();
+      scene3D.background = new THREE.Color(tc.bgHex);
+
+      if (gridHelper3D) {
+        scene3D.remove(gridHelper3D);
+        gridHelper3D.geometry.dispose();
+        gridHelper3D.material.dispose();
+      }
+      if (axesGroup3D) {
+        scene3D.remove(axesGroup3D);
+      }
+
+      const gridMajor = tc.proj ? 0x64748b : (tc.dark ? 0x475569 : 0x94a3b8);
+      const gridMinor = tc.proj ? 0xcbd5e1 : (tc.dark ? 0x1e293b : 0xe2e8f0);
+      gridHelper3D = new THREE.GridHelper(12, 12, gridMajor, gridMinor);
+      gridHelper3D.position.y = -0.02;
+      gridHelper3D.visible = state.showAxes3D;
+      scene3D.add(gridHelper3D);
+
+      axesGroup3D = new THREE.Group();
+      const mkAxis = (pts, col) => new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({ color: col })
+      );
+      // X axis (red), Math Y axis -> Three -Z (green), Math Z axis -> Three +Y (blue)
+      axesGroup3D.add(mkAxis([new THREE.Vector3(-6.2, 0, 0), new THREE.Vector3(6.2, 0, 0)], 0xef4444));
+      axesGroup3D.add(mkAxis([new THREE.Vector3(0, 0, -6.2), new THREE.Vector3(0, 0, 6.2)], 0x16a34a));
+      axesGroup3D.add(mkAxis([new THREE.Vector3(0, -4.5, 0), new THREE.Vector3(0, 6.2, 0)], 0x2563eb));
+
+      const lx = makeAxisSprite("X", "#EF4444"); lx.position.set(6.7, 0.25, 0); axesGroup3D.add(lx);
+      const ly = makeAxisSprite("Y", "#16A34A"); ly.position.set(0, 0.25, -6.7); axesGroup3D.add(ly);
+      const lz = makeAxisSprite("Z", "#2563EB"); lz.position.set(0, 6.7, 0); axesGroup3D.add(lz);
+
+      axesGroup3D.visible = state.showAxes3D;
+      scene3D.add(axesGroup3D);
+    }
+
+    function heightColor(t, outColor) {
+      // Smooth classroom-friendly colormap: deep blue -> cyan -> emerald -> amber -> coral
+      const stops = [
+        [0.0, 0.12, 0.35, 0.88],
+        [0.25, 0.05, 0.65, 0.91],
+        [0.5, 0.13, 0.77, 0.37],
+        [0.75, 0.96, 0.62, 0.04],
+        [1.0, 0.90, 0.18, 0.24]
+      ];
+      const u = Math.max(0, Math.min(1, t));
+      for (let i = 0; i < stops.length - 1; i++) {
+        const a = stops[i], b = stops[i + 1];
+        if (u >= a[0] && u <= b[0]) {
+          const f = (u - a[0]) / (b[0] - a[0]);
+          outColor.setRGB(
+            a[1] + (b[1] - a[1]) * f,
+            a[2] + (b[2] - a[2]) * f,
+            a[3] + (b[3] - a[3]) * f
+          );
+          return;
+        }
+      }
+    }
+
+    function clearSurfaceGroup() {
+      if (!surfaceGroup3D) return;
+      while (surfaceGroup3D.children.length > 0) {
+        const child = surfaceGroup3D.children[0];
+        surfaceGroup3D.remove(child);
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) child.material.dispose();
+      }
+    }
+
+    function rebuild3DSurfaces() {
+      if (!threeReady || state.mode !== "3d") return;
+      clearSurfaceGroup();
+
+      const segs = 48;
+      const range = 4.5;
+      const clampZ = 6.0;
+      const tmpColor = new THREE.Color();
+
+      for (const eq of state.equations3D) {
+        if (!eq.visible) continue;
+
+        const vertCount = (segs + 1) * (segs + 1);
+        const positions = new Float32Array(vertCount * 3);
+        const colors = new Float32Array(vertCount * 3);
+        const zVals = new Float32Array(vertCount);
+        const scope = { ...state.params, x: 0, y: 0 };
+
+        let zMin = Infinity, zMax = -Infinity;
+        let idx = 0;
+        for (let iy = 0; iy <= segs; iy++) {
+          const y = -range + (iy / segs) * (2 * range);
+          scope.y = y;
+          for (let ix = 0; ix <= segs; ix++) {
+            const x = -range + (ix / segs) * (2 * range);
+            scope.x = x;
+            let z = evalSafe(eq.fn, scope);
+            if (Number.isFinite(z)) {
+              z = Math.max(-clampZ, Math.min(clampZ, z));
+              if (z < zMin) zMin = z;
+              if (z > zMax) zMax = z;
+            }
+            zVals[idx] = z;
+            positions[idx * 3] = x;
+            positions[idx * 3 + 1] = Number.isFinite(z) ? z * 0.55 : 0; // Math Z -> Three Y
+            positions[idx * 3 + 2] = -y; // Right-handed math XY plane
+            idx++;
+          }
+        }
+
+        if (!Number.isFinite(zMin)) continue;
+        const zSpan = Math.max(0.001, zMax - zMin);
+
+        for (let i = 0; i < vertCount; i++) {
+          const z = zVals[i];
+          const t = Number.isFinite(z) ? (z - zMin) / zSpan : 0.5;
+          heightColor(t, tmpColor);
+          colors[i * 3] = tmpColor.r;
+          colors[i * 3 + 1] = tmpColor.g;
+          colors[i * 3 + 2] = tmpColor.b;
+        }
+
+        const indices = [];
+        for (let iy = 0; iy < segs; iy++) {
+          for (let ix = 0; ix < segs; ix++) {
+            const a = iy * (segs + 1) + ix;
+            const b = a + 1;
+            const c = a + (segs + 1);
+            const d = c + 1;
+            if (
+              Number.isFinite(zVals[a]) && Number.isFinite(zVals[b]) &&
+              Number.isFinite(zVals[c]) && Number.isFinite(zVals[d])
+            ) {
+              indices.push(a, c, b, b, c, d);
+            }
+          }
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+        geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+
+        const mat = new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          side: THREE.DoubleSide,
+          roughness: 0.45,
+          metalness: 0.05,
+          wireframe: state.wireframe3D,
+          transparent: state.equations3D.filter((e) => e.visible).length > 1,
+          opacity: state.equations3D.filter((e) => e.visible).length > 1 ? 0.8 : 0.96
+        });
+
+        surfaceGroup3D.add(new THREE.Mesh(geo, mat));
+      }
+    }
+
+    function resize3D() {
+      if (!threeReady) return;
+      const w = ui.plotViewport.clientWidth || 720;
+      const h = ui.plotViewport.clientHeight || 480;
+      camera3D.aspect = w / h;
+      camera3D.updateProjectionMatrix();
+      renderer3D.setSize(w, h);
+    }
+
+    function animate3D() {
+      requestAnimationFrame(animate3D);
+      if (state.mode === "3d" && threeReady) {
+        controls3D.update();
+        renderer3D.render(scene3D, camera3D);
+      }
+    }
+
+    /* ----------------------------------------------------------------------
+       Sidebar UI Rendering (Equations, Presets, Dynamic Sliders)
+       ---------------------------------------------------------------------- */
+    function renderSidebarLists() {
+      const is2D = state.mode === "2d";
+      ui.eqInputLabel.textContent = is2D ? "Add 2D Equation" : "Add 3D Surface Equation";
+      ui.eqInput.placeholder = is2D
+        ? "e.g. y = sin(x) or x^2 + y^2 = r^2"
+        : "e.g. z = sin(sqrt(x^2 + y^2))";
+      ui.eqListLabel.textContent = is2D ? "Active 2D Graphs" : "Active 3D Surfaces";
+      ui.presetsLabel.textContent = is2D ? "2D Shape Presets" : "3D Shape Presets";
+      ui.eqHelp.innerHTML = is2D
+        ? "Try <code>y = a*x^2 + b*x + c</code>, <code>x^2 + y^2 = r^2</code>, or <code>x^2 - y^2 = 4</code>."
+        : "Try <code>z = x^2 + y^2</code>, <code>z = x^2 - y^2</code>, or <code>z = sin(sqrt(x^2 + y^2))</code>.";
+
+      // Active equations list
+      const list = getActiveList();
+      ui.eqList.innerHTML = "";
+      ui.eqEmpty.hidden = list.length > 0;
+
+      list.forEach((eq) => {
+        const li = document.createElement("li");
+        li.className = "eq-item" + (eq.visible ? "" : " is-hidden");
+
+        const colorInput = document.createElement("input");
+        colorInput.type = "color";
+        colorInput.className = "eq-color";
+        colorInput.value = eq.color;
+        colorInput.setAttribute("aria-label", "Pick color for " + eq.raw);
+        colorInput.addEventListener("input", () => {
+          eq.color = colorInput.value;
+          if (is2D) draw2D();
+        });
+
+        const exprSpan = document.createElement("span");
+        exprSpan.className = "eq-expr";
+        exprSpan.textContent = eq.raw;
+
+        const eyeBtn = document.createElement("button");
+        eyeBtn.type = "button";
+        eyeBtn.className = "eq-icon-btn";
+        eyeBtn.setAttribute("aria-label", eq.visible ? "Hide equation" : "Show equation");
+        eyeBtn.setAttribute("aria-pressed", String(eq.visible));
+        eyeBtn.textContent = eq.visible ? "👁" : "🚫";
+        eyeBtn.addEventListener("click", () => {
+          eq.visible = !eq.visible;
+          renderSidebarLists();
+          if (is2D) draw2D();
+          else rebuild3DSurfaces();
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "eq-icon-btn eq-icon-btn--del";
+        delBtn.setAttribute("aria-label", "Delete " + eq.raw);
+        delBtn.textContent = "🗑";
+        delBtn.addEventListener("click", () => {
+          const target = getActiveList();
+          const idx = target.findIndex((item) => item.id === eq.id);
+          if (idx >= 0) target.splice(idx, 1);
+          renderSidebarLists();
+          if (is2D) draw2D();
+          else rebuild3DSurfaces();
+        });
+
+        li.appendChild(colorInput);
+        li.appendChild(exprSpan);
+        li.appendChild(eyeBtn);
+        li.appendChild(delBtn);
+        ui.eqList.appendChild(li);
+      });
+
+      // Predefined shape chips
+      const presets = is2D ? PRESETS_2D : PRESETS_3D;
+      ui.presetChips.innerHTML = "";
+      presets.forEach((p) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "shape-chip";
+        chip.textContent = p.label + " · " + p.expr.replace(/\*/g, "");
+        chip.addEventListener("click", () => {
+          addEquation(p.expr);
+        });
+        ui.presetChips.appendChild(chip);
+      });
+
+      // Dynamic parameter sliders (only for parameters used in currently visible/active equations)
+      const usedParams = new Set();
+      list.forEach((eq) => eq.params.forEach((pm) => usedParams.add(pm)));
+      const ordered = PARAM_NAMES.filter((k) => usedParams.has(k));
+
+      ui.paramList.innerHTML = "";
+      ui.paramEmpty.hidden = ordered.length > 0;
+
+      ordered.forEach((key) => {
+        const def = PARAM_DEFS[key];
+        const row = document.createElement("div");
+        row.className = "param-row";
+
+        const head = document.createElement("div");
+        head.className = "param-row__head";
+        const lbl = document.createElement("label");
+        lbl.htmlFor = "param-" + key;
+        lbl.textContent = def.label;
+        const valSpan = document.createElement("span");
+        valSpan.className = "param-row__val";
+        valSpan.textContent = state.params[key].toFixed(1);
+        head.appendChild(lbl);
+        head.appendChild(valSpan);
+
+        const slider = document.createElement("input");
+        slider.type = "range";
+        slider.id = "param-" + key;
+        slider.className = "touch-slider";
+        slider.min = String(def.min);
+        slider.max = String(def.max);
+        slider.step = String(def.step);
+        slider.value = String(state.params[key]);
+        slider.addEventListener("input", () => {
+          state.params[key] = parseFloat(slider.value);
+          valSpan.textContent = state.params[key].toFixed(1);
+          if (state.mode === "2d") draw2D();
+          else rebuild3DSurfaces();
+        });
+
+        row.appendChild(head);
+        row.appendChild(slider);
+        ui.paramList.appendChild(row);
+      });
+    }
+
+    /* ----------------------------------------------------------------------
+       Mode Switching & Smartboard Interactions
+       ---------------------------------------------------------------------- */
+    function switchMode(targetMode) {
+      if (state.mode === targetMode) return;
+      state.mode = targetMode;
+      showError("");
+
+      const is2D = targetMode === "2d";
+      ui.mode2DBtn.classList.toggle("is-active", is2D);
+      ui.mode2DBtn.setAttribute("aria-pressed", String(is2D));
+      ui.mode3DBtn.classList.toggle("is-active", !is2D);
+      ui.mode3DBtn.setAttribute("aria-pressed", String(!is2D));
+
+      ui.tools2D.hidden = !is2D;
+      ui.tools3D.hidden = is2D;
+      ui.canvas2D.hidden = !is2D;
+      ui.scene3DHost.hidden = is2D;
+      ui.stageHint.textContent = is2D
+        ? "Drag to pan · Scroll / pinch to zoom"
+        : "Drag to rotate 3D · Scroll / pinch to zoom";
+
+      renderSidebarLists();
+
+      if (is2D) {
+        draw2D();
+      } else {
+        if (initThree()) {
+          resize3D();
+          rebuildAxesAndGrid3D();
+          rebuild3DSurfaces();
+          controls3D.enabled = !state.viewLocked;
+        }
+      }
+    }
+
+    function setViewLocked(locked) {
+      state.viewLocked = Boolean(locked);
+      ui.lockBtn.classList.toggle("is-locked", state.viewLocked);
+      ui.lockBtn.setAttribute("aria-pressed", String(state.viewLocked));
+      ui.lockBtn.textContent = state.viewLocked ? "🔒 View Locked" : "🔓 Lock View";
+      ui.plotViewport.classList.toggle("is-locked", state.viewLocked);
+      if (controls3D) controls3D.enabled = !state.viewLocked;
+    }
+
+    function resetView() {
+      if (state.mode === "2d") {
+        state.cam2D = { centerX: 0, centerY: 0, pxPerUnit: 48 };
+        draw2D();
+      } else if (threeReady) {
+        camera3D.position.set(10.5, 8.2, 11.2);
+        controls3D.target.set(0, 0.5, 0);
+        controls3D.update();
+      }
+    }
+
+    /* ----------------------------------------------------------------------
+       Event Bindings (pointer events bound directly to #canvas-2d!)
+       ---------------------------------------------------------------------- */
+    ui.drawerToggle.addEventListener("click", () => {
+      state.drawerOpen = !state.drawerOpen;
+      ui.workspace.classList.toggle("is-drawer-collapsed", !state.drawerOpen);
+      ui.drawerToggle.setAttribute("aria-expanded", String(state.drawerOpen));
+      ui.drawerToggle.textContent = state.drawerOpen ? "☰ Hide Controls" : "☰ Show Controls";
+      setTimeout(() => {
+        if (state.mode === "2d") draw2D();
+        else resize3D();
+      }, 20);
+    });
+
+    ui.mode2DBtn.addEventListener("click", () => switchMode("2d"));
+    ui.mode3DBtn.addEventListener("click", () => switchMode("3d"));
+
+    ui.eqForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (addEquation(ui.eqInput.value)) {
+        ui.eqInput.value = "";
+      }
+    });
+
+    ui.clearAllBtn.addEventListener("click", () => {
+      if (state.mode === "2d") {
+        state.equations2D.length = 0;
+        draw2D();
+      } else {
+        state.equations3D.length = 0;
+        rebuild3DSurfaces();
+      }
+      renderSidebarLists();
+    });
+
+    ui.zoomInBtn.addEventListener("click", () => {
+      if (state.viewLocked) return;
+      state.cam2D.pxPerUnit = Math.min(360, state.cam2D.pxPerUnit * 1.25);
+      draw2D();
+    });
+
+    ui.zoomOutBtn.addEventListener("click", () => {
+      if (state.viewLocked) return;
+      state.cam2D.pxPerUnit = Math.max(8, state.cam2D.pxPerUnit * 0.8);
+      draw2D();
+    });
+
+    ui.gridToggleBtn.addEventListener("click", () => {
+      state.showGrid2D = !state.showGrid2D;
+      ui.gridToggleBtn.classList.toggle("is-active", state.showGrid2D);
+      ui.gridToggleBtn.setAttribute("aria-pressed", String(state.showGrid2D));
+      ui.gridToggleBtn.textContent = state.showGrid2D ? "Grid On" : "Grid Off";
+      draw2D();
+    });
+
+    ui.wireframeToggleBtn.addEventListener("click", () => {
+      state.wireframe3D = !state.wireframe3D;
+      ui.wireframeToggleBtn.classList.toggle("is-active", state.wireframe3D);
+      ui.wireframeToggleBtn.setAttribute("aria-pressed", String(state.wireframe3D));
+      rebuild3DSurfaces();
+    });
+
+    ui.axes3DToggleBtn.addEventListener("click", () => {
+      state.showAxes3D = !state.showAxes3D;
+      ui.axes3DToggleBtn.classList.toggle("is-active", state.showAxes3D);
+      ui.axes3DToggleBtn.setAttribute("aria-pressed", String(state.showAxes3D));
+      ui.axes3DToggleBtn.textContent = state.showAxes3D ? "Axes On" : "Axes Off";
+      if (gridHelper3D) gridHelper3D.visible = state.showAxes3D;
+      if (axesGroup3D) axesGroup3D.visible = state.showAxes3D;
+    });
+
+    ui.lockBtn.addEventListener("click", () => setViewLocked(!state.viewLocked));
+    ui.resetBtn.addEventListener("click", resetView);
+
+    // 2D Pan & Pinch-to-Zoom bound directly to #canvas-2d (never steals button clicks!)
+    const activePointers = new Map();
+    let prevPinchDist = null;
+
+    ui.canvas2D.addEventListener("pointerdown", (e) => {
+      if (state.viewLocked || state.mode !== "2d") return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        prevPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      }
+      try { ui.canvas2D.setPointerCapture(e.pointerId); } catch (_err) {}
+    });
+
+    ui.canvas2D.addEventListener("pointermove", (e) => {
+      if (state.viewLocked || state.mode !== "2d" || !activePointers.has(e.pointerId)) return;
+      const prev = activePointers.get(e.pointerId);
+      const curr = { x: e.clientX, y: e.clientY };
+      activePointers.set(e.pointerId, curr);
+
+      if (activePointers.size === 1) {
+        state.cam2D.centerX -= (curr.x - prev.x) / state.cam2D.pxPerUnit;
+        state.cam2D.centerY += (curr.y - prev.y) / state.cam2D.pxPerUnit;
+        draw2D();
+      } else if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        if (prevPinchDist && dist > 10) {
+          const factor = dist / prevPinchDist;
+          state.cam2D.pxPerUnit = Math.max(8, Math.min(360, state.cam2D.pxPerUnit * factor));
+          draw2D();
+        }
+        prevPinchDist = dist;
+      }
+    });
+
+    const release2D = (e) => {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) prevPinchDist = null;
+      try { ui.canvas2D.releasePointerCapture(e.pointerId); } catch (_err) {}
+    };
+    ui.canvas2D.addEventListener("pointerup", release2D);
+    ui.canvas2D.addEventListener("pointercancel", release2D);
+
+    ui.canvas2D.addEventListener("wheel", (e) => {
+      if (state.viewLocked || state.mode !== "2d") return;
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      state.cam2D.pxPerUnit = Math.max(8, Math.min(360, state.cam2D.pxPerUnit * factor));
+      draw2D();
+    }, { passive: false });
+
+    window.addEventListener("resize", () => {
+      if (state.mode === "2d") draw2D();
+      else resize3D();
+    });
+    window.addEventListener("theme-change", () => {
+      draw2D();
+      if (threeReady) rebuildAxesAndGrid3D();
+    });
+    window.addEventListener("projector-mode-change", () => {
+      draw2D();
+      if (threeReady) rebuildAxesAndGrid3D();
+    });
+
+    /* ----------------------------------------------------------------------
+       Boot with crisp starter 2D curves & 3D surface
+       ---------------------------------------------------------------------- */
+    function boot() {
+      if (!hasMathJS()) {
+        ui.libFallback.hidden = false;
+        return;
+      }
+      // Starter 2D curves
+      state.mode = "2d";
+      addEquation("y = a*sin(b*x)", "#2563EB");
+      addEquation("x^2 + y^2 = r^2", "#DC2626");
+
+      // Preload starter 3D Ripple surface (built lazily when user switches to 3D Canvas)
+      try {
+        const c3 = compile3DEquation("z = sin(sqrt(x^2 + y^2))");
+        state.equations3D.push({ id: nextEqId++, ...c3, color: "#2563EB", visible: true });
+      } catch (_err) {}
+
+      draw2D();
+      animate3D();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", boot);
+    } else {
+      boot();
+    }
+  </script>
+</body>
+</html>
