@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VSEPR Theory &amp; Molecular Shapes (3D) — Simulate It</title>
+  <link rel="icon" type="image/png" href="../../websitelogo.png" />
+  <link rel="apple-touch-icon" href="../../websitelogo.png" />
+  <meta
+    name="description"
+    content="Interactive 3D VSEPR theory and molecular geometry simulation for NCERT Class 11 Chemistry Chapter 4."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="../../assets/css/classroom.css" />
+  <script src="../../assets/js/classroom.js" defer></script>
+
+  <style>
+    /* Page-scoped layout & smartboard controls for VSEPR 3D */
+    .sim-topbar {
+      background-color: var(--surface);
+      border-bottom: var(--border-width) solid var(--border);
+    }
+
+    .sim-topbar__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1rem;
+      padding-block: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-height: var(--touch-target);
+      padding: 0.5rem 0.95rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .back-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    .sim-heading {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .sim-heading__title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+    }
+
+    .sim-layout {
+      flex: 1 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.82fr) minmax(325px, 1fr);
+      gap: 1.25rem;
+      padding-block: 1.25rem 2rem;
+      align-items: start;
+    }
+
+    /* 3D Stage */
+    .stage-card {
+      position: relative;
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stage-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: clamp(410px, 65vh, 660px);
+      background-color: #F1F5F9;
+      touch-action: none;
+    }
+
+    html[data-projector="true"] .stage-canvas-wrap {
+      background-color: #FFFFFF;
+    }
+
+    #scene-container,
+    #scene-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .stage-overlay-top {
+      position: absolute;
+      top: 0.85rem;
+      left: 0.85rem;
+      right: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.36rem 0.82rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.88rem;
+      font-weight: 700;
+      background-color: rgba(255, 255, 255, 0.94);
+      color: var(--text);
+      border: var(--border-width) solid var(--border-strong);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-pill--shape {
+      border-color: var(--accent);
+      color: var(--accent);
+      background-color: rgba(239, 246, 255, 0.96);
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .hud-pill--shape {
+      background-color: rgba(23, 37, 84, 0.94);
+      border-color: #60A5FA;
+      color: #BFDBFE;
+    }
+
+    html[data-projector="true"] .hud-pill {
+      background-color: #FFFFFF;
+      border-color: #020617;
+      box-shadow: none;
+      font-size: 0.96rem;
+    }
+
+    html[data-projector="true"] .hud-pill--shape {
+      background-color: #DBEAFE;
+      border-color: #0055FF;
+      color: #020617;
+    }
+
+    .stage-overlay-bottom {
+      position: absolute;
+      bottom: 0.85rem;
+      left: 0.85rem;
+      right: 0.85rem;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.75rem;
+      pointer-events: none;
+    }
+
+    .stage-hint {
+      padding: 0.35rem 0.7rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      background-color: rgba(255, 255, 255, 0.9);
+      border: var(--border-width) solid var(--border);
+    }
+
+    .stage-btn {
+      min-height: var(--touch-target);
+      padding: 0.45rem 0.9rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: rgba(255, 255, 255, 0.96);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      white-space: nowrap;
+      pointer-events: auto;
+    }
+
+    .stage-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    .stage-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem 1.2rem;
+      padding: 0.75rem 1rem;
+      border-top: var(--border-width) solid var(--border);
+      background-color: var(--surface);
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .swatch--center {
+      background-color: #334155;
+      border: 1.5px solid #0F172A;
+    }
+
+    .swatch--bonded {
+      background-color: #2563EB;
+      border: 1.5px solid #1E3A8A;
+    }
+
+    .swatch--lp {
+      background-color: rgba(245, 158, 11, 0.55);
+      border: 1.5px solid #B45309;
+    }
+
+    .swatch--ghost {
+      border-radius: 2px;
+      background-color: transparent;
+      border: 1.5px dashed #64748B;
+    }
+
+    /* Collapsible "Try This in Class" card */
+    .try-card {
+      margin-top: 1rem;
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .try-card__summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      min-height: 52px;
+      padding: 0.75rem 1.2rem;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+      user-select: none;
+    }
+
+    .try-card__summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .try-card__summary:hover {
+      background-color: var(--bg);
+    }
+
+    .try-card__summary-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .try-card__badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.15rem 0.55rem;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border: var(--border-width) solid var(--accent-soft-border);
+    }
+
+    .try-card__chevron {
+      width: 18px;
+      height: 18px;
+      transition: transform 150ms ease;
+      flex-shrink: 0;
+    }
+
+    .try-card[open] .try-card__chevron {
+      transform: rotate(180deg);
+    }
+
+    .try-card__body {
+      padding: 0 1.2rem 1.2rem;
+      border-top: var(--border-width) solid var(--border);
+    }
+
+    .try-list {
+      margin: 0.9rem 0 0;
+      padding-left: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .try-list li::marker {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Side Control Panel */
+    .control-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .panel-card {
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.05rem 1.15rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-card__label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 0.6rem;
+    }
+
+    /* Chemistry Readout Grid */
+    .readout-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.55rem;
+    }
+
+    .readout-tile {
+      background-color: var(--surface-muted);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.55rem 0.7rem;
+    }
+
+    .readout-tile--full {
+      grid-column: 1 / -1;
+    }
+
+    .readout-tile--accent {
+      border-color: var(--accent-soft-border);
+      background-color: var(--accent-soft);
+    }
+
+    .readout-tile__label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.12rem;
+    }
+
+    .readout-tile__value {
+      font-size: 1.06rem;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .readout-tile--accent .readout-tile__value {
+      color: var(--accent);
+    }
+
+    .repulsion-box {
+      margin-top: 0.65rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: var(--radius-md);
+      background-color: var(--bg);
+      border: var(--border-width) dashed var(--border-strong);
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+
+    /* BP / LP Steppers (>= 44px touch targets) */
+    .stepper-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .stepper-row:last-of-type {
+      margin-bottom: 0.85rem;
+    }
+
+    .stepper-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stepper-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .stepper-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .step-btn {
+      width: var(--touch-target);
+      height: var(--touch-target);
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-size: 1.25rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .step-btn:hover:not(:disabled) {
+      background-color: var(--surface-muted);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .step-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .step-val {
+      min-width: 2.1rem;
+      text-align: center;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* One-Tap Molecule Presets */
+    .preset-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .preset-chip {
+      min-height: var(--touch-target);
+      padding: 0.4rem 0.78rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    .preset-chip:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--accent);
+    }
+
+    .preset-chip.is-active {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    html[data-projector="true"] .preset-chip.is-active {
+      background-color: #0055FF;
+      border-color: #020617;
+      color: #FFFFFF;
+    }
+
+    /* Visual Toggle Switches (>= 44px) */
+    .toggle-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.45rem;
+    }
+
+    .vis-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      min-height: var(--touch-target);
+      padding: 0.45rem 0.85rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .vis-toggle:hover {
+      background-color: var(--surface-muted);
+    }
+
+    .vis-toggle__pill {
+      padding: 0.14rem 0.55rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      background-color: var(--surface-muted);
+      color: var(--text-muted);
+    }
+
+    .vis-toggle.is-on {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+    }
+
+    .vis-toggle.is-on .vis-toggle__pill {
+      background-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .webgl-fallback {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 2rem;
+      text-align: center;
+      background-color: var(--surface);
+    }
+
+    @media (max-width: 1024px) {
+      .sim-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .stage-hint {
+        display: none;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Fixed Design Corners Top Bar -->
+  <header class="sim-topbar">
+    <div class="container sim-topbar__inner">
+      <a href="../../index.html" class="back-btn">← Back to Simulate It</a>
+
+      <div class="sim-heading">
+        <img src="../../websitelogo.png" alt="Simulate It" class="sim-brand-logo" />
+        <h1 class="sim-heading__title">VSEPR Theory &amp; Molecular Shapes (3D)</h1>
+        <span class="badge badge--chapter">Chemistry · Ch 4</span>
+      </div>
+
+      <div class="topbar-controls">
+        <button
+          type="button"
+          id="theme-toggle"
+          class="theme-toggle"
+          aria-pressed="false"
+          aria-label="Switch to dark mode"
+        >
+          <span class="theme-toggle__icon" aria-hidden="true">🌙</span>
+          <span class="theme-toggle__label">Dark Mode</span>
+        </button>
+
+        <button
+          type="button"
+          id="projector-toggle"
+          class="projector-toggle"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="13" rx="2" />
+            <path d="M8 21h8" />
+            <path d="M12 17v4" />
+          </svg>
+          <span class="projector-toggle__label">Projector Mode</span>
+          <span class="projector-toggle__state" id="projector-state">Off</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container sim-layout">
+    <!-- Left Column: Interactive 3D Molecule Stage + Try This in Class -->
+    <div class="stage-column">
+      <section class="stage-card" aria-label="Interactive 3D VSEPR molecule viewport">
+        <div class="stage-canvas-wrap">
+          <div id="scene-container"></div>
+
+          <div class="stage-overlay-top">
+            <span class="hud-pill" id="hud-formula-pill">CH₄ (AX₄)</span>
+            <span class="hud-pill hud-pill--shape" id="hud-shape-pill">Tetrahedral · 109.5°</span>
+          </div>
+
+          <div class="stage-overlay-bottom">
+            <span class="stage-hint">Drag to rotate · Pinch / scroll to zoom</span>
+            <div class="stage-actions">
+              <button type="button" id="lock-camera-btn" class="lock-camera-btn" aria-pressed="false">🔓 Lock View</button>
+              <button type="button" id="reset-view-btn" class="stage-btn">Reset View</button>
+            </div>
+          </div>
+
+          <div id="webgl-fallback" class="webgl-fallback" hidden>
+            <div>
+              <p><strong>Could not start the 3D scene.</strong></p>
+              <p style="margin-top:0.4rem;color:var(--text-muted);font-size:0.9rem;">
+                Check your internet connection (Three.js loads from jsDelivr CDN) and ensure WebGL is enabled.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-legend" aria-label="3D model legend">
+          <span class="legend-item"><span class="swatch swatch--center" aria-hidden="true"></span>Central Atom (A)</span>
+          <span class="legend-item"><span class="swatch swatch--bonded" aria-hidden="true"></span>Bonded Atoms (X)</span>
+          <span class="legend-item"><span class="swatch swatch--lp" aria-hidden="true"></span>Lone-Pair Lobes (E)</span>
+          <span class="legend-item"><span class="swatch swatch--ghost" aria-hidden="true"></span>Electron Geometry Ghost</span>
+        </div>
+      </section>
+
+      <!-- Collapsible "Try This in Class" Card (exact 3 questions from SPEC.md) -->
+      <details class="try-card" open>
+        <summary class="try-card__summary">
+          <span class="try-card__summary-left">
+            Try This in Class
+            <span class="try-card__badge">3 NCERT Questions</span>
+          </span>
+          <svg class="try-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </summary>
+        <div class="try-card__body">
+          <ol class="try-list">
+            <li>Click <strong>CH₄</strong>, then <strong>NH₃</strong>, then <strong>H₂O</strong> in order. All three have Steric Number 4 (<code>sp³</code>), so why does the bond angle shrink from <code>109.5°</code> to <code>~107°</code> to <code>~104.5°</code>?</li>
+            <li>Switch to <strong>PCl₅</strong> (5 BP, 0 LP) and inspect the <strong>axial</strong> (<code>90°</code>) vs <strong>equatorial</strong> (<code>120°</code>) bonds. Where do lone pairs prefer to sit in <strong>SF₄</strong> (4 BP, 1 LP)?</li>
+            <li>Toggle <strong>Show Lone-Pair Lobes</strong> OFF on <strong>H₂O</strong> and <strong>XeF₂</strong> (2 BP, 3 LP). Why is <strong>H₂O</strong> bent while <strong>XeF₂</strong> is linear?</li>
+          </ol>
+        </div>
+      </details>
+    </div>
+
+    <!-- Right Column: Live Chemistry Readout + Presets + BP/LP Steppers + Visual Toggles -->
+    <aside class="control-panel" aria-label="VSEPR controls and chemistry readouts">
+      <!-- Live Chemistry Readout Card -->
+      <section class="panel-card" aria-label="VSEPR live readout">
+        <p class="panel-card__label">Live Chemistry Readout</p>
+        <div class="readout-grid">
+          <div class="readout-tile readout-tile--accent">
+            <div class="readout-tile__label">Steric Number (BP + LP)</div>
+            <div class="readout-tile__value" id="r-sn">4</div>
+          </div>
+          <div class="readout-tile">
+            <div class="readout-tile__label">Hybridization</div>
+            <div class="readout-tile__value" id="r-hyb">sp³</div>
+          </div>
+          <div class="readout-tile readout-tile--full">
+            <div class="readout-tile__label">Electron Geometry</div>
+            <div class="readout-tile__value" id="r-egeom">Tetrahedral</div>
+          </div>
+          <div class="readout-tile readout-tile--full readout-tile--accent">
+            <div class="readout-tile__label">Molecular Shape</div>
+            <div class="readout-tile__value" id="r-shape">Tetrahedral</div>
+          </div>
+          <div class="readout-tile readout-tile--full">
+            <div class="readout-tile__label">Approximate Bond Angle(s)</div>
+            <div class="readout-tile__value" id="r-angle">109.5°</div>
+          </div>
+        </div>
+        <div class="repulsion-box">
+          Repulsion Rule: LP–LP &gt; LP–BP &gt; BP–BP
+        </div>
+      </section>
+
+      <!-- BP / LP Steppers & Presets -->
+      <section class="panel-card" aria-label="Electron pairs and molecule presets">
+        <p class="panel-card__label">Molecule Presets</p>
+        <div class="preset-grid" role="group" aria-label="Real molecule presets">
+          <button type="button" class="preset-chip" data-preset="BeCl2">BeCl₂</button>
+          <button type="button" class="preset-chip" data-preset="BF3">BF₃</button>
+          <button type="button" class="preset-chip is-active" data-preset="CH4">CH₄</button>
+          <button type="button" class="preset-chip" data-preset="NH3">NH₃</button>
+          <button type="button" class="preset-chip" data-preset="H2O">H₂O</button>
+          <button type="button" class="preset-chip" data-preset="PCl5">PCl₅</button>
+          <button type="button" class="preset-chip" data-preset="SF6">SF₆</button>
+        </div>
+
+        <p class="panel-card__label">Electron Pairs (SN: 2 to 6)</p>
+        <div class="stepper-row">
+          <div class="stepper-info">
+            <span class="stepper-title">Bonding Pairs (BP)</span>
+            <span class="stepper-sub">Atoms bonded to center (2–6)</span>
+          </div>
+          <div class="stepper">
+            <button type="button" id="bp-dec" class="step-btn" aria-label="Decrease bonding pairs">−</button>
+            <span id="bp-val" class="step-val">4</span>
+            <button type="button" id="bp-inc" class="step-btn" aria-label="Increase bonding pairs">+</button>
+          </div>
+        </div>
+
+        <div class="stepper-row">
+          <div class="stepper-info">
+            <span class="stepper-title">Lone Pairs (LP)</span>
+            <span class="stepper-sub">Non-bonding lobes (0–3)</span>
+          </div>
+          <div class="stepper">
+            <button type="button" id="lp-dec" class="step-btn" aria-label="Decrease lone pairs">−</button>
+            <span id="lp-val" class="step-val">0</span>
+            <button type="button" id="lp-inc" class="step-btn" aria-label="Increase lone pairs">+</button>
+          </div>
+        </div>
+
+        <p class="panel-card__label">Visual Toggles</p>
+        <div class="toggle-list">
+          <button type="button" id="toggle-lp" class="vis-toggle is-on" aria-pressed="true">
+            <span>Show Lone Pairs</span>
+            <span class="vis-toggle__pill" id="state-lp">On</span>
+          </button>
+          <button type="button" id="toggle-angles" class="vis-toggle is-on" aria-pressed="true">
+            <span>Show Bond Angles</span>
+            <span class="vis-toggle__pill" id="state-angles">On</span>
+          </button>
+          <button type="button" id="toggle-ghost" class="vis-toggle" aria-pressed="false">
+            <span>Geometry Wireframe</span>
+            <span class="vis-toggle__pill" id="state-ghost">Off</span>
+          </button>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    /* ----------------------------------------------------------------------
+       VSEPR Chemistry Data & Real-Molecule Presets
+       ---------------------------------------------------------------------- */
+    const BOND_LEN = 2.65;
+    const LOBE_DIST = 1.92;
+
+    const PRESETS = {
+      BeCl2: { label: "BeCl₂", bp: 2, lp: 0, centerCol: 0x16a34a, outerCol: 0x22c55e, centerR: 0.50, outerR: 0.42 },
+      BF3:   { label: "BF₃",   bp: 3, lp: 0, centerCol: 0xd97706, outerCol: 0x06b6d4, centerR: 0.50, outerR: 0.36 },
+      CH4:   { label: "CH₄",   bp: 4, lp: 0, centerCol: 0x334155, outerCol: 0x2563eb, centerR: 0.54, outerR: 0.34 },
+      NH3:   { label: "NH₃",   bp: 3, lp: 1, centerCol: 0x2563eb, outerCol: 0x60a5fa, centerR: 0.54, outerR: 0.34 },
+      H2O:   { label: "H₂O",   bp: 2, lp: 2, centerCol: 0xdc2626, outerCol: 0x38bdf8, centerR: 0.54, outerR: 0.34 },
+      PCl5:  { label: "PCl₅",  bp: 5, lp: 0, centerCol: 0xea580c, outerCol: 0x16a34a, centerR: 0.56, outerR: 0.38 },
+      SF6:   { label: "SF₆",   bp: 6, lp: 0, centerCol: 0xca8a04, outerCol: 0x0891b2, centerR: 0.56, outerR: 0.36 }
+    };
+
+    const SUBSCRIPTS = ["₀", "₁", "₂", "₃", "₄", "₅", "₆"];
+
+    const VSEPR_INFO = {
+      "2,0": { eGeom: "Linear",               shape: "Linear",               hyb: "sp",    angles: "180°",       example: "BeCl₂" },
+      "3,0": { eGeom: "Trigonal Planar",      shape: "Trigonal Planar",      hyb: "sp²",   angles: "120°",       example: "BF₃" },
+      "2,1": { eGeom: "Trigonal Planar",      shape: "Bent (Angular)",       hyb: "sp²",   angles: "~117°",      example: "SO₂" },
+      "4,0": { eGeom: "Tetrahedral",          shape: "Tetrahedral",          hyb: "sp³",   angles: "109.5°",     example: "CH₄" },
+      "3,1": { eGeom: "Tetrahedral",          shape: "Trigonal Pyramidal",   hyb: "sp³",   angles: "~107°",      example: "NH₃" },
+      "2,2": { eGeom: "Tetrahedral",          shape: "Bent (V-shaped)",      hyb: "sp³",   angles: "~104.5°",    example: "H₂O" },
+      "5,0": { eGeom: "Trigonal Bipyramidal", shape: "Trigonal Bipyramidal", hyb: "sp³d",  angles: "90°, 120°",  example: "PCl₅" },
+      "4,1": { eGeom: "Trigonal Bipyramidal", shape: "See-saw",              hyb: "sp³d",  angles: "~89°, ~118°",example: "SF₄" },
+      "3,2": { eGeom: "Trigonal Bipyramidal", shape: "T-shaped",             hyb: "sp³d",  angles: "~89°",       example: "ClF₃" },
+      "2,3": { eGeom: "Trigonal Bipyramidal", shape: "Linear",               hyb: "sp³d",  angles: "180°",       example: "XeF₂" },
+      "6,0": { eGeom: "Octahedral",           shape: "Octahedral",           hyb: "sp³d²", angles: "90°",        example: "SF₆" },
+      "5,1": { eGeom: "Octahedral",           shape: "Square Pyramidal",     hyb: "sp³d²", angles: "~89°",       example: "BrF₅" },
+      "4,2": { eGeom: "Octahedral",           shape: "Square Planar",        hyb: "sp³d²", angles: "90°",        example: "XeF₄" }
+    };
+
+    const norm = (x, y, z) => new THREE.Vector3(x, y, z).normalize();
+
+    // Compute exact normalized 3D coordinates for bonded atoms, lone-pair lobes,
+    // wireframe ghost edges, and representative bond-angle arcs.
+    function computeVSEPRLayout(bp, lp) {
+      const sn = bp + lp;
+      const bpDirs = [];
+      const lpDirs = [];
+      const angleSpecs = []; // [{ a: idx, b: idx, label: "109.5°" }]
+      let ghostVerts = [];
+      let ghostEdges = [];
+
+      if (sn === 2) {
+        bpDirs.push(norm(-1, 0, 0), norm(1, 0, 0));
+        ghostVerts = [norm(-1, 0, 0), norm(1, 0, 0)];
+        ghostEdges = [[0, 1]];
+        angleSpecs.push({ a: 0, b: 1, label: "180°" });
+      } else if (sn === 3) {
+        const up = norm(0, 1, 0);
+        const r1 = norm(Math.cos(Math.PI / 6), -0.5, 0);
+        const r2 = norm(-Math.cos(Math.PI / 6), -0.5, 0);
+        ghostVerts = [up, r1, r2];
+        ghostEdges = [[0, 1], [1, 2], [2, 0]];
+
+        if (lp === 0) {
+          bpDirs.push(up, r1, r2);
+          angleSpecs.push({ a: 0, b: 1, label: "120°" });
+        } else {
+          // (2,1) Bent ~117°
+          lpDirs.push(up);
+          const half = (117 * Math.PI) / 360;
+          bpDirs.push(norm(Math.sin(half), -Math.cos(half), 0), norm(-Math.sin(half), -Math.cos(half), 0));
+          angleSpecs.push({ a: 0, b: 1, label: "~117°" });
+        }
+      } else if (sn === 4) {
+        // Ideal tetrahedral vertices with one vertex pointing straight up (+Y)
+        const v0 = norm(0, 1, 0);
+        const s = Math.sqrt(8 / 9);
+        const v1 = norm(s, -1 / 3, 0);
+        const v2 = norm(-s * 0.5, -1 / 3, s * Math.sqrt(3) / 2);
+        const v3 = norm(-s * 0.5, -1 / 3, -s * Math.sqrt(3) / 2);
+        ghostVerts = [v0, v1, v2, v3];
+        ghostEdges = [[0, 1], [0, 2], [0, 3], [1, 2], [2, 3], [3, 1]];
+
+        if (lp === 0) {
+          bpDirs.push(v0, v1, v2, v3);
+          angleSpecs.push({ a: 0, b: 1, label: "109.5°" });
+        } else if (lp === 1) {
+          // (3,1) Trigonal Pyramidal ~107°
+          lpDirs.push(v0);
+          // sin(theta/2) = sqrt(3)/2 * sin(alpha) where alpha is angle from -Y axis
+          const sinHalf = Math.sin((107 * Math.PI) / 360);
+          const sinA = Math.min(0.99, (2 / Math.sqrt(3)) * sinHalf);
+          const cosA = Math.sqrt(1 - sinA * sinA);
+          for (let k = 0; k < 3; k++) {
+            const phi = (k * 2 * Math.PI) / 3;
+            bpDirs.push(norm(sinA * Math.cos(phi), -cosA, sinA * Math.sin(phi)));
+          }
+          angleSpecs.push({ a: 0, b: 1, label: "~107°" });
+        } else {
+          // (2,2) Bent ~104.5°
+          const lpHalf = (114 * Math.PI) / 360;
+          lpDirs.push(
+            norm(0, Math.cos(lpHalf), Math.sin(lpHalf)),
+            norm(0, Math.cos(lpHalf), -Math.sin(lpHalf))
+          );
+          const bpHalf = (104.5 * Math.PI) / 360;
+          bpDirs.push(
+            norm(Math.sin(bpHalf), -Math.cos(bpHalf), 0),
+            norm(-Math.sin(bpHalf), -Math.cos(bpHalf), 0)
+          );
+          angleSpecs.push({ a: 0, b: 1, label: "~104.5°" });
+        }
+      } else if (sn === 5) {
+        // Trigonal Bipyramidal: 2 axial (±Y) + 3 equatorial (XZ plane at 0°, 120°, 240°)
+        const axTop = norm(0, 1, 0);
+        const axBot = norm(0, -1, 0);
+        const eq0 = norm(1, 0, 0);
+        const eq1 = norm(-0.5, 0, Math.sqrt(3) / 2);
+        const eq2 = norm(-0.5, 0, -Math.sqrt(3) / 2);
+        ghostVerts = [axTop, axBot, eq0, eq1, eq2];
+        ghostEdges = [
+          [0, 2], [0, 3], [0, 4],
+          [1, 2], [1, 3], [1, 4],
+          [2, 3], [3, 4], [4, 2]
+        ];
+
+        // Lone pairs ALWAYS prefer equatorial positions!
+        if (lp === 0) {
+          bpDirs.push(axTop, axBot, eq0, eq1, eq2);
+          angleSpecs.push({ a: 0, b: 2, label: "90°" });
+          angleSpecs.push({ a: 2, b: 3, label: "120°" });
+        } else if (lp === 1) {
+          // See-saw (4,1): LP at eq0; axial bent slightly away toward -X; eq1/eq2 squeezed to ~118°
+          lpDirs.push(eq0);
+          bpDirs.push(
+            norm(-0.08, 1, 0),
+            norm(-0.08, -1, 0),
+            norm(-Math.sin((118 * Math.PI) / 360), 0, Math.cos((118 * Math.PI) / 360)),
+            norm(-Math.sin((118 * Math.PI) / 360), 0, -Math.cos((118 * Math.PI) / 360))
+          );
+          angleSpecs.push({ a: 0, b: 2, label: "~89°" });
+          angleSpecs.push({ a: 2, b: 3, label: "~118°" });
+        } else if (lp === 2) {
+          // T-shaped (3,2): LPs at eq1, eq2; BPs at eq0 and ±Y slightly tilted toward +X
+          lpDirs.push(eq1, eq2);
+          bpDirs.push(norm(1, 0, 0), norm(0.08, 1, 0), norm(0.08, -1, 0));
+          angleSpecs.push({ a: 0, b: 1, label: "~89°" });
+        } else {
+          // Linear (2,3): all 3 equatorial positions hold LPs; 2 axial BPs at 180°
+          lpDirs.push(eq0, eq1, eq2);
+          bpDirs.push(axTop, axBot);
+          angleSpecs.push({ a: 0, b: 1, label: "180°" });
+        }
+      } else if (sn === 6) {
+        const px = norm(1, 0, 0), nx = norm(-1, 0, 0);
+        const py = norm(0, 1, 0), ny = norm(0, -1, 0);
+        const pz = norm(0, 0, 1), nz = norm(0, 0, -1);
+        ghostVerts = [px, nx, py, ny, pz, nz];
+        ghostEdges = [
+          [2, 0], [2, 1], [2, 4], [2, 5],
+          [3, 0], [3, 1], [3, 4], [3, 5],
+          [0, 4], [4, 1], [1, 5], [5, 0]
+        ];
+
+        if (lp === 0) {
+          bpDirs.push(py, ny, px, nx, pz, nz);
+          angleSpecs.push({ a: 0, b: 2, label: "90°" });
+        } else if (lp === 1) {
+          // Square Pyramidal (5,1): LP at bottom (-Y), 4 equatorial BPs nudged slightly upward
+          lpDirs.push(ny);
+          const tilt = 0.08;
+          bpDirs.push(py, norm(1, tilt, 0), norm(-1, tilt, 0), norm(0, tilt, 1), norm(0, tilt, -1));
+          angleSpecs.push({ a: 0, b: 1, label: "~89°" });
+        } else {
+          // Square Planar (4,2): 2 trans LPs at ±Y, 4 planar BPs in XZ
+          lpDirs.push(py, ny);
+          bpDirs.push(px, nx, pz, nz);
+          angleSpecs.push({ a: 0, b: 2, label: "90°" });
+        }
+      }
+
+      return { bpDirs, lpDirs, ghostVerts, ghostEdges, angleSpecs };
+    }
+
+    /* ----------------------------------------------------------------------
+       Application State
+       ---------------------------------------------------------------------- */
+    const state = {
+      bp: 4,
+      lp: 0,
+      presetKey: "CH4",
+      showLP: true,
+      showAngles: true,
+      showGhost: false,
+      cameraLocked: false
+    };
+
+    const ui = {
+      container: document.getElementById("scene-container"),
+      fallback: document.getElementById("webgl-fallback"),
+      hudFormula: document.getElementById("hud-formula-pill"),
+      hudShape: document.getElementById("hud-shape-pill"),
+      rSn: document.getElementById("r-sn"),
+      rHyb: document.getElementById("r-hyb"),
+      rEGeom: document.getElementById("r-egeom"),
+      rShape: document.getElementById("r-shape"),
+      rAngle: document.getElementById("r-angle"),
+      bpVal: document.getElementById("bp-val"),
+      lpVal: document.getElementById("lp-val"),
+      bpDec: document.getElementById("bp-dec"),
+      bpInc: document.getElementById("bp-inc"),
+      lpDec: document.getElementById("lp-dec"),
+      lpInc: document.getElementById("lp-inc"),
+      presetChips: document.querySelectorAll(".preset-chip[data-preset]"),
+      toggleLP: document.getElementById("toggle-lp"),
+      toggleAngles: document.getElementById("toggle-angles"),
+      toggleGhost: document.getElementById("toggle-ghost"),
+      stateLP: document.getElementById("state-lp"),
+      stateAngles: document.getElementById("state-angles"),
+      stateGhost: document.getElementById("state-ghost"),
+      lockBtn: document.getElementById("lock-camera-btn"),
+      resetBtn: document.getElementById("reset-view-btn")
+    };
+
+    function isProjector() {
+      return document.documentElement.getAttribute("data-projector") === "true";
+    }
+
+    function getSceneBgHex() {
+      if (isProjector()) return 0xffffff;
+      return document.documentElement.getAttribute("data-theme") === "dark" ? 0x0b1120 : 0xf1f5f9;
+    }
+
+    /* ----------------------------------------------------------------------
+       Three.js Scene Setup + Pooled Morphing Atoms / Bonds / Lone-Pair Lobes
+       ---------------------------------------------------------------------- */
+    let scene, camera, renderer, controls;
+    let centerAtomMesh, centerAtomMat;
+    let bondedAtomMat, bondMat, lobeMat, electronDotMat, ghostMat;
+    let ghostLineSegments;
+    let angleGroup;
+    const atomSlots = []; // pool of 6 { mesh, bond, currentDir, targetDir, scale, targetScale }
+    const lobeSlots = []; // pool of 3 { group, dots[], currentDir, targetDir, scale, targetScale }
+    const UP = new THREE.Vector3(0, 1, 0);
+    const tmpVec = new THREE.Vector3();
+    const tmpQuat = new THREE.Quaternion();
+
+    function makeTeardropGeometry() {
+      // Smooth pear-shaped lone-pair lobe along +Y from y=0.4 to y=2.55
+      const pts = [];
+      const steps = 20;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const y = 0.42 + t * 2.05;
+        // Narrow near nucleus, wide rounded bulb near outer end
+        const r = Math.sin(Math.PI * t) * Math.pow(t, 0.55) * 0.72;
+        pts.push(new THREE.Vector2(Math.max(0.002, r), y));
+      }
+      return new THREE.LatheGeometry(pts, 28);
+    }
+
+    function makeAngleSprite(text) {
+      const proj = isProjector();
+      const dark = !proj && document.documentElement.getAttribute("data-theme") === "dark";
+      const c = document.createElement("canvas");
+      c.width = 200;
+      c.height = 84;
+      const ctx = c.getContext("2d");
+      const bg = proj ? "#FEF3C7" : (dark ? "#1E293B" : "#FFFFFF");
+      const fg = proj ? "#020617" : (dark ? "#FDE68A" : "#0F172A");
+      const bd = proj ? "#020617" : (dark ? "#F59E0B" : "#2563EB");
+
+      const r = 20, m = 8;
+      ctx.beginPath();
+      ctx.roundRect(m, m, c.width - m * 2, c.height - m * 2, r);
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.strokeStyle = bd;
+      ctx.lineWidth = proj ? 7 : 5;
+      ctx.stroke();
+
+      ctx.fillStyle = fg;
+      ctx.font = "800 38px Inter, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, c.width / 2, c.height / 2 + 2);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+      sp.scale.set(1.18, 0.5, 1);
+      sp.renderOrder = 10;
+      return sp;
+    }
+
+    function initThree() {
+      try {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(getSceneBgHex());
+
+        const w = ui.container.clientWidth || 720;
+        const h = ui.container.clientHeight || 480;
+        camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+        camera.position.set(4.8, 3.8, 7.6);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h);
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        ui.container.appendChild(renderer.domElement);
+
+        controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.minDistance = 4.2;
+        controls.maxDistance = 18;
+        controls.update();
+
+        // Crisp studio lighting
+        scene.add(new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.25));
+        const key = new THREE.DirectionalLight(0xffffff, 0.95);
+        key.position.set(7, 10, 8);
+        scene.add(key);
+        const rim = new THREE.DirectionalLight(0xbae6fd, 0.45);
+        rim.position.set(-7, -4, -6);
+        scene.add(rim);
+
+        // Central atom (A)
+        centerAtomMat = new THREE.MeshStandardMaterial({
+          color: 0x334155,
+          metalness: 0.35,
+          roughness: 0.25
+        });
+        centerAtomMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 32), centerAtomMat);
+        centerAtomMesh.scale.setScalar(0.54);
+        scene.add(centerAtomMesh);
+
+        // Bonded atom & cylinder bond materials
+        bondedAtomMat = new THREE.MeshStandardMaterial({
+          color: 0x2563eb,
+          metalness: 0.18,
+          roughness: 0.28
+        });
+        bondMat = new THREE.MeshStandardMaterial({
+          color: 0x94a3b8,
+          metalness: 0.4,
+          roughness: 0.35
+        });
+
+        // Pre-allocate pool of 6 bonded atoms + cylindrical bonds
+        const atomGeo = new THREE.SphereGeometry(1, 28, 28);
+        const bondGeo = new THREE.CylinderGeometry(0.11, 0.11, 1, 18);
+        for (let i = 0; i < 6; i++) {
+          const mesh = new THREE.Mesh(atomGeo, bondedAtomMat);
+          mesh.visible = false;
+          scene.add(mesh);
+
+          const bond = new THREE.Mesh(bondGeo, bondMat);
+          bond.visible = false;
+          scene.add(bond);
+
+          atomSlots.push({
+            mesh,
+            bond,
+            currentDir: new THREE.Vector3(0, 1, 0),
+            targetDir: new THREE.Vector3(0, 1, 0),
+            scale: 0,
+            targetScale: 0,
+            atomRadius: 0.36
+          });
+        }
+
+        // Pre-allocate pool of 3 glowing lone-pair lobes with 2 tiny electron dots each
+        const lobeGeo = makeTeardropGeometry();
+        lobeMat = new THREE.MeshPhysicalMaterial({
+          color: 0xf59e0b,
+          emissive: 0xd97706,
+          emissiveIntensity: 0.25,
+          transparent: true,
+          opacity: 0.38,
+          roughness: 0.2,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        electronDotMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+        const dotGeo = new THREE.SphereGeometry(0.085, 14, 14);
+
+        for (let i = 0; i < 3; i++) {
+          const group = new THREE.Group();
+          const lobeMesh = new THREE.Mesh(lobeGeo, lobeMat);
+          lobeMesh.renderOrder = 2;
+          group.add(lobeMesh);
+
+          const d1 = new THREE.Mesh(dotGeo, electronDotMat);
+          const d2 = new THREE.Mesh(dotGeo, electronDotMat);
+          d1.position.set(-0.22, 1.88, 0);
+          d2.position.set(0.22, 1.88, 0);
+          group.add(d1, d2);
+
+          group.visible = false;
+          scene.add(group);
+
+          lobeSlots.push({
+            group,
+            dots: [d1, d2],
+            currentDir: new THREE.Vector3(0, 1, 0),
+            targetDir: new THREE.Vector3(0, 1, 0),
+            scale: 0,
+            targetScale: 0,
+            phase: i * 2.1
+          });
+        }
+
+        // Electron geometry wireframe ghost
+        ghostMat = new THREE.LineBasicMaterial({
+          color: 0x64748b,
+          transparent: true,
+          opacity: 0.55
+        });
+        ghostLineSegments = new THREE.LineSegments(new THREE.BufferGeometry(), ghostMat);
+        ghostLineSegments.visible = false;
+        scene.add(ghostLineSegments);
+
+        // Bond-angle arcs group
+        angleGroup = new THREE.Group();
+        scene.add(angleGroup);
+
+        applyTheme();
+        applyLayout(true);
+
+        window.addEventListener("resize", handleResize);
+        window.addEventListener("theme-change", () => {
+          applyTheme();
+          rebuildAngleGuides();
+        });
+        window.addEventListener("projector-mode-change", () => {
+          applyTheme();
+          rebuildAngleGuides();
+        });
+
+        return true;
+      } catch (err) {
+        console.error("Three.js init error:", err);
+        ui.fallback.hidden = false;
+        return false;
+      }
+    }
+
+    function applyTheme() {
+      if (!scene) return;
+      const proj = isProjector();
+      const dark = !proj && document.documentElement.getAttribute("data-theme") === "dark";
+
+      scene.background = new THREE.Color(getSceneBgHex());
+      bondMat.color.setHex(proj ? 0x0f172a : (dark ? 0xcbd5e1 : 0x64748b));
+      ghostMat.color.setHex(proj ? 0x020617 : (dark ? 0x94a3b8 : 0x475569));
+      ghostMat.opacity = proj ? 0.78 : (dark ? 0.6 : 0.45);
+      lobeMat.color.setHex(proj ? 0xffb000 : (dark ? 0xa855f7 : 0xf59e0b));
+      lobeMat.emissive.setHex(proj ? 0xb45309 : (dark ? 0x7e22ce : 0xd97706));
+      lobeMat.opacity = proj ? 0.45 : (dark ? 0.44 : 0.36);
+      electronDotMat.color.setHex(proj ? 0x020617 : (dark ? 0xfef08a : 0x78350f));
+    }
+
+    let currentLayout = null;
+
+    function rebuildGhostWireframe(layout) {
+      if (!ghostLineSegments) return;
+      ghostLineSegments.geometry.dispose();
+      const pts = [];
+      for (const [i, j] of layout.ghostEdges) {
+        pts.push(
+          layout.ghostVerts[i].clone().multiplyScalar(BOND_LEN),
+          layout.ghostVerts[j].clone().multiplyScalar(BOND_LEN)
+        );
+      }
+      ghostLineSegments.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+      ghostLineSegments.visible = state.showGhost;
+    }
+
+    function rebuildAngleGuides() {
+      if (!angleGroup || !currentLayout) return;
+      while (angleGroup.children.length > 0) {
+        const ch = angleGroup.children[0];
+        angleGroup.remove(ch);
+        if (ch.geometry) ch.geometry.dispose();
+        if (ch.material) {
+          if (ch.material.map) ch.material.map.dispose();
+          ch.material.dispose();
+        }
+      }
+
+      if (!state.showAngles) return;
+      const proj = isProjector();
+      const arcCol = proj ? 0x0055ff : (document.documentElement.getAttribute("data-theme") === "dark" ? 0x60a5fa : 0x2563eb);
+
+      currentLayout.angleSpecs.forEach((spec, idx) => {
+        const dirA = currentLayout.bpDirs[spec.a];
+        const dirB = currentLayout.bpDirs[spec.b];
+        if (!dirA || !dirB) return;
+
+        const r = 1.25 + idx * 0.22;
+        const angle = Math.acos(Math.max(-1, Math.min(1, dirA.dot(dirB))));
+        const pts = [];
+        const segs = 28;
+        let axis = new THREE.Vector3().crossVectors(dirA, dirB);
+        if (axis.lengthSq() < 1e-6) {
+          axis = new THREE.Vector3(0, 0, 1);
+          if (Math.abs(dirA.dot(axis)) > 0.9) axis.set(0, 1, 0);
+        }
+        axis.normalize();
+
+        for (let s = 0; s <= segs; s++) {
+          const frac = s / segs;
+          const v = dirA.clone().applyAxisAngle(axis, angle * frac).multiplyScalar(r);
+          pts.push(v);
+        }
+        const arcLine = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(pts),
+          new THREE.LineBasicMaterial({ color: arcCol })
+        );
+        angleGroup.add(arcLine);
+
+        const midDir = dirA.clone().applyAxisAngle(axis, angle * 0.5).multiplyScalar(r + 0.52);
+        const label = makeAngleSprite(spec.label);
+        label.position.copy(midDir);
+        angleGroup.add(label);
+      });
+    }
+
+    function applyLayout(instant = false) {
+      const sn = state.bp + state.lp;
+      const key = state.bp + "," + state.lp;
+      const info = VSEPR_INFO[key] || {
+        eGeom: "Custom",
+        shape: "Custom Geometry",
+        hyb: "—",
+        angles: "—",
+        example: ""
+      };
+      const preset = state.presetKey ? PRESETS[state.presetKey] : null;
+
+      // Readout Panel
+      const formula = preset
+        ? preset.label + " (AX" + SUBSCRIPTS[state.bp] + (state.lp > 0 ? "E" + (state.lp > 1 ? SUBSCRIPTS[state.lp] : "") : "") + ")"
+        : "AX" + SUBSCRIPTS[state.bp] + (state.lp > 0 ? "E" + (state.lp > 1 ? SUBSCRIPTS[state.lp] : "") : "") + (info.example ? " · e.g. " + info.example : "");
+      ui.hudFormula.textContent = formula;
+      ui.hudShape.textContent = info.shape + " · " + info.angles;
+      ui.rSn.textContent = String(sn);
+      ui.rHyb.textContent = info.hyb;
+      ui.rEGeom.textContent = info.eGeom;
+      ui.rShape.textContent = info.shape;
+      ui.rAngle.textContent = info.angles;
+
+      // Steppers state & auto-clamping bounds
+      ui.bpVal.textContent = String(state.bp);
+      ui.lpVal.textContent = String(state.lp);
+      ui.bpDec.disabled = state.bp <= 2 || sn <= 2;
+      ui.bpInc.disabled = state.bp >= 6 || sn >= 6;
+      ui.lpDec.disabled = state.lp <= 0 || sn <= 2;
+      ui.lpInc.disabled = state.lp >= 3 || sn >= 6;
+
+      // Highlight matching preset chip
+      ui.presetChips.forEach((chip) => {
+        chip.classList.toggle("is-active", chip.dataset.preset === state.presetKey);
+      });
+
+      if (!scene) return;
+
+      // Update atom colors/radii based on preset or generic AXnEm
+      centerAtomMat.color.setHex(preset ? preset.centerCol : 0x334155);
+      centerAtomMesh.scale.setScalar(preset ? preset.centerR : 0.52);
+      bondedAtomMat.color.setHex(preset ? preset.outerCol : 0x2563eb);
+      const outerR = preset ? preset.outerR : 0.36;
+
+      const layout = computeVSEPRLayout(state.bp, state.lp);
+      currentLayout = layout;
+
+      for (let i = 0; i < atomSlots.length; i++) {
+        const slot = atomSlots[i];
+        slot.atomRadius = outerR;
+        if (i < layout.bpDirs.length) {
+          slot.targetDir.copy(layout.bpDirs[i]);
+          slot.targetScale = 1;
+          if (instant) {
+            slot.currentDir.copy(slot.targetDir);
+            slot.scale = 1;
+          }
+        } else {
+          slot.targetScale = 0;
+          if (instant) slot.scale = 0;
+        }
+      }
+
+      for (let i = 0; i < lobeSlots.length; i++) {
+        const slot = lobeSlots[i];
+        if (i < layout.lpDirs.length && state.showLP) {
+          slot.targetDir.copy(layout.lpDirs[i]);
+          slot.targetScale = 1;
+          if (instant) {
+            slot.currentDir.copy(slot.targetDir);
+            slot.scale = 1;
+          }
+        } else {
+          slot.targetScale = 0;
+          if (instant) slot.scale = 0;
+        }
+      }
+
+      rebuildGhostWireframe(layout);
+      rebuildAngleGuides();
+    }
+
+    function setPairs(newBP, newLP, presetKey = null) {
+      let bp = Math.max(2, Math.min(6, newBP));
+      let lp = Math.max(0, Math.min(3, newLP));
+      // Enforce 2 <= BP + LP <= 6
+      if (bp + lp > 6) {
+        if (presetKey === null && newLP !== state.lp) bp = 6 - lp;
+        else lp = 6 - bp;
+      }
+      if (bp + lp < 2) {
+        bp = 2 - lp;
+      }
+      state.bp = Math.max(2, Math.min(6, bp));
+      state.lp = Math.max(0, Math.min(3, lp));
+      state.presetKey = presetKey;
+      applyLayout(false);
+    }
+
+    function handleResize() {
+      if (!renderer || !camera) return;
+      const w = ui.container.clientWidth || 720;
+      const h = ui.container.clientHeight || 480;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    /* ----------------------------------------------------------------------
+       Animation Loop (Smooth Morphing + Gentle Lone-Pair Electron Motion)
+       ---------------------------------------------------------------------- */
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+      const lerpF = Math.min(1, dt * 8.5);
+
+      if (scene) {
+        // Smoothly morph bonded atoms & cylindrical bonds
+        for (const slot of atomSlots) {
+          slot.scale += (slot.targetScale - slot.scale) * lerpF;
+          if (slot.scale < 0.015) {
+            slot.mesh.visible = false;
+            slot.bond.visible = false;
+            continue;
+          }
+          slot.currentDir.lerp(slot.targetDir, lerpF).normalize();
+          const dist = BOND_LEN * slot.scale;
+          tmpVec.copy(slot.currentDir).multiplyScalar(dist);
+
+          slot.mesh.visible = true;
+          slot.mesh.position.copy(tmpVec);
+          slot.mesh.scale.setScalar(slot.atomRadius * slot.scale);
+
+          slot.bond.visible = true;
+          slot.bond.position.copy(tmpVec).multiplyScalar(0.5);
+          slot.bond.scale.set(slot.scale, Math.max(0.01, dist), slot.scale);
+          tmpQuat.setFromUnitVectors(UP, slot.currentDir);
+          slot.bond.quaternion.copy(tmpQuat);
+        }
+
+        // Smoothly morph translucent lone-pair lobes & gently bob electron dots inside
+        for (const slot of lobeSlots) {
+          slot.scale += (slot.targetScale - slot.scale) * lerpF;
+          if (slot.scale < 0.015) {
+            slot.group.visible = false;
+            continue;
+          }
+          slot.currentDir.lerp(slot.targetDir, lerpF).normalize();
+          slot.group.visible = true;
+          tmpQuat.setFromUnitVectors(UP, slot.currentDir);
+          slot.group.quaternion.copy(tmpQuat);
+          slot.group.scale.setScalar(slot.scale);
+
+          const osc = t * 2.2 + slot.phase;
+          slot.dots[0].position.set(Math.cos(osc) * 0.24, 1.88, Math.sin(osc) * 0.24);
+          slot.dots[1].position.set(-Math.cos(osc) * 0.24, 1.88, -Math.sin(osc) * 0.24);
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+    }
+
+    /* ----------------------------------------------------------------------
+       Event Bindings
+       ---------------------------------------------------------------------- */
+    ui.presetChips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const key = chip.dataset.preset;
+        const p = PRESETS[key];
+        if (!p) return;
+        setPairs(p.bp, p.lp, key);
+      });
+    });
+
+    ui.bpDec.addEventListener("click", () => setPairs(state.bp - 1, state.lp, null));
+    ui.bpInc.addEventListener("click", () => setPairs(state.bp + 1, state.lp, null));
+    ui.lpDec.addEventListener("click", () => setPairs(state.bp, state.lp - 1, null));
+    ui.lpInc.addEventListener("click", () => setPairs(state.bp, state.lp + 1, null));
+
+    ui.toggleLP.addEventListener("click", () => {
+      state.showLP = !state.showLP;
+      ui.toggleLP.classList.toggle("is-on", state.showLP);
+      ui.toggleLP.setAttribute("aria-pressed", String(state.showLP));
+      ui.stateLP.textContent = state.showLP ? "On" : "Off";
+      applyLayout(false);
+    });
+
+    ui.toggleAngles.addEventListener("click", () => {
+      state.showAngles = !state.showAngles;
+      ui.toggleAngles.classList.toggle("is-on", state.showAngles);
+      ui.toggleAngles.setAttribute("aria-pressed", String(state.showAngles));
+      ui.stateAngles.textContent = state.showAngles ? "On" : "Off";
+      rebuildAngleGuides();
+    });
+
+    ui.toggleGhost.addEventListener("click", () => {
+      state.showGhost = !state.showGhost;
+      ui.toggleGhost.classList.toggle("is-on", state.showGhost);
+      ui.toggleGhost.setAttribute("aria-pressed", String(state.showGhost));
+      ui.stateGhost.textContent = state.showGhost ? "On" : "Off";
+      if (ghostLineSegments) ghostLineSegments.visible = state.showGhost;
+    });
+
+    ui.lockBtn.addEventListener("click", () => {
+      state.cameraLocked = !state.cameraLocked;
+      if (controls) controls.enabled = !state.cameraLocked;
+      ui.lockBtn.classList.toggle("is-locked", state.cameraLocked);
+      ui.lockBtn.setAttribute("aria-pressed", String(state.cameraLocked));
+      ui.lockBtn.textContent = state.cameraLocked ? "🔒 View Locked" : "🔓 Lock View";
+    });
+
+    ui.resetBtn.addEventListener("click", () => {
+      if (!camera || !controls) return;
+      camera.position.set(4.8, 3.8, 7.6);
+      controls.target.set(0, 0, 0);
+      controls.update();
+    });
+
+    /* ----------------------------------------------------------------------
+       Boot
+       ---------------------------------------------------------------------- */
+    if (initThree()) {
+      animate();
+    } else {
+      applyLayout(true);
+    }
+  </script>
+
+  <footer class="site-credit">
+    Built by <strong>Dikshant Singh</strong> ·
+    <a href="https://github.com/Dikshont-Singh/simulate-it" target="_blank" rel="noopener noreferrer">GitHub</a>
+  </footer>
+</body>
+</html>

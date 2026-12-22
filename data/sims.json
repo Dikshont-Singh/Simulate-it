@@ -4,6 +4,24 @@
   "description": "Free and open-source interactive 3D simulation catalog for NCERT classrooms.",
   "simulations": [
     {
+      "id": "chemistry-ch04-vsepr",
+      "subject": "Chemistry",
+      "class": "11",
+      "chapterNumber": 4,
+      "chapter": "Ch. 4: Chemical Bonding and Molecular Structure",
+      "title": "VSEPR Theory & Molecular Shapes (3D)",
+      "description": "Change bonding pairs and lone pairs to watch 3D molecular geometry, lone-pair repulsion lobes, and bond angles morph in real time.",
+      "path": "sims/chemistry-ch04-vsepr/index.html",
+      "status": "live",
+      "explanation": "According to VSEPR theory, electron pairs around a central atom repel each other and arrange themselves in 3D space to minimize repulsion, determining the molecule's shape.",
+      "derivation": "Repulsion Order: LP–LP > LP–BP > BP–BP  |  Steric Number = BP + LP",
+      "concepts": [
+        "Electron geometry depends on total electron pairs (bonding + lone pairs), while molecular shape describes only atom positions.",
+        "Lone pairs occupy more space than bonding pairs and push bonded atoms closer together, reducing bond angles.",
+        "Compare CH₄ (109.5°), NH₃ (107°), and H₂O (104.5°) — all have tetrahedral electron geometry (SN = 4) but different shapes."
+      ]
+    },
+    {
       "id": "physics-ch10-ydse",
       "subject": "Physics",
       "class": "12",
