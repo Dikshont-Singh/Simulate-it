@@ -1,0 +1,2007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acid–Base Titration &amp; pH Curve — Simulate It</title>
+  <link rel="icon" type="image/png" href="../../websitelogo.png" />
+  <link rel="apple-touch-icon" href="../../websitelogo.png" />
+  <meta
+    name="description"
+    content="Interactive burette-to-flask acid-base titration simulation with live pH vs. volume curve, indicator color transitions, and equivalence point analysis."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="../../assets/css/classroom.css" />
+  <script src="../../assets/js/classroom.js" defer></script>
+
+  <style>
+    /* Page-scoped styles for Acid-Base Titration & pH Curve */
+    .sim-topbar {
+      background-color: var(--surface);
+      border-bottom: var(--border-width) solid var(--border);
+    }
+
+    .sim-topbar__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1rem;
+      padding-block: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-height: var(--touch-target);
+      padding: 0.5rem 0.95rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .back-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    .sim-heading {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .sim-heading__title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+    }
+
+    .sim-page {
+      flex: 1 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+      padding-block: 1.15rem 2rem;
+    }
+
+    /* Main Stage Card: Two-Panel Side-by-Side Canvases */
+    .stage-card {
+      position: relative;
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stage-head-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.6rem 1rem;
+      padding: 0.65rem 1rem;
+      border-bottom: var(--border-width) solid var(--border);
+      background-color: var(--surface);
+    }
+
+    .stage-head-pills {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      padding: 0.34rem 0.78rem;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-muted);
+      border: var(--border-width) solid var(--border-strong);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-pill__dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid rgba(15, 23, 42, 0.28);
+      flex-shrink: 0;
+    }
+
+    html[data-projector="true"] .hud-pill {
+      background-color: #FFFFFF;
+      border-color: #020617;
+      font-size: 0.92rem;
+    }
+
+    .two-panel-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.25fr);
+      border-bottom: var(--border-width) solid var(--border);
+    }
+
+    .panel-pane {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .panel-pane + .panel-pane {
+      border-left: var(--border-width) solid var(--border);
+    }
+
+    .pane-label-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.4rem 0.75rem;
+      padding: 0.5rem 0.95rem;
+      background-color: var(--surface-muted);
+      border-bottom: var(--border-width) solid var(--border);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .pane-legend {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem 0.75rem;
+      text-transform: none;
+      letter-spacing: 0;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
+    }
+
+    .swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .swatch--line {
+      width: 14px;
+      height: 3px;
+      border-radius: 2px;
+    }
+
+    .canvas-host {
+      position: relative;
+      width: 100%;
+      height: clamp(340px, 49vh, 470px);
+      background-color: #F8FAFC;
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .canvas-host {
+      background-color: #0B1120;
+    }
+
+    html[data-projector="true"] .canvas-host {
+      background-color: #FFFFFF;
+    }
+
+    #lab-canvas,
+    #curve-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #lab-canvas {
+      touch-action: manipulation;
+    }
+
+    #curve-canvas {
+      cursor: ew-resize;
+      touch-action: none;
+    }
+
+    /* Burette Quick Action Strip below two panels */
+    .stage-footer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.65rem 1rem;
+      padding: 0.7rem 1rem;
+      background-color: var(--surface);
+    }
+
+    .stage-hint {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .stage-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      min-height: var(--touch-target);
+      padding: 0.48rem 0.95rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+
+    .stage-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    .stage-btn--primary {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .stage-btn--primary:hover {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .stage-btn.is-active {
+      background-color: #DC2626;
+      border-color: #DC2626;
+      color: #FFFFFF;
+    }
+
+    .stage-btn.is-active:hover {
+      background-color: #B91C1C;
+      border-color: #B91C1C;
+    }
+
+    html[data-projector="true"] .stage-btn {
+      border-color: #020617;
+      color: #020617;
+    }
+
+    html[data-projector="true"] .stage-btn--primary {
+      background-color: #0055FF;
+      border-color: #020617;
+      color: #FFFFFF;
+    }
+
+    html[data-projector="true"] .stage-btn.is-active {
+      background-color: #E60026;
+      border-color: #020617;
+      color: #FFFFFF;
+    }
+
+    /* Fullscreen mode keeps both panels filling the viewport cleanly */
+    html[data-sim-fullscreen="true"] .stage-card .two-panel-grid {
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    html[data-sim-fullscreen="true"] .stage-card .canvas-host {
+      flex: 1 1 auto;
+      height: auto;
+      min-height: 0;
+    }
+
+    html[data-sim-fullscreen="true"] .stage-card .stage-head-bar {
+      padding: 0.5rem 0.9rem;
+    }
+
+    html[data-sim-fullscreen="true"] .stage-card .stage-footer-bar {
+      justify-content: flex-end;
+      padding: 0.55rem 0.9rem;
+    }
+
+    /* Bottom Controls & Readout Grid */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr) minmax(0, 1.2fr);
+      gap: 1.15rem;
+      align-items: stretch;
+    }
+
+    .panel-card {
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 1.1rem 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .panel-card__label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.055em;
+      color: var(--text-muted);
+    }
+
+    .readout-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.6rem;
+    }
+
+    .readout-box {
+      padding: 0.65rem 0.78rem;
+      border-radius: var(--radius-md);
+      background-color: var(--surface-muted);
+      border: var(--border-width) solid var(--border);
+    }
+
+    .readout-box--wide {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .readout-box__label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .readout-box__val {
+      margin-top: 0.16rem;
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .readout-box__val--ph {
+      font-size: 1.75rem;
+      line-height: 1.05;
+      color: var(--accent);
+    }
+
+    .region-pill {
+      padding: 0.3rem 0.72rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.8rem;
+      font-weight: 700;
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .region-pill.is-equiv {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .choice-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.48rem;
+    }
+
+    .choice-btn {
+      width: 100%;
+      min-height: 46px;
+      padding: 0.5rem 0.8rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+
+    .choice-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    .choice-btn__main {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+    }
+
+    .choice-btn__title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .choice-btn__sub {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    .choice-btn__tag {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.18rem 0.5rem;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-muted);
+      color: var(--text-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .choice-btn.is-active {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .choice-btn.is-active .choice-btn__sub {
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .choice-btn.is-active .choice-btn__tag {
+      background-color: rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+    }
+
+    html[data-projector="true"] .choice-btn.is-active {
+      background-color: #020617;
+      border-color: #020617;
+      color: #FFFFFF;
+    }
+
+    .ind-dot {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      margin-right: 0.42rem;
+      border: 1px solid rgba(15, 23, 42, 0.28);
+      vertical-align: -1px;
+    }
+
+    /* Sliders */
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.08rem;
+    }
+
+    .slider-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .slider-label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .slider-val {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      background-color: var(--accent-soft);
+      border: var(--border-width) solid var(--accent-soft-border);
+      padding: 0.12rem 0.5rem;
+      border-radius: var(--radius-sm);
+    }
+
+    .touch-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: var(--touch-target);
+      margin: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .touch-slider::-webkit-slider-runnable-track {
+      height: 10px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-muted);
+      border: var(--border-width) solid var(--border-strong);
+    }
+
+    .touch-slider::-moz-range-track {
+      height: 10px;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-muted);
+      border: var(--border-width) solid var(--border-strong);
+    }
+
+    .touch-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      margin-top: -10px;
+      border-radius: 50%;
+      background-color: var(--accent);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+    }
+
+    .touch-slider::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background-color: var(--accent);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+    }
+
+    html[data-projector="true"] .touch-slider::-webkit-slider-thumb {
+      border-color: #020617;
+      width: 32px;
+      height: 32px;
+      margin-top: -12px;
+    }
+
+    html[data-projector="true"] .touch-slider::-moz-range-thumb {
+      border-color: #020617;
+      width: 32px;
+      height: 32px;
+    }
+
+    .slider-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-top: -0.2rem;
+    }
+
+    .equation-box {
+      margin-top: auto;
+      padding: 0.65rem 0.8rem;
+      border-radius: var(--radius-md);
+      background-color: var(--surface-muted);
+      border: var(--border-width) dashed var(--border-strong);
+      font-size: 0.8rem;
+      line-height: 1.48;
+      color: var(--text-secondary);
+    }
+
+    /* Collapsible "Try This in Class" Card */
+    .try-card {
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .try-card__summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      min-height: 52px;
+      padding: 0.75rem 1.2rem;
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .try-card__summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .try-card__summary:hover {
+      background-color: var(--surface-muted);
+    }
+
+    .try-card__summary-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .try-card__badge {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 0.18rem 0.55rem;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent-soft);
+      border: var(--border-width) solid var(--accent-soft-border);
+      color: var(--accent);
+    }
+
+    .try-card__chevron {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      transition: transform 150ms ease;
+    }
+
+    .try-card[open] .try-card__chevron {
+      transform: rotate(180deg);
+    }
+
+    .try-card__body {
+      padding: 0 1.2rem 1.2rem;
+      border-top: var(--border-width) solid var(--border);
+    }
+
+    .try-list {
+      margin: 0.9rem 0 0;
+      padding-left: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    /* Responsive Tablet & Mobile Stacking */
+    @media (max-width: 1100px) {
+      .controls-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .controls-grid > .panel-card:last-child {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .two-panel-grid {
+        grid-template-columns: 1fr;
+      }
+      .panel-pane + .panel-pane {
+        border-left: 0;
+        border-top: var(--border-width) solid var(--border);
+      }
+      .canvas-host {
+        height: clamp(280px, 40vh, 360px);
+      }
+      html[data-sim-fullscreen="true"] .stage-card .two-panel-grid {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .controls-grid {
+        grid-template-columns: 1fr;
+      }
+      .stage-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Fixed Design Corners Top Bar -->
+  <header class="sim-topbar">
+    <div class="container sim-topbar__inner">
+      <a href="../../index.html" class="back-btn">← Back to Simulate It</a>
+
+      <div class="sim-heading">
+        <img src="../../websitelogo.png" alt="Simulate It" class="sim-brand-logo" />
+        <h1 class="sim-heading__title">Acid–Base Titration &amp; pH Curve</h1>
+        <span class="badge badge--chapter">Chemistry · Ch 7</span>
+      </div>
+
+      <div class="topbar-controls">
+        <button
+          type="button"
+          id="theme-toggle"
+          class="theme-toggle"
+          aria-pressed="false"
+          aria-label="Switch to dark mode"
+        >
+          <span class="theme-toggle__icon" aria-hidden="true">🌙</span>
+          <span class="theme-toggle__label">Dark Mode</span>
+        </button>
+
+        <button
+          type="button"
+          id="projector-toggle"
+          class="projector-toggle"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="13" rx="2" />
+            <path d="M8 21h8" />
+            <path d="M12 17v4" />
+          </svg>
+          <span class="projector-toggle__label">Projector Mode</span>
+          <span class="projector-toggle__state" id="projector-state">Off</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container sim-page">
+    <!-- Two-Panel Smartboard Stage -->
+    <section class="stage-card" aria-label="Interactive titration apparatus and live pH curve">
+      <div class="stage-head-bar">
+        <div class="stage-head-pills">
+          <span class="hud-pill" id="hud-ph-pill">
+            <span class="hud-pill__dot" id="hud-dot" aria-hidden="true"></span>
+            <span id="hud-ph">pH = 1.00</span>
+          </span>
+          <span class="hud-pill" id="hud-vol">Added: 0.0 mL</span>
+          <span class="hud-pill" id="hud-veq">V<sub>eq</sub> = 25.0 mL</span>
+        </div>
+        <span class="region-pill" id="hud-region">Pre-equivalence</span>
+      </div>
+
+      <div class="two-panel-grid">
+        <!-- Left Canvas: Interactive Lab Setup -->
+        <div class="panel-pane">
+          <div class="pane-label-bar">
+            <span>Lab Setup (Burette &amp; Flask)</span>
+            <span class="pane-legend" id="lab-pair-legend">NaOH → HCl</span>
+          </div>
+          <div class="canvas-host">
+            <canvas id="lab-canvas" aria-label="Interactive burette, stopcock, falling droplets, conical flask, and digital pH meter"></canvas>
+          </div>
+        </div>
+
+        <!-- Right Canvas: Live pH vs. Titrant Volume Curve -->
+        <div class="panel-pane">
+          <div class="pane-label-bar">
+            <span>Live pH Curve (pH vs. Volume)</span>
+            <span class="pane-legend">
+              <span class="legend-item"><span class="swatch swatch--line" style="background:var(--accent);" aria-hidden="true"></span>pH</span>
+              <span class="legend-item"><span class="swatch" id="band-swatch" style="background:rgba(236,72,153,0.28);border:1px solid #EC4899;" aria-hidden="true"></span>Indicator</span>
+              <span class="legend-item"><span class="swatch swatch--line" style="background:#D97706;" aria-hidden="true"></span>V<sub>eq</sub></span>
+            </span>
+          </div>
+          <div class="canvas-host">
+            <canvas id="curve-canvas" aria-label="Live pH versus titrant volume titration curve"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Burette Touch Controls + Auto-injected Fullscreen Button -->
+      <div class="stage-footer-bar">
+        <span class="stage-hint">Tap the stopcock to drip · Drag the pH graph to scrub any volume</span>
+        <div class="stage-actions">
+          <button type="button" id="drop-btn" class="stage-btn">+0.1 mL Drop</button>
+          <button type="button" id="step-btn" class="stage-btn">+1.0 mL</button>
+          <button type="button" id="auto-btn" class="stage-btn stage-btn--primary" aria-pressed="false">▶ Auto-Drip</button>
+          <button type="button" id="reset-btn" class="stage-btn">Reset Lab</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Controls & Readout Grid -->
+    <section class="controls-grid" aria-label="Titration readouts and parameters">
+      <!-- Live Readout Card -->
+      <article class="panel-card" aria-label="Live readout panel">
+        <p class="panel-card__label">Live Readout Panel</p>
+        <div class="readout-grid">
+          <div class="readout-box readout-box--wide">
+            <div>
+              <div class="readout-box__label">Current pH</div>
+              <div class="readout-box__val readout-box__val--ph" id="readout-ph">1.00</div>
+            </div>
+            <span class="region-pill" id="readout-region">Pre-equivalence</span>
+          </div>
+
+          <div class="readout-box">
+            <div class="readout-box__label">Volume Added</div>
+            <div class="readout-box__val" id="readout-vol">0.0 mL</div>
+          </div>
+
+          <div class="readout-box">
+            <div class="readout-box__label">Equivalence (V<sub>eq</sub>)</div>
+            <div class="readout-box__val" id="readout-veq">25.0 mL</div>
+          </div>
+
+          <div class="readout-box readout-box--wide">
+            <div>
+              <div class="readout-box__label">Flask Color Status</div>
+              <div class="readout-box__val" id="readout-color-wrap">
+                <span class="hud-pill__dot" id="readout-color-dot" aria-hidden="true"></span>
+                <span id="readout-color">Colorless</span>
+              </div>
+            </div>
+            <span style="font-size:0.78rem;font-weight:600;color:var(--text-muted);" id="readout-eqph">pH<sub>eq</sub> = 7.00</span>
+          </div>
+        </div>
+
+        <div class="equation-box">
+          <strong>V<sub>eq</sub> = (M<sub>a</sub> × V<sub>a</sub>) / M<sub>b</sub></strong> &nbsp;|&nbsp; <strong>pH = −log₁₀[H⁺]</strong><br />
+          Weak Acid Buffer: <strong>pH = pK<sub>a</sub> + log([A⁻]/[HA])</strong>
+        </div>
+      </article>
+
+      <!-- Titration Pair & Indicator Selector Card -->
+      <article class="panel-card" aria-label="Titration pair and indicator selectors">
+        <p class="panel-card__label">Titration Pair</p>
+        <div class="choice-stack" role="group" aria-label="Titration pair selector">
+          <button type="button" class="choice-btn is-active" data-pair="sa-sb" aria-pressed="true">
+            <span class="choice-btn__main">
+              <span class="choice-btn__title">Strong Acid + Strong Base</span>
+              <span class="choice-btn__sub">HCl (flask) vs. NaOH (burette)</span>
+            </span>
+            <span class="choice-btn__tag">pH<sub>eq</sub> 7.0</span>
+          </button>
+
+          <button type="button" class="choice-btn" data-pair="wa-sb" aria-pressed="false">
+            <span class="choice-btn__main">
+              <span class="choice-btn__title">Weak Acid + Strong Base</span>
+              <span class="choice-btn__sub">CH₃COOH (pKₐ 4.76) vs. NaOH</span>
+            </span>
+            <span class="choice-btn__tag">pH<sub>eq</sub> ~8.7</span>
+          </button>
+
+          <button type="button" class="choice-btn" data-pair="sa-wb" aria-pressed="false">
+            <span class="choice-btn__main">
+              <span class="choice-btn__title">Strong Acid + Weak Base</span>
+              <span class="choice-btn__sub">HCl vs. NH₄OH (pK<sub>b</sub> 4.75)</span>
+            </span>
+            <span class="choice-btn__tag">pH<sub>eq</sub> ~5.3</span>
+          </button>
+        </div>
+
+        <p class="panel-card__label" style="margin-top:0.2rem;">Indicator</p>
+        <div class="choice-stack" role="group" aria-label="Indicator selector">
+          <button type="button" class="choice-btn is-active" data-ind="phen" aria-pressed="true">
+            <span class="choice-btn__main">
+              <span class="choice-btn__title"><span class="ind-dot" style="background:#EC4899;" aria-hidden="true"></span>Phenolphthalein</span>
+              <span class="choice-btn__sub">Colorless → Pale Pink → Deep Pink</span>
+            </span>
+            <span class="choice-btn__tag">8.2–10.0</span>
+          </button>
+
+          <button type="button" class="choice-btn" data-ind="mo" aria-pressed="false">
+            <span class="choice-btn__main">
+              <span class="choice-btn__title"><span class="ind-dot" style="background:#F97316;" aria-hidden="true"></span>Methyl Orange</span>
+              <span class="choice-btn__sub">Red → Orange → Yellow</span>
+            </span>
+            <span class="choice-btn__tag">3.1–4.4</span>
+          </button>
+
+          <button type="button" class="choice-btn" data-ind="btb" aria-pressed="false">
+            <span class="choice-btn__main">
+              <span class="choice-btn__title"><span class="ind-dot" style="background:#22C55E;" aria-hidden="true"></span>Bromothymol Blue</span>
+              <span class="choice-btn__sub">Yellow → Green → Blue</span>
+            </span>
+            <span class="choice-btn__tag">6.0–7.6</span>
+          </button>
+        </div>
+      </article>
+
+      <!-- Concentration & Volume Sliders Card -->
+      <article class="panel-card" aria-label="Acid and base concentration sliders">
+        <p class="panel-card__label">Concentration &amp; Volume</p>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="va-slider" class="slider-label">Acid Volume (V<sub>a</sub>)</label>
+            <span class="slider-val" id="va-val">25 mL</span>
+          </div>
+          <input type="range" id="va-slider" class="touch-slider" min="10" max="50" step="1" value="25" />
+          <div class="slider-scale"><span>10 mL</span><span>30 mL</span><span>50 mL</span></div>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="ma-slider" class="slider-label">Acid Molarity (M<sub>a</sub>)</label>
+            <span class="slider-val" id="ma-val">0.10 M</span>
+          </div>
+          <input type="range" id="ma-slider" class="touch-slider" min="0.05" max="0.20" step="0.01" value="0.10" />
+          <div class="slider-scale"><span>0.05 M</span><span>0.10 M</span><span>0.20 M</span></div>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="mb-slider" class="slider-label">Base Molarity (M<sub>b</sub>)</label>
+            <span class="slider-val" id="mb-val">0.10 M</span>
+          </div>
+          <input type="range" id="mb-slider" class="touch-slider" min="0.05" max="0.20" step="0.01" value="0.10" />
+          <div class="slider-scale"><span>0.05 M</span><span>0.10 M</span><span>0.20 M</span></div>
+        </div>
+
+        <div class="equation-box" id="summary-box">
+          Graph X-axis auto-scales from <strong>0</strong> to <strong>2 × V<sub>eq</sub></strong> (<code>50.0 mL</code>) so the equivalence point stays centered.
+        </div>
+      </article>
+    </section>
+
+    <!-- Collapsible "Try This in Class" Card (Exact 3 questions from SPEC.md) -->
+    <details class="try-card" open>
+      <summary class="try-card__summary">
+        <span class="try-card__summary-left">
+          Try This in Class
+          <span class="try-card__badge">3 Practice Questions</span>
+        </span>
+        <svg class="try-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </summary>
+      <div class="try-card__body">
+        <ol class="try-list">
+          <li>Run <strong>Strong Acid + Strong Base</strong> with <strong>Phenolphthalein</strong> and notice the sudden jump near <code>25.0 mL</code>. Why does a single <code>0.1 mL</code> drop turn the entire flask pink?</li>
+          <li>Switch to <strong>Weak Acid + Strong Base</strong> and compare <strong>Methyl Orange</strong> vs. <strong>Phenolphthalein</strong>. Which indicator gives a sharper, more accurate endpoint here?</li>
+          <li>Double the <strong>Acid Molarity (M<sub>a</sub>)</strong> while keeping <strong>M<sub>b</sub></strong> the same. What happens to the equivalence volume (<code>V<sub>eq</sub></code>)?</li>
+        </ol>
+      </div>
+    </details>
+  </main>
+
+  <footer class="site-credit">
+    Built by <strong>Dikshant Singh</strong> ·
+    <a href="https://github.com/Dikshont-Singh/simulate-it" target="_blank" rel="noopener noreferrer">GitHub</a>
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* --------------------------------------------------------------------
+         Equilibrium Constants & Exact Charge-Balance Chemistry Solvers
+         -------------------------------------------------------------------- */
+      const KW = 1e-14;
+      const KA_ACETIC = Math.pow(10, -4.76); // CH3COOH pKa = 4.76
+      const KB_NH4OH = Math.pow(10, -4.75);  // NH4OH pKb = 4.75
+      const KA_NH4 = KW / KB_NH4OH;          // NH4+ conjugate pKa = 9.25
+
+      const PAIRS = {
+        "sa-sb": {
+          name: "Strong Acid + Strong Base",
+          acid: "HCl",
+          base: "NaOH",
+          legend: "NaOH (Burette) → HCl (Flask)"
+        },
+        "wa-sb": {
+          name: "Weak Acid + Strong Base",
+          acid: "CH₃COOH",
+          base: "NaOH",
+          legend: "NaOH (Burette) → CH₃COOH (Flask)"
+        },
+        "sa-wb": {
+          name: "Strong Acid + Weak Base",
+          acid: "HCl",
+          base: "NH₄OH",
+          legend: "NH₄OH (Burette) → HCl (Flask)"
+        }
+      };
+
+      const INDICATORS = {
+        phen: {
+          name: "Phenolphthalein",
+          low: 8.2,
+          high: 10.0,
+          bandRgb: "236, 72, 153",
+          swatch: "#EC4899"
+        },
+        mo: {
+          name: "Methyl Orange",
+          low: 3.1,
+          high: 4.4,
+          bandRgb: "249, 115, 22",
+          swatch: "#F97316"
+        },
+        btb: {
+          name: "Bromothymol Blue",
+          low: 6.0,
+          high: 7.6,
+          bandRgb: "34, 197, 94",
+          swatch: "#22C55E"
+        }
+      };
+
+      /* Monotonic charge-balance bisection over pH [0, 14] */
+      function solvePH(chargeAtH) {
+        let lo = 0.0;
+        let hi = 14.0;
+        for (let i = 0; i < 48; i++) {
+          const mid = 0.5 * (lo + hi);
+          const H = Math.pow(10, -mid);
+          if (chargeAtH(H) > 0) {
+            lo = mid;
+          } else {
+            hi = mid;
+          }
+        }
+        return 0.5 * (lo + hi);
+      }
+
+      function computePH(pairKey, Vadded, Va, Ma, Mb) {
+        const total = Va + Vadded;
+        const ca = (Ma * Va) / total;     // diluted acid in flask
+        const cb = (Mb * Vadded) / total; // diluted base added from burette
+
+        if (pairKey === "sa-sb") {
+          return solvePH((H) => H - KW / H + cb - ca);
+        }
+        if (pairKey === "wa-sb") {
+          return solvePH((H) => H - KW / H + cb - (ca * KA_ACETIC) / (KA_ACETIC + H));
+        }
+        // sa-wb: HCl (flask) + NH4OH (burette)
+        return solvePH((H) => H - KW / H + (cb * H) / (KA_NH4 + H) - ca);
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function mixColor(c1, c2, t) {
+        const u = Math.max(0, Math.min(1, t));
+        const r = Math.round(lerp(c1[0], c2[0], u));
+        const g = Math.round(lerp(c1[1], c2[1], u));
+        const b = Math.round(lerp(c1[2], c2[2], u));
+        const a = lerp(c1[3], c2[3], u);
+        return {
+          r, g, b, a,
+          css: `rgba(${r},${g},${b},${a.toFixed(3)})`,
+          solid: `rgb(${r},${g},${b})`
+        };
+      }
+
+      function getIndicatorVisual(indKey, ph) {
+        if (indKey === "phen") {
+          if (ph < 8.2) {
+            return {
+              color: { r: 224, g: 238, b: 252, a: 0.44, css: "rgba(224,238,252,0.44)", solid: "#CBD5E1" },
+              name: "Colorless"
+            };
+          }
+          if (ph <= 10.0) {
+            const t = (ph - 8.2) / 1.8;
+            return {
+              color: mixColor([244, 200, 224, 0.56], [219, 39, 119, 0.88], t),
+              name: t < 0.5 ? "Pale Pink" : "Pink"
+            };
+          }
+          return {
+            color: { r: 219, g: 39, b: 119, a: 0.9, css: "rgba(219,39,119,0.90)", solid: "#DB2777" },
+            name: "Deep Pink"
+          };
+        }
+
+        if (indKey === "mo") {
+          if (ph < 3.1) {
+            return {
+              color: { r: 239, g: 68, b: 68, a: 0.82, css: "rgba(239,68,68,0.82)", solid: "#EF4444" },
+              name: "Red"
+            };
+          }
+          if (ph <= 4.4) {
+            const t = (ph - 3.1) / 1.3;
+            const col = t < 0.5
+              ? mixColor([239, 68, 68, 0.82], [249, 115, 22, 0.82], t * 2)
+              : mixColor([249, 115, 22, 0.82], [250, 204, 21, 0.82], (t - 0.5) * 2);
+            return {
+              color: col,
+              name: t < 0.25 ? "Red-Orange" : t < 0.78 ? "Orange" : "Yellow-Orange"
+            };
+          }
+          return {
+            color: { r: 250, g: 204, b: 21, a: 0.82, css: "rgba(250,204,21,0.82)", solid: "#EAB308" },
+            name: "Yellow"
+          };
+        }
+
+        // Bromothymol Blue (6.0 - 7.6)
+        if (ph < 6.0) {
+          return {
+            color: { r: 250, g: 204, b: 21, a: 0.8, css: "rgba(250,204,21,0.80)", solid: "#EAB308" },
+            name: "Yellow"
+          };
+        }
+        if (ph <= 7.6) {
+          const t = (ph - 6.0) / 1.6;
+          const col = t < 0.5
+            ? mixColor([250, 204, 21, 0.8], [34, 197, 94, 0.82], t * 2)
+            : mixColor([34, 197, 94, 0.82], [37, 99, 235, 0.84], (t - 0.5) * 2);
+          return {
+            color: col,
+            name: t < 0.25 ? "Yellow-Green" : t < 0.75 ? "Green" : "Blue-Green"
+          };
+        }
+        return {
+          color: { r: 37, g: 99, b: 235, a: 0.84, css: "rgba(37,99,235,0.84)", solid: "#2563EB" },
+          name: "Blue"
+        };
+      }
+
+      /* --------------------------------------------------------------------
+         DOM References & Simulation State
+         -------------------------------------------------------------------- */
+      const ui = {
+        labCanvas: document.getElementById("lab-canvas"),
+        curveCanvas: document.getElementById("curve-canvas"),
+        hudPh: document.getElementById("hud-ph"),
+        hudDot: document.getElementById("hud-dot"),
+        hudVol: document.getElementById("hud-vol"),
+        hudVeq: document.getElementById("hud-veq"),
+        hudRegion: document.getElementById("hud-region"),
+        labPairLegend: document.getElementById("lab-pair-legend"),
+        bandSwatch: document.getElementById("band-swatch"),
+        readoutPh: document.getElementById("readout-ph"),
+        readoutRegion: document.getElementById("readout-region"),
+        readoutVol: document.getElementById("readout-vol"),
+        readoutVeq: document.getElementById("readout-veq"),
+        readoutColorDot: document.getElementById("readout-color-dot"),
+        readoutColor: document.getElementById("readout-color"),
+        readoutEqPh: document.getElementById("readout-eqph"),
+        summaryBox: document.getElementById("summary-box"),
+        dropBtn: document.getElementById("drop-btn"),
+        stepBtn: document.getElementById("step-btn"),
+        autoBtn: document.getElementById("auto-btn"),
+        resetBtn: document.getElementById("reset-btn"),
+        vaSlider: document.getElementById("va-slider"),
+        vaVal: document.getElementById("va-val"),
+        maSlider: document.getElementById("ma-slider"),
+        maVal: document.getElementById("ma-val"),
+        mbSlider: document.getElementById("mb-slider"),
+        mbVal: document.getElementById("mb-val"),
+        pairBtns: document.querySelectorAll(".choice-btn[data-pair]"),
+        indBtns: document.querySelectorAll(".choice-btn[data-ind]")
+      };
+
+      const state = {
+        pair: "sa-sb",
+        indicator: "phen",
+        va: 25,
+        ma: 0.10,
+        mb: 0.10,
+        added: 0.0,
+        autoDrip: false,
+        valveOpen: 0,
+        ripplePhase: 0,
+        stirAngle: 0,
+        equivPulse: 0,
+        wasNearEq: false,
+        dropAcc: 0,
+        drops: [],
+        ripples: [],
+        stopcockHit: { x: 0, y: 0, r: 30 },
+        curveBox: { left: 46, top: 18, w: 300, h: 200 }
+      };
+
+      function getVeq() {
+        return (state.ma * state.va) / state.mb;
+      }
+
+      function getVmax() {
+        return getVeq() * 2;
+      }
+
+      function getRegion(veq) {
+        const tol = Math.max(0.25, getVmax() * 0.008);
+        if (Math.abs(state.added - veq) <= tol && state.added > 0.05) {
+          return { text: "Equivalence Point", isEq: true };
+        }
+        if (state.added < veq) {
+          if (state.pair === "wa-sb" && state.added > 0.2) {
+            return { text: "Buffer Region", isEq: false };
+          }
+          return { text: "Pre-equivalence", isEq: false };
+        }
+        return { text: "Excess Base", isEq: false };
+      }
+
+      function getPalette() {
+        const proj = document.documentElement.getAttribute("data-projector") === "true";
+        const dark = !proj && document.documentElement.getAttribute("data-theme") === "dark";
+        if (proj) {
+          return {
+            bg: "#FFFFFF",
+            glass: "#020617",
+            stand: "#020617",
+            plateFill: "#FFFFFF",
+            text: "#020617",
+            muted: "#1E293B",
+            grid: "#CBD5E1",
+            accent: "#0055FF",
+            eqColor: "#D97706",
+            titrant: "rgba(0, 85, 255, 0.25)",
+            titrantEdge: "#0055FF",
+            meterBg: "#FFFFFF",
+            lineW: 2.8,
+            proj: true,
+            dark: false
+          };
+        }
+        if (dark) {
+          return {
+            bg: "#0B1120",
+            glass: "#94A3B8",
+            stand: "#475569",
+            plateFill: "#1E293B",
+            text: "#F8FAFC",
+            muted: "#94A3B8",
+            grid: "#1E293B",
+            accent: "#3B82F6",
+            eqColor: "#F59E0B",
+            titrant: "rgba(96, 165, 250, 0.28)",
+            titrantEdge: "#60A5FA",
+            meterBg: "#1E293B",
+            lineW: 2.2,
+            proj: false,
+            dark: true
+          };
+        }
+        return {
+          bg: "#F8FAFC",
+          glass: "#334155",
+          stand: "#64748B",
+          plateFill: "#E2E8F0",
+          text: "#0F172A",
+          muted: "#475569",
+          grid: "#E2E8F0",
+          accent: "#2563EB",
+          eqColor: "#D97706",
+          titrant: "rgba(59, 130, 246, 0.22)",
+          titrantEdge: "#2563EB",
+          meterBg: "#FFFFFF",
+          lineW: 2.2,
+          proj: false,
+          dark: false
+        };
+      }
+
+      function spawnDrops(n) {
+        for (let i = 0; i < n; i++) {
+          state.drops.push({ p: -i * 0.16, speed: 2.35 });
+        }
+        state.valveOpen = 1;
+      }
+
+      function setAddedVolume(v) {
+        const vmax = getVmax();
+        state.added = Math.max(0, Math.min(vmax, Math.round(v * 10) / 10));
+        syncUI();
+        drawCurve();
+      }
+
+      function syncUI() {
+        const pair = PAIRS[state.pair];
+        const ind = INDICATORS[state.indicator];
+        const veq = getVeq();
+        const vmax = getVmax();
+        const ph = computePH(state.pair, state.added, state.va, state.ma, state.mb);
+        const phEq = computePH(state.pair, veq, state.va, state.ma, state.mb);
+        const vis = getIndicatorVisual(state.indicator, ph);
+        const region = getRegion(veq);
+
+        if (region.isEq && !state.wasNearEq) {
+          state.equivPulse = 1.0;
+        }
+        state.wasNearEq = region.isEq;
+
+        ui.hudPh.textContent = `pH = ${ph.toFixed(2)}`;
+        ui.hudDot.style.backgroundColor = vis.color.solid;
+        ui.hudVol.textContent = `Added: ${state.added.toFixed(1)} mL`;
+        ui.hudVeq.innerHTML = `V<sub>eq</sub> = ${veq.toFixed(1)} mL`;
+        ui.hudRegion.textContent = region.text;
+        ui.hudRegion.classList.toggle("is-equiv", region.isEq);
+        ui.labPairLegend.textContent = pair.legend;
+
+        ui.bandSwatch.style.background = `rgba(${ind.bandRgb}, 0.28)`;
+        ui.bandSwatch.style.borderColor = ind.swatch;
+
+        ui.readoutPh.textContent = ph.toFixed(2);
+        ui.readoutRegion.textContent = region.text;
+        ui.readoutRegion.classList.toggle("is-equiv", region.isEq);
+        ui.readoutVol.textContent = `${state.added.toFixed(1)} mL`;
+        ui.readoutVeq.textContent = `${veq.toFixed(1)} mL`;
+        ui.readoutColorDot.style.backgroundColor = vis.color.solid;
+        ui.readoutColor.textContent = vis.name;
+        ui.readoutEqPh.innerHTML = `pH<sub>eq</sub> = ${phEq.toFixed(2)}`;
+
+        ui.vaVal.textContent = `${state.va} mL`;
+        ui.maVal.textContent = `${state.ma.toFixed(2)} M`;
+        ui.mbVal.textContent = `${state.mb.toFixed(2)} M`;
+        ui.summaryBox.innerHTML = `Graph X-axis auto-scales from <strong>0</strong> to <strong>2 × V<sub>eq</sub></strong> (<code>${vmax.toFixed(1)} mL</code>) so the equivalence point stays centered.`;
+
+        ui.autoBtn.classList.toggle("is-active", state.autoDrip);
+        ui.autoBtn.setAttribute("aria-pressed", String(state.autoDrip));
+        ui.autoBtn.textContent = state.autoDrip ? "⏸ Pause Drip" : "▶ Auto-Drip";
+      }
+
+      /* --------------------------------------------------------------------
+         HiDPI Canvas Sizing & Utilities
+         -------------------------------------------------------------------- */
+      function fitCanvas(canvas) {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const w = Math.max(120, Math.round(rect.width));
+        const h = Math.max(120, Math.round(rect.height));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+
+      function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      /* --------------------------------------------------------------------
+         Left Panel: Lab Setup (Burette, Stopcock, Drops, Flask, pH Meter)
+         -------------------------------------------------------------------- */
+      function drawLab(dt) {
+        const { ctx, w, h } = fitCanvas(ui.labCanvas);
+        const pal = getPalette();
+        const pair = PAIRS[state.pair];
+        const vmax = getVmax();
+        const ph = computePH(state.pair, state.added, state.va, state.ma, state.mb);
+        const vis = getIndicatorVisual(state.indicator, ph);
+
+        ctx.fillStyle = pal.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        const cx = Math.min(w * 0.44, w - 135);
+        const baseY = h - 24;
+        const flaskBottomW = Math.min(176, Math.max(118, w * 0.34));
+        const flaskNeckW = Math.min(42, flaskBottomW * 0.28);
+        const flaskH = Math.min(140, h * 0.34);
+        const neckH = flaskH * 0.3;
+        const flaskBaseY = baseY - 22;
+        const flaskTopY = flaskBaseY - flaskH;
+
+        /* Retort Stand */
+        const standX = Math.max(24, cx - flaskBottomW * 0.84);
+        ctx.fillStyle = pal.stand;
+        ctx.fillRect(standX - 14, baseY - 8, flaskBottomW * 1.65 + 22, 10);
+        ctx.fillRect(standX - 3.5, 22, 7, baseY - 28);
+
+        /* Stirrer Plate */
+        const plateW = flaskBottomW * 1.06;
+        ctx.fillStyle = pal.plateFill;
+        ctx.strokeStyle = pal.glass;
+        ctx.lineWidth = pal.proj ? 2.4 : 1.5;
+        roundRect(ctx, cx - plateW / 2, flaskBaseY, plateW, 18, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        /* Burette */
+        const bW = 30;
+        const bTopY = 24;
+        const bBodyH = Math.max(96, flaskTopY - 60 - bTopY);
+        const bBotY = bTopY + bBodyH;
+        const stopcockY = bBotY + 12;
+        const tipY = stopcockY + 26;
+
+        /* Clamp */
+        ctx.fillStyle = pal.stand;
+        ctx.fillRect(standX + 3.5, bTopY + bBodyH * 0.42 - 3.5, cx - bW / 2 - standX - 3.5, 7);
+        ctx.fillRect(cx - bW / 2 - 4, bTopY + bBodyH * 0.42 - 8, 8, 16);
+        ctx.fillRect(cx + bW / 2 - 4, bTopY + bBodyH * 0.42 - 8, 8, 16);
+
+        /* Titrant Liquid & Meniscus */
+        const fillFrac = Math.max(0, Math.min(1, 1 - state.added / vmax));
+        const liqH = (bBodyH - 12) * fillFrac;
+        const liqTopY = bBotY - liqH;
+        if (fillFrac > 0.004) {
+          ctx.fillStyle = pal.titrant;
+          ctx.fillRect(cx - bW / 2 + 2, liqTopY, bW - 4, bBotY - liqTopY);
+          ctx.strokeStyle = pal.titrantEdge;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(cx - bW / 2 + 2, liqTopY);
+          ctx.quadraticCurveTo(cx, liqTopY + 4, cx + bW / 2 - 2, liqTopY);
+          ctx.stroke();
+        }
+
+        /* Burette Glass Outline */
+        ctx.strokeStyle = pal.glass;
+        ctx.lineWidth = pal.lineW;
+        ctx.beginPath();
+        ctx.moveTo(cx - bW / 2 - 4, bTopY);
+        ctx.lineTo(cx + bW / 2 + 4, bTopY);
+        ctx.moveTo(cx - bW / 2, bTopY);
+        ctx.lineTo(cx - bW / 2, bBotY);
+        ctx.lineTo(cx - 5, stopcockY);
+        ctx.lineTo(cx - 3.5, tipY);
+        ctx.lineTo(cx + 3.5, tipY);
+        ctx.lineTo(cx + 5, stopcockY);
+        ctx.lineTo(cx + bW / 2, bBotY);
+        ctx.lineTo(cx + bW / 2, bTopY);
+        ctx.stroke();
+
+        /* Burette Volume Ticks (0 to 2*Veq) */
+        ctx.strokeStyle = pal.muted;
+        ctx.lineWidth = 1.2;
+        ctx.fillStyle = pal.muted;
+        ctx.font = "600 10px 'Inter', system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        for (let i = 0; i <= 5; i++) {
+          const y = bTopY + 12 + (i / 5) * (bBodyH - 12);
+          const lbl = ((i / 5) * vmax).toFixed(0);
+          ctx.beginPath();
+          ctx.moveTo(cx - bW / 2 + 2, y);
+          ctx.lineTo(cx - bW / 2 + 12, y);
+          ctx.stroke();
+          ctx.fillText(lbl, cx + bW / 2 + 6, y);
+        }
+
+        /* Burette Label */
+        ctx.font = "700 11.5px 'Inter', system-ui, sans-serif";
+        ctx.fillStyle = pal.accent;
+        ctx.textAlign = "right";
+        ctx.fillText(`${pair.base} (${state.mb.toFixed(2)} M)`, cx - bW / 2 - 10, bTopY + 16);
+
+        /* Interactive Stopcock */
+        state.stopcockHit = { x: cx, y: stopcockY, r: 30 };
+        ctx.save();
+        ctx.translate(cx, stopcockY);
+        ctx.rotate(state.valveOpen * (Math.PI / 2) * 0.85);
+        ctx.fillStyle = state.autoDrip ? pal.accent : "#EF4444";
+        ctx.strokeStyle = pal.glass;
+        ctx.lineWidth = 1.6;
+        roundRect(ctx, -20, -4.5, 40, 9, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        /* Flask Liquid */
+        const bodyTopY = flaskTopY + neckH;
+        const bodyH = flaskBaseY - bodyTopY;
+        const liqFrac = Math.min(0.86, 0.34 + (state.added / vmax) * 0.44);
+        const surfY = flaskBaseY - bodyH * liqFrac;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(cx - flaskNeckW / 2, flaskTopY);
+        ctx.lineTo(cx - flaskNeckW / 2, bodyTopY);
+        ctx.lineTo(cx - flaskBottomW / 2, flaskBaseY - 12);
+        ctx.quadraticCurveTo(cx - flaskBottomW / 2, flaskBaseY, cx - flaskBottomW / 2 + 12, flaskBaseY);
+        ctx.lineTo(cx + flaskBottomW / 2 - 12, flaskBaseY);
+        ctx.quadraticCurveTo(cx + flaskBottomW / 2, flaskBaseY, cx + flaskBottomW / 2, flaskBaseY - 12);
+        ctx.lineTo(cx + flaskNeckW / 2, bodyTopY);
+        ctx.lineTo(cx + flaskNeckW / 2, flaskTopY);
+        ctx.closePath();
+        ctx.clip();
+
+        ctx.fillStyle = vis.color.css;
+        ctx.beginPath();
+        ctx.moveTo(cx - flaskBottomW, flaskBaseY + 4);
+        ctx.lineTo(cx - flaskBottomW, surfY);
+        const amp = 1.8 + (state.autoDrip ? 1.8 : 0.45);
+        for (let i = 0; i <= 22; i++) {
+          const t = i / 22;
+          const x = cx - flaskBottomW * 0.56 + t * flaskBottomW * 1.12;
+          const y = surfY + Math.sin(t * Math.PI * 3 + state.ripplePhase) * amp;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(cx + flaskBottomW, flaskBaseY + 4);
+        ctx.closePath();
+        ctx.fill();
+
+        if (state.equivPulse > 0.02) {
+          ctx.fillStyle = vis.color.solid;
+          ctx.globalAlpha = state.equivPulse * 0.24;
+          ctx.fillRect(cx - flaskBottomW, surfY, flaskBottomW * 2, flaskBaseY - surfY + 4);
+          ctx.globalAlpha = 1;
+        }
+
+        /* Ripples from falling drops */
+        for (let i = state.ripples.length - 1; i >= 0; i--) {
+          const rp = state.ripples[i];
+          rp.r += dt * 44;
+          rp.alpha -= dt * 1.9;
+          if (rp.alpha <= 0) {
+            state.ripples.splice(i, 1);
+            continue;
+          }
+          ctx.strokeStyle = pal.dark
+            ? `rgba(255,255,255,${rp.alpha.toFixed(2)})`
+            : `rgba(15,23,42,${(rp.alpha * 0.4).toFixed(2)})`;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.ellipse(cx, surfY + 2, rp.r, rp.r * 0.25, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        /* Stir Bar */
+        const barHalf = Math.max(4, Math.abs(Math.cos(state.stirAngle)) * 16);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 1.2;
+        roundRect(ctx, cx - barHalf, flaskBaseY - 9, barHalf * 2, 6, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        /* Conical Flask Outline */
+        ctx.strokeStyle = pal.glass;
+        ctx.lineWidth = pal.lineW;
+        ctx.beginPath();
+        ctx.moveTo(cx - flaskNeckW / 2 - 4, flaskTopY);
+        ctx.lineTo(cx + flaskNeckW / 2 + 4, flaskTopY);
+        ctx.moveTo(cx - flaskNeckW / 2, flaskTopY);
+        ctx.lineTo(cx - flaskNeckW / 2, bodyTopY);
+        ctx.lineTo(cx - flaskBottomW / 2, flaskBaseY - 12);
+        ctx.quadraticCurveTo(cx - flaskBottomW / 2, flaskBaseY, cx - flaskBottomW / 2 + 12, flaskBaseY);
+        ctx.lineTo(cx + flaskBottomW / 2 - 12, flaskBaseY);
+        ctx.quadraticCurveTo(cx + flaskBottomW / 2, flaskBaseY, cx + flaskBottomW / 2, flaskBaseY - 12);
+        ctx.lineTo(cx + flaskNeckW / 2, bodyTopY);
+        ctx.lineTo(cx + flaskNeckW / 2, flaskTopY);
+        ctx.stroke();
+
+        /* Animated Falling Droplets */
+        for (let i = state.drops.length - 1; i >= 0; i--) {
+          const d = state.drops[i];
+          d.p += dt * d.speed;
+          if (d.p < 0) continue;
+          if (d.p >= 1) {
+            state.ripples.push({ r: 4, alpha: 0.9 });
+            state.drops.splice(i, 1);
+            continue;
+          }
+          const y = lerp(tipY + 3, surfY, d.p * d.p);
+          ctx.fillStyle = pal.titrantEdge;
+          ctx.beginPath();
+          ctx.arc(cx, y, 4.2, 0, Math.PI * 2);
+          ctx.moveTo(cx - 4.2, y);
+          ctx.lineTo(cx, y - 9);
+          ctx.lineTo(cx + 4.2, y);
+          ctx.fill();
+        }
+
+        /* Digital pH Meter beside flask */
+        const meterW = Math.min(118, Math.max(96, w * 0.24));
+        const meterH = 68;
+        const meterX = Math.min(w - meterW - 14, cx + flaskBottomW * 0.62);
+        const meterY = Math.max(40, flaskTopY + 8);
+        const probeX = cx + flaskNeckW * 0.24;
+
+        ctx.strokeStyle = pal.muted;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(probeX, surfY + 18);
+        ctx.lineTo(probeX, flaskTopY - 16);
+        ctx.quadraticCurveTo(probeX, meterY + 16, meterX, meterY + 24);
+        ctx.stroke();
+
+        ctx.fillStyle = pal.meterBg;
+        ctx.strokeStyle = pal.glass;
+        ctx.lineWidth = pal.proj ? 2.4 : 1.6;
+        roundRect(ctx, meterX, meterY, meterW, meterH, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = "700 10px 'Inter', system-ui, sans-serif";
+        ctx.fillStyle = pal.muted;
+        ctx.textAlign = "left";
+        ctx.fillText("pH METER", meterX + 11, meterY + 16);
+
+        ctx.font = "700 24px 'Inter', system-ui, sans-serif";
+        ctx.fillStyle = pal.accent;
+        ctx.fillText(ph.toFixed(2), meterX + 11, meterY + 42);
+
+        ctx.font = "600 10.5px 'Inter', system-ui, sans-serif";
+        ctx.fillStyle = pal.muted;
+        ctx.fillText(vis.name, meterX + 11, meterY + 58);
+
+        /* Flask Content Note below meter */
+        ctx.font = "700 11px 'Inter', system-ui, sans-serif";
+        ctx.fillStyle = pal.text;
+        ctx.fillText(`${pair.acid} · ${state.va} mL`, meterX + 4, flaskBaseY - 22);
+        ctx.font = "500 10.5px 'Inter', system-ui, sans-serif";
+        ctx.fillStyle = pal.muted;
+        ctx.fillText(`Total: ${(state.va + state.added).toFixed(1)} mL`, meterX + 4, flaskBaseY - 6);
+      }
+
+      /* --------------------------------------------------------------------
+         Right Panel: Live pH vs. Volume Curve (X: 0..2*Veq, Y: 0..14)
+         -------------------------------------------------------------------- */
+      function drawCurve() {
+        const { ctx, w, h } = fitCanvas(ui.curveCanvas);
+        const pal = getPalette();
+        const ind = INDICATORS[state.indicator];
+        const veq = getVeq();
+        const vmax = getVmax();
+
+        const pad = { left: 46, right: 20, top: 20, bottom: 38 };
+        const pw = Math.max(40, w - pad.left - pad.right);
+        const ph = Math.max(40, h - pad.top - pad.bottom);
+        state.curveBox = { left: pad.left, top: pad.top, w: pw, h: ph };
+
+        const xOf = (v) => pad.left + (v / vmax) * pw;
+        const yOf = (p) => pad.top + ((14 - p) / 14) * ph;
+
+        ctx.fillStyle = pal.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        /* Shaded horizontal indicator transition pH band */
+        const yTop = yOf(ind.high);
+        const yBot = yOf(ind.low);
+        ctx.fillStyle = `rgba(${ind.bandRgb}, ${pal.proj ? 0.16 : 0.2})`;
+        ctx.fillRect(pad.left, yTop, pw, yBot - yTop);
+        ctx.strokeStyle = `rgba(${ind.bandRgb}, 0.65)`;
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, yTop);
+        ctx.lineTo(pad.left + pw, yTop);
+        ctx.moveTo(pad.left, yBot);
+        ctx.lineTo(pad.left + pw, yBot);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        /* Band Label */
+        ctx.font = "700 10px 'Inter', system-ui, sans-serif";
+        ctx.fillStyle = ind.swatch;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`${ind.name} (${ind.low}–${ind.high})`, pad.left + pw - 6, (yTop + yBot) * 0.5);
+
+        /* Gridlines & Axis Ticks */
+        ctx.strokeStyle = pal.grid;
+        ctx.lineWidth = 1;
+        ctx.font = "600 10.5px 'Inter', system-ui, sans-serif";
+        ctx.fillStyle = pal.muted;
+
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        for (let p = 0; p <= 14; p += 2) {
+          const y = yOf(p);
+          ctx.beginPath();
+          ctx.moveTo(pad.left, y);
+          ctx.lineTo(pad.left + pw, y);
+          ctx.stroke();
+          ctx.fillText(String(p), pad.left - 8, y);
+        }
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        for (let i = 0; i <= 4; i++) {
+          const v = (i / 4) * vmax;
+          const x = xOf(v);
+          ctx.beginPath();
+          ctx.moveTo(x, pad.top);
+          ctx.lineTo(x, pad.top + ph);
+          ctx.stroke();
+          ctx.fillText(`${v.toFixed(0)}`, x, pad.top + ph + 7);
+        }
+
+        /* Subtle pH 7 neutral line */
+        ctx.strokeStyle = pal.muted;
+        ctx.globalAlpha = 0.3;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, yOf(7));
+        ctx.lineTo(pad.left + pw, yOf(7));
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        /* Vertical dashed line for Equivalence Volume (Veq) */
+        const ex = xOf(veq);
+        ctx.strokeStyle = pal.eqColor;
+        ctx.setLineDash([6, 4]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ex, pad.top);
+        ctx.lineTo(ex, pad.top + ph);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.font = "700 10.5px 'Inter', system-ui, sans-serif";
+        ctx.fillStyle = pal.eqColor;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText(`Veq = ${veq.toFixed(1)} mL`, ex + 6, pad.top + 6);
+
+        /* Faint full reference curve */
+        const samples = 220;
+        ctx.strokeStyle = pal.muted;
+        ctx.globalAlpha = pal.proj ? 0.34 : 0.24;
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let i = 0; i <= samples; i++) {
+          const v = (i / samples) * vmax;
+          const p = computePH(state.pair, v, state.va, state.ma, state.mb);
+          const x = xOf(v);
+          const y = yOf(p);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+
+        /* Live traced curve up to state.added */
+        const traceSteps = Math.max(2, Math.round((state.added / vmax) * samples));
+        ctx.strokeStyle = pal.accent;
+        ctx.lineWidth = pal.proj ? 3.5 : 3;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        for (let i = 0; i <= traceSteps; i++) {
+          const v = (i / traceSteps) * state.added;
+          const p = computePH(state.pair, v, state.va, state.ma, state.mb);
+          const x = xOf(v);
+          const y = yOf(p);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        /* Live glowing marker at current point */
+        const curPH = computePH(state.pair, state.added, state.va, state.ma, state.mb);
+        const vis = getIndicatorVisual(state.indicator, curPH);
+        const mx = xOf(state.added);
+        const my = yOf(curPH);
+
+        ctx.fillStyle = pal.accent;
+        ctx.globalAlpha = pal.proj ? 0.2 : 0.28;
+        ctx.beginPath();
+        ctx.arc(mx, my, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        ctx.fillStyle = vis.color.solid;
+        ctx.strokeStyle = pal.proj ? "#020617" : "#FFFFFF";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(mx, my, 6.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        /* Plot Frame & Axis Labels */
+        ctx.strokeStyle = pal.glass;
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(pad.left, pad.top, pw, ph);
+
+        ctx.font = "700 11px 'Inter', system-ui, sans-serif";
+        ctx.fillStyle = pal.muted;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText("Titrant Volume Added (mL)", pad.left + pw * 0.5, h - 4);
+
+        ctx.save();
+        ctx.translate(14, pad.top + ph * 0.5);
+        ctx.rotate(-Math.PI / 2);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("pH", 0, 0);
+        ctx.restore();
+      }
+
+      /* --------------------------------------------------------------------
+         Event Listeners
+         -------------------------------------------------------------------- */
+      ui.dropBtn.addEventListener("click", () => {
+        if (state.added >= getVmax()) return;
+        setAddedVolume(state.added + 0.1);
+        spawnDrops(1);
+      });
+
+      ui.stepBtn.addEventListener("click", () => {
+        if (state.added >= getVmax()) return;
+        setAddedVolume(state.added + 1.0);
+        spawnDrops(3);
+      });
+
+      ui.autoBtn.addEventListener("click", () => {
+        if (state.added >= getVmax() && !state.autoDrip) {
+          setAddedVolume(0);
+        }
+        state.autoDrip = !state.autoDrip;
+        syncUI();
+      });
+
+      ui.resetBtn.addEventListener("click", () => {
+        state.autoDrip = false;
+        state.drops = [];
+        state.ripples = [];
+        state.equivPulse = 0;
+        setAddedVolume(0);
+      });
+
+      ui.pairBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.pair = btn.dataset.pair;
+          ui.pairBtns.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle("is-active", active);
+            b.setAttribute("aria-pressed", String(active));
+          });
+          syncUI();
+          drawCurve();
+        });
+      });
+
+      ui.indBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.indicator = btn.dataset.ind;
+          ui.indBtns.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle("is-active", active);
+            b.setAttribute("aria-pressed", String(active));
+          });
+          syncUI();
+          drawCurve();
+        });
+      });
+
+      ui.vaSlider.addEventListener("input", () => {
+        state.va = parseInt(ui.vaSlider.value, 10);
+        state.added = Math.min(state.added, getVmax());
+        syncUI();
+        drawCurve();
+      });
+
+      ui.maSlider.addEventListener("input", () => {
+        state.ma = parseFloat(ui.maSlider.value);
+        state.added = Math.min(state.added, getVmax());
+        syncUI();
+        drawCurve();
+      });
+
+      ui.mbSlider.addEventListener("input", () => {
+        state.mb = parseFloat(ui.mbSlider.value);
+        state.added = Math.min(state.added, getVmax());
+        syncUI();
+        drawCurve();
+      });
+
+      /* Click burette stopcock directly to toggle Auto-Drip */
+      ui.labCanvas.addEventListener("click", (e) => {
+        const rect = ui.labCanvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const h = state.stopcockHit;
+        if (Math.hypot(x - h.x, y - h.y) <= h.r) {
+          if (state.added >= getVmax() && !state.autoDrip) setAddedVolume(0);
+          state.autoDrip = !state.autoDrip;
+          syncUI();
+        }
+      });
+
+      /* Direct pointer scrubbing on the live pH curve */
+      let scrubbing = false;
+      function scrubCurve(clientX) {
+        const rect = ui.curveCanvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const b = state.curveBox;
+        const frac = Math.max(0, Math.min(1, (x - b.left) / b.w));
+        state.autoDrip = false;
+        setAddedVolume(frac * getVmax());
+      }
+
+      ui.curveCanvas.addEventListener("pointerdown", (e) => {
+        scrubbing = true;
+        ui.curveCanvas.setPointerCapture(e.pointerId);
+        scrubCurve(e.clientX);
+      });
+      ui.curveCanvas.addEventListener("pointermove", (e) => {
+        if (!scrubbing) return;
+        scrubCurve(e.clientX);
+      });
+      const endScrub = () => {
+        scrubbing = false;
+      };
+      ui.curveCanvas.addEventListener("pointerup", endScrub);
+      ui.curveCanvas.addEventListener("pointercancel", endScrub);
+
+      window.addEventListener("resize", () => {
+        drawLab(0);
+        drawCurve();
+      });
+      window.addEventListener("theme-change", () => {
+        drawLab(0);
+        drawCurve();
+      });
+      window.addEventListener("projector-mode-change", () => {
+        drawLab(0);
+        drawCurve();
+      });
+
+      /* --------------------------------------------------------------------
+         60 FPS Animation Loop
+         -------------------------------------------------------------------- */
+      let lastTs = 0;
+      function animate(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+
+        state.stirAngle += dt * (state.autoDrip ? 7.5 : 4.0);
+        state.ripplePhase += dt * (state.autoDrip ? 5.8 : 2.5);
+
+        if (state.equivPulse > 0) {
+          state.equivPulse = Math.max(0, state.equivPulse - dt * 1.1);
+        }
+
+        if (state.autoDrip) {
+          const vmax = getVmax();
+          state.valveOpen += (1 - state.valveOpen) * Math.min(1, dt * 10);
+          state.added = Math.min(vmax, state.added + dt * Math.max(2.6, vmax * 0.08));
+          state.dropAcc += dt;
+          if (state.dropAcc >= 0.14) {
+            state.dropAcc = 0;
+            spawnDrops(1);
+          }
+          if (state.added >= vmax) {
+            state.autoDrip = false;
+          }
+          syncUI();
+          drawCurve();
+        } else {
+          state.valveOpen += (0 - state.valveOpen) * Math.min(1, dt * 8);
+        }
+
+        drawLab(dt);
+        requestAnimationFrame(animate);
+      }
+
+      /* Boot */
+      syncUI();
+      drawCurve();
+      drawLab(0);
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>

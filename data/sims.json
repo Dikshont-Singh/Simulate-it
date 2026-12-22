@@ -22,6 +22,24 @@
       ]
     },
     {
+      "id": "chemistry-ch07-titration",
+      "subject": "Chemistry",
+      "class": "11",
+      "chapterNumber": 7,
+      "chapter": "Ch. 7: Equilibrium",
+      "title": "Acid–Base Titration & pH Curve",
+      "description": "Drip a titrant from a burette into a conical flask, watch the indicator change color at the equivalence point, and trace the live pH vs. volume curve.",
+      "path": "sims/chemistry-ch07-titration/index.html",
+      "status": "live",
+      "explanation": "Titration determines the unknown concentration of an acid or base by gradually adding a standard solution until the equivalence point is reached, signaled by a sharp jump in pH and an indicator color change.",
+      "derivation": "M₁V₁ = M₂V₂  |  pH = −log₁₀[H⁺]  |  Weak Acid: pH = pKₐ + log([A⁻]/[HA])",
+      "concepts": [
+        "Strong Acid + Strong Base shows a sharp pH jump around pH 7 at the equivalence point.",
+        "Weak Acid + Strong Base starts at a higher pH, has a buffer region, and reaches equivalence above pH 7.",
+        "Choose an indicator whose color-change range overlaps the steep vertical region of the titration curve."
+      ]
+    },
+    {
       "id": "physics-ch10-ydse",
       "subject": "Physics",
       "class": "12",
