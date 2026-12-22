@@ -217,6 +217,200 @@
     });
   }
 
+  /* ------------------------------------------------------------------------
+     Slider Scale Sync (aligns scale labels to true slider track positions)
+     ------------------------------------------------------------------------ */
+  function parseLeadingNumber(text) {
+    if (!text) return NaN;
+    const normalized = String(text)
+      .trim()
+      .replace(/^\u2212/, "-")
+      .replace(/\s*\u2212\s*/, "-");
+    const match = normalized.match(/^[+-]?\d+(?:\.\d+)?/);
+    return match ? parseFloat(match[0]) : NaN;
+  }
+
+  function initSliderScales() {
+    const scales = document.querySelectorAll(".slider-scale");
+    if (!scales || scales.length === 0) return;
+
+    scales.forEach(function (scale) {
+      const slider = scale.previousElementSibling;
+      if (!slider || slider.tagName !== "INPUT" || slider.type !== "range") return;
+
+      const min = parseFloat(slider.min);
+      const max = parseFloat(slider.max);
+      if (!Number.isFinite(min) || !Number.isFinite(max) || max <= min) return;
+
+      const spans = Array.prototype.slice.call(scale.children).filter(function (el) {
+        return el.tagName === "SPAN";
+      });
+      if (spans.length < 3) return;
+
+      scale.classList.add("is-synced");
+
+      for (let i = 1; i < spans.length - 1; i++) {
+        const span = spans[i];
+        span.classList.add("slider-scale__mid");
+
+        const explicit = span.getAttribute("data-tick");
+        const tickVal =
+          explicit !== null && explicit !== ""
+            ? parseFloat(explicit)
+            : parseLeadingNumber(span.textContent);
+
+        if (Number.isFinite(tickVal) && span.id !== "freq-readout") {
+          const ratio = Math.max(0, Math.min(1, (tickVal - min) / (max - min)));
+          span.style.setProperty("--tick-pos", ratio.toFixed(6));
+          span.classList.add("slider-scale__tick");
+        } else {
+          span.style.setProperty("--tick-pos", "0.5");
+        }
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Simulation Fullscreen Mode (shared across all simulation pages)
+     ------------------------------------------------------------------------ */
+  const ICON_EXPAND =
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<polyline points="15 3 21 3 21 9" />' +
+    '<polyline points="9 21 3 21 3 15" />' +
+    '<line x1="21" y1="3" x2="14" y2="10" />' +
+    '<line x1="3" y1="21" x2="10" y2="14" />' +
+    "</svg>";
+
+  const ICON_COLLAPSE =
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<polyline points="4 14 10 14 10 20" />' +
+    '<polyline points="20 10 14 10 14 4" />' +
+    '<line x1="14" y1="10" x2="21" y2="3" />' +
+    '<line x1="3" y1="21" x2="10" y2="14" />' +
+    "</svg>";
+
+  function getNativeFullscreenElement() {
+    return (
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      null
+    );
+  }
+
+  function isSimFullscreen() {
+    return document.documentElement.getAttribute("data-sim-fullscreen") === "true";
+  }
+
+  function updateFullscreenButton(btn, isOn) {
+    if (!btn) return;
+    btn.classList.toggle("is-active", isOn);
+    btn.setAttribute("aria-pressed", String(isOn));
+    btn.setAttribute(
+      "aria-label",
+      isOn ? "Exit fullscreen mode" : "Enter fullscreen mode"
+    );
+    btn.title = isOn ? "Exit Fullscreen (Esc)" : "Fullscreen (Esc to exit)";
+    btn.innerHTML = isOn ? ICON_COLLAPSE : ICON_EXPAND;
+  }
+
+  function notifyStageResize() {
+    window.dispatchEvent(new Event("resize"));
+    window.requestAnimationFrame(function () {
+      window.dispatchEvent(new Event("resize"));
+    });
+    window.setTimeout(function () {
+      window.dispatchEvent(new Event("resize"));
+    }, 120);
+  }
+
+  function setSimFullscreen(enabled, options) {
+    const opts = options || {};
+    const syncNative = opts.syncNative !== false;
+    const isOn = Boolean(enabled);
+
+    document.documentElement.setAttribute("data-sim-fullscreen", String(isOn));
+    if (document.body) {
+      document.body.classList.toggle("sim-fullscreen", isOn);
+    }
+
+    const btn = document.getElementById("fullscreen-btn");
+    updateFullscreenButton(btn, isOn);
+
+    if (syncNative) {
+      if (isOn && !getNativeFullscreenElement()) {
+        const el = document.documentElement;
+        const req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (typeof req === "function") {
+          try {
+            const result = req.call(el);
+            if (result && typeof result.catch === "function") {
+              result.catch(function () {
+                /* CSS fullscreen fallback stays active */
+              });
+            }
+          } catch (_err) {
+            /* CSS fullscreen fallback stays active */
+          }
+        }
+      } else if (!isOn && getNativeFullscreenElement()) {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (typeof exit === "function") {
+          try {
+            const result = exit.call(document);
+            if (result && typeof result.catch === "function") {
+              result.catch(function () {});
+            }
+          } catch (_err) {}
+        }
+      }
+    }
+
+    window.dispatchEvent(
+      new CustomEvent("sim-fullscreen-change", { detail: { enabled: isOn } })
+    );
+    notifyStageResize();
+  }
+
+  function initSimFullscreen() {
+    const stageCard = document.querySelector(".stage-card");
+    if (!stageCard) return;
+
+    const actionsContainer = stageCard.querySelector(".stage-actions");
+    if (!actionsContainer) return;
+
+    let btn = document.getElementById("fullscreen-btn");
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "fullscreen-btn";
+      btn.className = "fullscreen-btn";
+      actionsContainer.appendChild(btn);
+    }
+
+    updateFullscreenButton(btn, isSimFullscreen());
+
+    btn.addEventListener("click", function () {
+      setSimFullscreen(!isSimFullscreen());
+    });
+
+    function handleNativeFullscreenChange() {
+      if (!getNativeFullscreenElement() && isSimFullscreen()) {
+        setSimFullscreen(false, { syncNative: false });
+      } else {
+        notifyStageResize();
+      }
+    }
+
+    document.addEventListener("fullscreenchange", handleNativeFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", handleNativeFullscreenChange);
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && isSimFullscreen() && !getNativeFullscreenElement()) {
+        setSimFullscreen(false, { syncNative: false });
+      }
+    });
+  }
+
   /* Export shared helpers for simulation pages */
   const classroomAPI = {
     isProjectorMode: function () {
@@ -237,6 +431,11 @@
     setTheme: function (theme) {
       applyTheme(theme);
       saveTheme(theme);
+    },
+    isFullscreen: isSimFullscreen,
+    setFullscreen: setSimFullscreen,
+    toggleFullscreen: function () {
+      setSimFullscreen(!isSimFullscreen());
     },
     getStageBackgroundHex: function () {
       if (document.documentElement.getAttribute("data-projector") === "true") {
@@ -853,6 +1052,8 @@
   document.addEventListener("DOMContentLoaded", function () {
     initThemeMode();
     initProjectorMode();
+    initSimFullscreen();
+    initSliderScales();
 
     const refs = getRefs();
     if (!refs.grid) return;

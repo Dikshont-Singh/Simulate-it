@@ -859,8 +859,9 @@ html[data-theme="dark"]:not([data-projector="true"]) .stage-hint {
   border-color: var(--border);
 }
 
-/* Simulation Window Bottom Action Group (Lock View + Reset View + shifted buttons) */
-.stage-actions {
+/* Simulation Window Bottom Action Group (Lock View + Reset View + Fullscreen + shifted buttons) */
+.stage-actions,
+.stage-card .stage-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -869,31 +870,155 @@ html[data-theme="dark"]:not([data-projector="true"]) .stage-hint {
   pointer-events: auto;
 }
 
-.stage-actions .lock-camera-btn {
+.stage-actions .lock-camera-btn,
+.fullscreen-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   min-height: var(--touch-target);
   padding: 0.45rem 0.85rem;
-  font-size: 0.875rem;
+  border-radius: var(--radius-md);
+  border: var(--border-width) solid var(--border-strong);
   background-color: rgba(255, 255, 255, 0.96);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
-.stage-actions .lock-camera-btn:hover {
+.stage-actions .lock-camera-btn:hover,
+.fullscreen-btn:hover {
   background-color: var(--surface-muted);
+  border-color: var(--text-muted);
 }
 
-html[data-theme="dark"]:not([data-projector="true"]) .stage-actions .lock-camera-btn:not(.is-locked) {
+.fullscreen-btn {
+  width: var(--touch-target);
+  height: var(--touch-target);
+  padding: 0;
+}
+
+.fullscreen-btn svg {
+  flex-shrink: 0;
+}
+
+.fullscreen-btn.is-active {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #FFFFFF;
+}
+
+.fullscreen-btn.is-active:hover {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+html[data-theme="dark"]:not([data-projector="true"]) .stage-actions .lock-camera-btn:not(.is-locked),
+html[data-theme="dark"]:not([data-projector="true"]) .fullscreen-btn:not(.is-active) {
   background-color: rgba(30, 41, 59, 0.94);
   color: var(--text);
   border-color: var(--border-strong);
 }
 
-html[data-theme="dark"]:not([data-projector="true"]) .stage-actions .lock-camera-btn:not(.is-locked):hover {
+html[data-theme="dark"]:not([data-projector="true"]) .stage-actions .lock-camera-btn:not(.is-locked):hover,
+html[data-theme="dark"]:not([data-projector="true"]) .fullscreen-btn:not(.is-active):hover {
   background-color: #334155;
 }
 
-html[data-projector="true"] .stage-actions .lock-camera-btn:not(.is-locked) {
+html[data-projector="true"] .stage-actions .lock-camera-btn:not(.is-locked),
+html[data-projector="true"] .fullscreen-btn:not(.is-active) {
   background-color: #FFFFFF;
   color: var(--text);
   border-color: var(--border-strong);
+}
+
+html[data-projector="true"] .fullscreen-btn.is-active {
+  background-color: #020617;
+  border-color: #020617;
+  color: #FFFFFF;
+}
+
+/* ==========================================================================
+   Simulation Fullscreen Mode (shows only stage & basic controls)
+   ========================================================================== */
+html[data-sim-fullscreen="true"],
+html[data-sim-fullscreen="true"] body {
+  overflow: hidden;
+}
+
+/* Hide secondary chrome & non-essential panels */
+html[data-sim-fullscreen="true"] .sim-topbar,
+html[data-sim-fullscreen="true"] .control-panel,
+html[data-sim-fullscreen="true"] .try-card,
+html[data-sim-fullscreen="true"] .site-credit,
+html[data-sim-fullscreen="true"] .stage-legend,
+html[data-sim-fullscreen="true"] .stage-hint,
+html[data-sim-fullscreen="true"] .rect-selector,
+html[data-sim-fullscreen="true"] #mobile-graph-slot {
+  display: none !important;
+}
+
+html[data-sim-fullscreen="true"] .sim-layout {
+  max-width: none;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  padding: 0;
+  margin: 0;
+  display: block;
+  gap: 0;
+}
+
+html[data-sim-fullscreen="true"] .stage-column {
+  width: 100%;
+  height: 100%;
+}
+
+html[data-sim-fullscreen="true"] .stage-card {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+}
+
+html[data-sim-fullscreen="true"] .stage-card .stage-canvas-wrap {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+html[data-sim-fullscreen="true"] .stage-card .circuit-wrap {
+  flex: 1 1 70%;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+}
+
+html[data-sim-fullscreen="true"] .stage-card .scope-section {
+  flex: 0 0 auto;
+  padding: 0.6rem 1rem 0.7rem;
+}
+
+html[data-sim-fullscreen="true"] .stage-card .scope-wrap {
+  height: clamp(130px, 23vh, 220px);
+}
+
+html[data-sim-fullscreen="true"] .stage-overlay-bottom {
+  justify-content: flex-end;
 }
 
 .stage-overlay-bottom-right {
@@ -928,6 +1053,66 @@ html[data-theme="dark"]:not([data-projector="true"]) .touch-slider::-webkit-slid
 
 html[data-theme="dark"]:not([data-projector="true"]) .touch-slider::-moz-range-thumb {
   border-color: #0F172A;
+}
+
+/* ==========================================================================
+   Synced Slider Scale Labels (align middle tick labels to true slider value)
+   ========================================================================== */
+.slider-scale.is-synced {
+  --slider-thumb-size: 28px;
+  position: relative;
+  display: block;
+  min-height: 1.35rem;
+  padding-top: 0.3rem;
+}
+
+html[data-projector="true"] .slider-scale.is-synced {
+  --slider-thumb-size: 32px;
+}
+
+.slider-scale.is-synced > span {
+  position: absolute;
+  top: 0.3rem;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.slider-scale.is-synced > span:first-child {
+  left: 0;
+  text-align: left;
+}
+
+.slider-scale.is-synced > span:last-child {
+  right: 0;
+  text-align: right;
+}
+
+.slider-scale.is-synced > span.slider-scale__mid {
+  left: calc(
+    var(--tick-pos, 0.5) * (100% - var(--slider-thumb-size)) +
+      var(--slider-thumb-size) / 2
+  );
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.slider-scale.is-synced > span.slider-scale__tick::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -0.45rem;
+  width: 1.5px;
+  height: 5px;
+  transform: translateX(-50%);
+  border-radius: 1px;
+  background-color: var(--border-strong);
+  pointer-events: none;
+}
+
+html[data-projector="true"] .slider-scale.is-synced > span.slider-scale__tick::before {
+  width: 2px;
+  height: 6px;
+  background-color: var(--text);
 }
 
 /* Card Body */
