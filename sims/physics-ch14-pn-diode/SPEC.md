@@ -1,4 +1,4 @@
-# Spec Sheet: PN Junction Diode (NCERT Class 12 Physics, Ch. 14)
+# Spec Sheet: PN Junction Diode (Class 12 Physics, Ch. 14)
 
 ## 1. Core Concept
 Show how an external bias voltage changes the **depletion layer width**, **carrier movement** (electrons & holes), and **current flow** across a silicon PN junction.

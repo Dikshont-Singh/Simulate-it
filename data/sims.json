@@ -1,7 +1,7 @@
 {
   "version": "1.0",
   "title": "Simulate It",
-  "description": "Free and open-source interactive 3D simulation catalog for NCERT classrooms.",
+  "description": "Free and open-source interactive 3D simulation catalog for classrooms.",
   "simulations": [
     {
       "id": "chemistry-ch04-vsepr",

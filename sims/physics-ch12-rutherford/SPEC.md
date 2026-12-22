@@ -1,4 +1,4 @@
-# Spec Sheet: Rutherford α-Particle Scattering (NCERT Class 12 Physics, Ch. 12)
+# Spec Sheet: Rutherford α-Particle Scattering (Class 12 Physics, Ch. 12)
 
 ## 1. Core Concept
 Demonstrate how alpha particles scatter off a dense, positively charged nucleus in Single Shot mode (exact unscreened Coulomb trajectories) and Continuous Beam mode (electron-cloud screened model showing most pass straight through).

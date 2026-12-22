@@ -1,4 +1,4 @@
-# Spec Sheet: Diode as a Rectifier (NCERT Class 12 Physics, Ch. 14)
+# Spec Sheet: Diode as a Rectifier (Class 12 Physics, Ch. 14)
 
 ## 1. Core Concept
 Show clearly how **1 diode (Half-Wave)**, **2 diodes (Center-Tap Full-Wave)**, and **4 diodes (Bridge Full-Wave)** convert a sinusoidal **AC input** into **pulsating DC output**, and how a **filter capacitor** smooths the output ripple.

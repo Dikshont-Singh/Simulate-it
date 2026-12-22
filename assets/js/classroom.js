@@ -27,7 +27,7 @@
     derivation:
       "Key equations and step-by-step derivations for the selected topic will be displayed in this box.",
     conceptPlaceholder:
-      "Bulleted NCERT takeaways will appear here once you choose a card."
+      "Bulleted key takeaways will appear here once you choose a card."
   };
 
   /* Minimal monochrome SVG icons for 16:9 placeholder thumbnails */
@@ -750,7 +750,7 @@
     if (concepts.length === 0) {
       const li = document.createElement("li");
       li.className = "concept-list__placeholder";
-      li.textContent = "NCERT takeaways for this topic are coming soon.";
+      li.textContent = "Key takeaways for this topic are coming soon.";
       refs.helpConcepts.appendChild(li);
     } else {
       concepts.forEach(function (point) {

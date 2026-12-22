@@ -7,7 +7,7 @@ Thank you for helping replace rote memorization with interactive 3D learning. Fo
 1. **Copy the template folder:**
    Duplicate `sims/_template/` and rename it using the format `<subject>-ch<number>-<topic>` (example: `sims/physics-ch10-wave-optics/`).
 2. **Write the spec first (`SPEC.md`):**
-   Document the NCERT chapter, core formulas, slider ranges, and 3 `"Try This in Class"` teacher questions before writing simulation code.
+   Document the chapter, core formulas, slider ranges, and 3 `"Try This in Class"` teacher questions before writing simulation code.
 3. **Build the simulation (`index.html`):**
    - Load shared classroom styles (`../../assets/css/classroom.css`) and helpers (`../../assets/js/classroom.js`).
    - Follow all smartboard and Projector Mode rules in `docs/DESIGN.md`.

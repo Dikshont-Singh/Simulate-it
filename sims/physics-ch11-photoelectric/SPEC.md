@@ -1,4 +1,4 @@
-# Spec Sheet: Photoelectric Effect (NCERT Class 12 Physics, Ch. 11)
+# Spec Sheet: Photoelectric Effect (Class 12 Physics, Ch. 11)
 
 ## 1. Core Concept
 Show clearly that **photon frequency ($\nu$)** determines *whether* electrons are ejected and *how fast* they move, while **light intensity** determines *how many* electrons are ejected per second (photoelectric current).

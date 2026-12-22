@@ -1,4 +1,4 @@
-# Spec Sheet: VSEPR Theory & Molecular Shapes (NCERT Class 11 Chemistry, Ch. 4)
+# Spec Sheet: VSEPR Theory & Molecular Shapes (Class 11 Chemistry, Ch. 4)
 
 ## 1. Core Concept
 Show clearly in 3D how **Bonding Pairs (BP)** and **Lone Pairs (LP)** around a central atom arrange themselves to minimize electrostatic repulsion, and how lone-pair lobes compress **bond angles**.

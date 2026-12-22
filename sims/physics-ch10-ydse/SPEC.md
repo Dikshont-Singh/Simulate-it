@@ -1,4 +1,4 @@
-# Spec Sheet: Young's Double Slit Experiment (NCERT Class 12 Physics, Ch. 10)
+# Spec Sheet: Young's Double Slit Experiment (Class 12 Physics, Ch. 10)
 
 ## 1. Core Concept
 Show how coherent light waves from two slits ($S_1$ and $S_2$) interfere constructively and destructively on a screen, and how **wavelength ($\lambda$)**, **slit separation ($d$)**, and **screen distance ($D$)** directly control the **fringe width ($\beta$)**.

@@ -6,7 +6,7 @@ Every simulation (Physics, Chemistry, or Math) follows these standards so teache
 - **Top-Left:** `← Back to Simulate It` button linking to `../../index.html`.
 - **Top-Right:** `Projector Mode` toggle button (persists via `localStorage`).
 - **Bottom / Side Panel:** Large touch-friendly sliders and live readout meter.
-- **Collapsible Card:** `"Try This in Class"` panel with exactly 3 NCERT-style questions.
+- **Collapsible Card:** `"Try This in Class"` panel with exactly 3 classroom practice questions.
 
 ## 2. Smartboard & Touch Targets
 - All sliders, buttons, and toggles must have a minimum height/touch target of **44px**.
