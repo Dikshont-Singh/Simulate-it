@@ -1,5 +1,3 @@
-# Contributing to Student Hope
-
 Thank you for helping replace rote memorization with interactive 3D learning. Follow these steps to add a new Physics, Chemistry, or Math simulation.
 
 ## How to Add a New Chapter
