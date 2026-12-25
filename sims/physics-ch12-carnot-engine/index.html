@@ -1,0 +1,2285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Carnot Heat Engine &amp; Efficiency Cycle — Simulate It</title>
+  <link rel="icon" type="image/png" href="../../websitelogo.png" />
+  <link rel="apple-touch-icon" href="../../websitelogo.png" />
+  <meta
+    name="description"
+    content="Interactive 4-stroke Carnot Heat Engine simulation with animated gas piston, hot/cold reservoirs, insulated pad, synchronized P–V loop, and live efficiency readout."
+  />
+  <link rel="stylesheet" href="../../assets/css/classroom.css" />
+  <script src="../../assets/js/classroom.js" defer></script>
+
+  <style>
+    /* Page-scoped styles for Carnot Heat Engine & Efficiency Cycle */
+    .sim-topbar {
+      background-color: var(--surface);
+      border-bottom: var(--border-width) solid var(--border);
+    }
+
+    .sim-topbar__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1rem;
+      padding-block: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-height: var(--touch-target);
+      padding: 0.5rem 0.95rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .back-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    .sim-heading {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .sim-heading__title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+    }
+
+    .sim-page {
+      flex: 1 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+      padding-block: 1.15rem 2rem;
+    }
+
+    /* Main Stage Card */
+    .stage-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Stroke Stepper Bar */
+    .stroke-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.45rem;
+      padding: 0.65rem 0.9rem;
+      border-bottom: var(--border-width) solid var(--border);
+      background-color: var(--surface);
+    }
+
+    .stroke-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 0.12rem;
+      min-height: var(--touch-target);
+      padding: 0.4rem 0.72rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border);
+      background-color: var(--surface-muted);
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      font-weight: 600;
+      line-height: 1.2;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .stroke-chip:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .stroke-chip__top {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      width: 100%;
+      font-weight: 700;
+    }
+
+    .stroke-chip__dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background-color: var(--stroke-color, var(--accent));
+    }
+
+    .stroke-chip__meta {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stroke-chip.is-active {
+      background-color: var(--surface);
+      color: var(--text);
+      border-color: var(--stroke-color, var(--accent));
+      box-shadow: 0 0 0 2px var(--stroke-glow, rgba(37, 99, 235, 0.2));
+    }
+
+    .stroke-chip.is-active .stroke-chip__meta {
+      color: var(--stroke-color, var(--accent));
+    }
+
+    .stroke-chip[data-stroke="1"] { --stroke-color: #DC2626; --stroke-glow: rgba(220, 38, 38, 0.22); }
+    .stroke-chip[data-stroke="2"] { --stroke-color: #D97706; --stroke-glow: rgba(217, 119, 6, 0.22); }
+    .stroke-chip[data-stroke="3"] { --stroke-color: #2563EB; --stroke-glow: rgba(37, 99, 235, 0.22); }
+    .stroke-chip[data-stroke="4"] { --stroke-color: #64748B; --stroke-glow: rgba(100, 116, 139, 0.25); }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .stroke-chip[data-stroke="1"] { --stroke-color: #F87171; }
+    html[data-theme="dark"]:not([data-projector="true"]) .stroke-chip[data-stroke="2"] { --stroke-color: #FBBF24; }
+    html[data-theme="dark"]:not([data-projector="true"]) .stroke-chip[data-stroke="3"] { --stroke-color: #60A5FA; }
+    html[data-theme="dark"]:not([data-projector="true"]) .stroke-chip[data-stroke="4"] { --stroke-color: #94A3B8; }
+
+    html[data-projector="true"] .stroke-chip[data-stroke="1"] { --stroke-color: #E60026; --stroke-glow: rgba(230, 0, 38, 0.25); }
+    html[data-projector="true"] .stroke-chip[data-stroke="2"] { --stroke-color: #B45309; --stroke-glow: rgba(255, 176, 0, 0.35); }
+    html[data-projector="true"] .stroke-chip[data-stroke="3"] { --stroke-color: #0055FF; --stroke-glow: rgba(0, 85, 255, 0.25); }
+    html[data-projector="true"] .stroke-chip[data-stroke="4"] { --stroke-color: #0F172A; --stroke-glow: rgba(15, 23, 42, 0.22); }
+    html[data-projector="true"] .stroke-chip.is-active {
+      background-color: var(--surface-muted);
+      border-width: 3px;
+    }
+
+    /* Two-Panel Canvas Grid */
+    .two-panel-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      border-bottom: var(--border-width) solid var(--border);
+    }
+
+    .panel-pane {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .panel-pane + .panel-pane {
+      border-left: var(--border-width) solid var(--border);
+    }
+
+    .pane-label-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.35rem 0.75rem;
+      padding: 0.5rem 0.9rem;
+      background-color: var(--surface-muted);
+      border-bottom: var(--border-width) solid var(--border);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.045em;
+      color: var(--text-muted);
+    }
+
+    .pane-legend {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem 0.7rem;
+      text-transform: none;
+      letter-spacing: 0;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .swatch-line {
+      width: 14px;
+      height: 3.5px;
+      border-radius: 2px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .canvas-host {
+      position: relative;
+      width: 100%;
+      height: clamp(340px, 50vh, 490px);
+      background-color: #F8FAFC;
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .canvas-host {
+      background-color: #0B1120;
+    }
+
+    html[data-projector="true"] .canvas-host {
+      background-color: #FFFFFF;
+    }
+
+    #engine-canvas,
+    #pv-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Stage Footer Action Bar */
+    .stage-footer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.65rem 1rem;
+      padding: 0.7rem 0.95rem;
+      background-color: var(--surface);
+    }
+
+    .transport-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .stage-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      min-height: var(--touch-target);
+      padding: 0.5rem 1rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+
+    .stage-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    .stage-btn--primary {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .stage-btn--primary:hover {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    html[data-projector="true"] .stage-btn {
+      border-color: #020617;
+      color: #020617;
+    }
+
+    html[data-projector="true"] .stage-btn--primary {
+      background-color: #0055FF;
+      border-color: #020617;
+      color: #FFFFFF;
+    }
+
+    .state-badges {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
+      padding: 0.32rem 0.72rem;
+      border-radius: var(--radius-pill);
+      background-color: var(--surface-muted);
+      border: var(--border-width) solid var(--border-strong);
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .live-pill__label {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Fullscreen fills cleanly */
+    html[data-sim-fullscreen="true"] .stage-card .two-panel-grid {
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    html[data-sim-fullscreen="true"] .stage-card .canvas-host {
+      flex: 1 1 auto;
+      height: auto;
+      min-height: 260px;
+    }
+
+    /* Controls & Readout Grid */
+    .lower-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 1.15rem;
+      align-items: start;
+    }
+
+    .panel-card {
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 1.15rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .panel-card__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.4rem 0.8rem;
+    }
+
+    .panel-card__title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .formula-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--accent);
+      background-color: var(--accent-soft);
+      border: var(--border-width) solid var(--accent-soft-border);
+      border-radius: var(--radius-sm);
+      padding: 0.22rem 0.55rem;
+      white-space: nowrap;
+    }
+
+    html[data-projector="true"] .formula-tag {
+      color: #020617;
+      background-color: #DBEAFE;
+      border-color: #020617;
+    }
+
+    /* Touch-Friendly Sliders */
+    .slider-block {
+      display: flex;
+      flex-direction: column;
+      gap: 0.28rem;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .slider-label {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .temp-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .slider-value {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      padding: 0.14rem 0.55rem;
+      border-radius: var(--radius-sm);
+      background-color: var(--surface-muted);
+      border: var(--border-width) solid var(--border);
+      min-width: 4.8rem;
+      text-align: center;
+    }
+
+    .touch-slider {
+      width: 100%;
+      min-height: var(--touch-target);
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .touch-slider--hot { accent-color: #DC2626; }
+    .touch-slider--cold { accent-color: #2563EB; }
+
+    html[data-projector="true"] .touch-slider--hot { accent-color: #E60026; }
+    html[data-projector="true"] .touch-slider--cold { accent-color: #0055FF; }
+
+    .slider-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      margin-top: -0.25rem;
+    }
+
+    .clamp-note {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* Efficiency & Energy Split Readout */
+    .efficiency-hero {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.8rem 1rem;
+      border-radius: var(--radius-md);
+      background-color: var(--accent-soft);
+      border: var(--border-width) solid var(--accent-soft-border);
+    }
+
+    html[data-projector="true"] .efficiency-hero {
+      background-color: #EFF6FF;
+      border: 2px solid #020617;
+    }
+
+    .efficiency-hero__label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+    }
+
+    .efficiency-hero__title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .efficiency-hero__eq {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .efficiency-hero__value {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    html[data-projector="true"] .efficiency-hero__value {
+      color: #0055FF;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.65rem;
+    }
+
+    .metric-box {
+      padding: 0.68rem 0.78rem;
+      border-radius: var(--radius-md);
+      background-color: var(--surface-muted);
+      border: var(--border-width) solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .metric-box__label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
+    }
+
+    .metric-box__val {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-box__sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Visual Energy Split Bar */
+    .energy-split {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .energy-split__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .energy-bar-track {
+      display: flex;
+      width: 100%;
+      height: 28px;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface-muted);
+    }
+
+    .energy-bar__seg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: width 120ms ease;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .energy-bar__seg--work {
+      background-color: #16A34A;
+    }
+
+    .energy-bar__seg--qc {
+      background-color: #2563EB;
+    }
+
+    html[data-projector="true"] .energy-bar__seg--work {
+      background-color: #15803D;
+    }
+
+    html[data-projector="true"] .energy-bar__seg--qc {
+      background-color: #0055FF;
+    }
+
+    .energy-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.1rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .energy-legend__item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .constants-note {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      padding-top: 0.45rem;
+      border-top: var(--border-width) solid var(--border);
+    }
+
+    /* Collapsible Try This in Class */
+    .try-card {
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .try-card__summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      min-height: 52px;
+      padding: 0.75rem 1.25rem;
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--text);
+      transition: background-color 140ms ease;
+    }
+
+    .try-card__summary:hover {
+      background-color: var(--surface-muted);
+    }
+
+    .try-card__summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .try-card__chevron {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .try-card[open] .try-card__chevron::after {
+      content: " ▴";
+    }
+
+    .try-card:not([open]) .try-card__chevron::after {
+      content: " ▾";
+    }
+
+    .try-card__body {
+      padding: 0 1.25rem 1.25rem;
+      border-top: var(--border-width) solid var(--border);
+    }
+
+    .try-list {
+      margin: 0.9rem 0 0;
+      padding-left: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.68rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    /* Responsive Stacked Layout */
+    @media (max-width: 980px) {
+      .two-panel-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .panel-pane + .panel-pane {
+        border-left: 0;
+        border-top: var(--border-width) solid var(--border);
+      }
+
+      .canvas-host {
+        height: clamp(320px, 44vh, 420px);
+      }
+
+      .lower-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .stroke-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .efficiency-hero__value {
+        font-size: 1.65rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Fixed Design Corners Top Bar -->
+  <header class="sim-topbar">
+    <div class="container sim-topbar__inner">
+      <a href="../../index.html" class="back-btn">← Back to Simulate It</a>
+
+      <div class="sim-heading">
+        <img src="../../websitelogo.png" alt="Simulate It" class="sim-brand-logo" />
+        <h1 class="sim-heading__title">Carnot Heat Engine &amp; Efficiency Cycle</h1>
+        <span class="badge badge--chapter">Physics · Class 11 · Ch 12</span>
+      </div>
+
+      <div class="topbar-controls">
+        <button
+          type="button"
+          id="theme-toggle"
+          class="theme-toggle"
+          aria-pressed="false"
+          aria-label="Switch to dark mode"
+        >
+          <span class="theme-toggle__icon" aria-hidden="true">🌙</span>
+          <span class="theme-toggle__label">Dark Mode</span>
+        </button>
+
+        <button
+          type="button"
+          id="projector-toggle"
+          class="projector-toggle"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="13" rx="2" />
+            <path d="M8 21h8" />
+            <path d="M12 17v4" />
+          </svg>
+          <span class="projector-toggle__label">Projector Mode</span>
+          <span class="projector-toggle__state" id="projector-state">Off</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container sim-page">
+    <!-- Main Two-Panel Smartboard Stage -->
+    <section class="stage-card" aria-label="Carnot Heat Engine interactive stage">
+      <!-- Stroke Indicator / Quick Jump Bar -->
+      <div class="stroke-bar" role="group" aria-label="Active Carnot cycle stroke">
+        <button type="button" class="stroke-chip is-active" data-stroke="1" aria-pressed="true">
+          <span class="stroke-chip__top">
+            <span class="stroke-chip__dot" aria-hidden="true"></span>
+            <span>1. Isothermal Exp</span>
+          </span>
+          <span class="stroke-chip__meta">A → B · Hot Source (+Q<sub>H</sub>)</span>
+        </button>
+        <button type="button" class="stroke-chip" data-stroke="2" aria-pressed="false">
+          <span class="stroke-chip__top">
+            <span class="stroke-chip__dot" aria-hidden="true"></span>
+            <span>2. Adiabatic Exp</span>
+          </span>
+          <span class="stroke-chip__meta">B → C · Insulated (Q = 0)</span>
+        </button>
+        <button type="button" class="stroke-chip" data-stroke="3" aria-pressed="false">
+          <span class="stroke-chip__top">
+            <span class="stroke-chip__dot" aria-hidden="true"></span>
+            <span>3. Isothermal Comp</span>
+          </span>
+          <span class="stroke-chip__meta">C → D · Cold Sink (−Q<sub>C</sub>)</span>
+        </button>
+        <button type="button" class="stroke-chip" data-stroke="4" aria-pressed="false">
+          <span class="stroke-chip__top">
+            <span class="stroke-chip__dot" aria-hidden="true"></span>
+            <span>4. Adiabatic Comp</span>
+          </span>
+          <span class="stroke-chip__meta">D → A · Insulated (Q = 0)</span>
+        </button>
+      </div>
+
+      <!-- Side-by-Side Responsive Canvases -->
+      <div class="two-panel-grid">
+        <div class="panel-pane">
+          <div class="pane-label-bar">
+            <span>Carnot Piston Engine</span>
+            <span class="pane-legend" id="base-status-label">On Hot Reservoir (T<sub>H</sub>)</span>
+          </div>
+          <div class="canvas-host">
+            <canvas id="engine-canvas" aria-label="Animated Carnot gas piston cylinder with bouncing particles and switching thermal reservoir"></canvas>
+          </div>
+        </div>
+
+        <div class="panel-pane">
+          <div class="pane-label-bar">
+            <span>Synchronized P–V Loop</span>
+            <span class="pane-legend">
+              <span class="legend-item"><span class="swatch-line" style="background:#DC2626"></span>Isoth. Exp</span>
+              <span class="legend-item"><span class="swatch-line" style="background:#D97706"></span>Adiab. Exp</span>
+              <span class="legend-item"><span class="swatch-line" style="background:#2563EB"></span>Isoth. Comp</span>
+              <span class="legend-item"><span class="swatch-line" style="background:#64748B"></span>Adiab. Comp</span>
+            </span>
+          </div>
+          <div class="canvas-host">
+            <canvas id="pv-canvas" aria-label="Pressure versus Volume Carnot cycle loop with shaded net work area and live state marker"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transport Buttons & Live Gas State -->
+      <div class="stage-footer-bar">
+        <div class="transport-group">
+          <button type="button" id="play-pause-btn" class="stage-btn stage-btn--primary" aria-pressed="true">
+            ⏸ Pause
+          </button>
+          <button type="button" id="step-stroke-btn" class="stage-btn">
+            ⏭ Step Stroke
+          </button>
+          <button type="button" id="reset-btn" class="stage-btn">
+            ↺ Reset
+          </button>
+        </div>
+
+        <div class="state-badges" aria-live="off">
+          <span class="live-pill"><span class="live-pill__label">T</span> <span id="readout-T">600 K</span></span>
+          <span class="live-pill"><span class="live-pill__label">P</span> <span id="readout-P">4.99 MPa</span></span>
+          <span class="live-pill"><span class="live-pill__label">V</span> <span id="readout-V">1.00 L</span></span>
+          <div class="stage-actions"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls & Live Readout Section -->
+    <div class="lower-grid">
+      <!-- Left: Touch-Friendly Controls -->
+      <section class="panel-card" aria-label="Temperature and speed controls">
+        <div class="panel-card__head">
+          <h2 class="panel-card__title">Engine Controls</h2>
+          <span class="formula-tag">η = 1 − T<sub>C</sub> / T<sub>H</sub></span>
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-row">
+            <label for="th-slider" class="slider-label">
+              <span class="temp-dot" style="background:#DC2626" aria-hidden="true"></span>
+              Hot Reservoir (T<sub>H</sub>)
+            </label>
+            <span id="th-value" class="slider-value">600 K</span>
+          </div>
+          <input id="th-slider" class="touch-slider touch-slider--hot" type="range" min="400" max="900" step="10" value="600" />
+          <div class="slider-scale"><span>400 K</span><span>650 K</span><span>900 K</span></div>
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-row">
+            <label for="tc-slider" class="slider-label">
+              <span class="temp-dot" style="background:#2563EB" aria-hidden="true"></span>
+              Cold Sink (T<sub>C</sub>)
+            </label>
+            <span id="tc-value" class="slider-value">300 K</span>
+          </div>
+          <input id="tc-slider" class="touch-slider touch-slider--cold" type="range" min="200" max="500" step="10" value="300" />
+          <div class="slider-scale"><span>200 K</span><span>350 K</span><span>500 K</span></div>
+          <span class="clamp-note" id="clamp-note">Rule: T<sub>C</sub> stays at least 50 K below T<sub>H</sub> (max allowed: 500 K).</span>
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-row">
+            <label for="speed-slider" class="slider-label">Cycle Speed</label>
+            <span id="speed-value" class="slider-value">1.00×</span>
+          </div>
+          <input id="speed-slider" class="touch-slider" type="range" min="0.25" max="2.0" step="0.05" value="1.0" />
+          <div class="slider-scale"><span>0.25×</span><span>1.0×</span><span>2.0×</span></div>
+        </div>
+      </section>
+
+      <!-- Right: Live Efficiency & Energy Split Readout -->
+      <section class="panel-card" aria-label="Efficiency and energy per cycle readout">
+        <div class="panel-card__head">
+          <h2 class="panel-card__title">Live Readout &amp; Energy Split</h2>
+          <span class="formula-tag" id="active-stroke-tag">Stroke 1 of 4</span>
+        </div>
+
+        <div class="efficiency-hero">
+          <div class="efficiency-hero__label">
+            <span class="efficiency-hero__title">Carnot Efficiency (η)</span>
+            <span class="efficiency-hero__eq" id="eff-formula-live">1 − (300 / 600) = 0.500</span>
+          </div>
+          <span class="efficiency-hero__value" id="readout-eta">50.0%</span>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <span class="metric-box__label"><span class="temp-dot" style="background:#DC2626"></span>Heat In (Q<sub>H</sub>)</span>
+            <span class="metric-box__val" id="readout-qh">3,458 J</span>
+            <span class="metric-box__sub">100% of input</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-box__label"><span class="temp-dot" style="background:#16A34A"></span>Net Work (W)</span>
+            <span class="metric-box__val" id="readout-w">1,729 J</span>
+            <span class="metric-box__sub" id="readout-w-pct">50.0% of Q<sub>H</sub></span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-box__label"><span class="temp-dot" style="background:#2563EB"></span>Heat Out (Q<sub>C</sub>)</span>
+            <span class="metric-box__val" id="readout-qc">1,729 J</span>
+            <span class="metric-box__sub" id="readout-qc-pct">50.0% of Q<sub>H</sub></span>
+          </div>
+        </div>
+
+        <div class="energy-split">
+          <div class="energy-split__header">
+            <span>Per-Cycle Energy Split (Q<sub>H</sub> = W + Q<sub>C</sub>)</span>
+            <span id="split-check">1,729 + 1,729 = 3,458 J</span>
+          </div>
+          <div class="energy-bar-track" role="img" id="energy-bar-track" aria-label="Energy split bar showing net work output and heat rejected">
+            <div class="energy-bar__seg energy-bar__seg--work" id="bar-work" style="width: 50%">W 50%</div>
+            <div class="energy-bar__seg energy-bar__seg--qc" id="bar-qc" style="width: 50%">Q<sub>C</sub> 50%</div>
+          </div>
+          <div class="energy-legend">
+            <span class="energy-legend__item"><span class="temp-dot" style="background:#16A34A"></span>Useful Work (W)</span>
+            <span class="energy-legend__item"><span class="temp-dot" style="background:#2563EB"></span>Rejected to Cold Sink (Q<sub>C</sub>)</span>
+          </div>
+        </div>
+
+        <p class="constants-note">
+          Model: Monatomic ideal gas · <strong>n = 1 mol</strong> · <strong>γ = 5/3</strong> ·
+          <strong>R = 8.314 J/(mol·K)</strong> · <strong>V<sub>A</sub> = 1.0 L</strong>,
+          <strong>V<sub>B</sub> / V<sub>A</sub> = 2.0</strong>.
+          Enclosed area on the P–V loop equals net work <strong>W</strong>.
+        </p>
+      </section>
+    </div>
+
+    <!-- Collapsible "Try This in Class" Card -->
+    <details class="try-card">
+      <summary class="try-card__summary">
+        <span>Try This in Class</span>
+        <span class="try-card__chevron">3 Practice Questions</span>
+      </summary>
+      <div class="try-card__body">
+        <ol class="try-list">
+          <li>
+            Raise <strong>T<sub>H</sub></strong> from <code>600 K</code> to <code>800 K</code> while keeping
+            <strong>T<sub>C</sub> = 300 K</strong>. What happens to the <strong>enclosed area</strong> on the
+            P–V loop and the <strong>efficiency</strong>?
+          </li>
+          <li>
+            Click <strong>Step Stroke</strong> to stop on Stroke 2 (<strong>Adiabatic Expansion</strong>).
+            Why do the gas particles slow down and turn cooler even though no heat leaves the cylinder?
+          </li>
+          <li>
+            Why can no Carnot engine operating at room temperature (<strong>T<sub>C</sub> ≈ 300 K</strong>)
+            ever achieve <code>100%</code> efficiency?
+          </li>
+        </ol>
+      </div>
+    </details>
+  </main>
+
+  <footer class="site-credit">
+    Built by <strong>Dikshant Singh</strong> ·
+    <a href="https://github.com/Dikshont-Singh/simulate-it" target="_blank" rel="noopener noreferrer">GitHub</a>
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ------------------------------------------------------------------
+         Physical Constants (Monatomic Ideal Gas)
+         ------------------------------------------------------------------ */
+      const N_MOL = 1.0;
+      const R_GAS = 8.314;           // J / (mol·K)
+      const GAMMA = 5 / 3;           // Monatomic gas
+      const GM1 = GAMMA - 1;         // 2/3
+      const INV_GM1 = 1 / GM1;       // 3/2
+      const V_A = 1.0;               // L (= 0.001 m³)
+      const EXP_RATIO = 2.0;         // V_B / V_A
+      const V_B = V_A * EXP_RATIO;   // 2.0 L
+      const LN_RATIO = Math.log(EXP_RATIO);
+      const MIN_GAP = 50;            // Enforce TC <= TH - 50 K
+
+      const TH_MIN = 400, TH_MAX = 900;
+      const TC_MIN = 200, TC_MAX = 500;
+      const V_ABS_MAX = V_B * Math.pow(TH_MAX / TC_MIN, INV_GM1); // ~19.09 L
+      const BASE_CYCLE_SECONDS = 12.0; // Full 4-stroke cycle at 1.0x speed
+      const PARTICLE_COUNT = 45;
+
+      /* ------------------------------------------------------------------
+         DOM Elements
+         ------------------------------------------------------------------ */
+      const engineCanvas = document.getElementById("engine-canvas");
+      const pvCanvas = document.getElementById("pv-canvas");
+      const engineCtx = engineCanvas.getContext("2d");
+      const pvCtx = pvCanvas.getContext("2d");
+
+      const playPauseBtn = document.getElementById("play-pause-btn");
+      const stepStrokeBtn = document.getElementById("step-stroke-btn");
+      const resetBtn = document.getElementById("reset-btn");
+
+      const thSlider = document.getElementById("th-slider");
+      const tcSlider = document.getElementById("tc-slider");
+      const speedSlider = document.getElementById("speed-slider");
+
+      const thValueEl = document.getElementById("th-value");
+      const tcValueEl = document.getElementById("tc-value");
+      const speedValueEl = document.getElementById("speed-value");
+      const clampNoteEl = document.getElementById("clamp-note");
+
+      const baseStatusLabel = document.getElementById("base-status-label");
+      const activeStrokeTag = document.getElementById("active-stroke-tag");
+      const strokeChips = Array.prototype.slice.call(document.querySelectorAll(".stroke-chip"));
+
+      const readoutT = document.getElementById("readout-T");
+      const readoutP = document.getElementById("readout-P");
+      const readoutV = document.getElementById("readout-V");
+
+      const readoutEta = document.getElementById("readout-eta");
+      const effFormulaLive = document.getElementById("eff-formula-live");
+      const readoutQH = document.getElementById("readout-qh");
+      const readoutW = document.getElementById("readout-w");
+      const readoutQC = document.getElementById("readout-qc");
+      const readoutWPct = document.getElementById("readout-w-pct");
+      const readoutQCPct = document.getElementById("readout-qc-pct");
+      const splitCheck = document.getElementById("split-check");
+      const barWork = document.getElementById("bar-work");
+      const barQC = document.getElementById("bar-qc");
+      const energyBarTrack = document.getElementById("energy-bar-track");
+
+      /* ------------------------------------------------------------------
+         Simulation State
+         ------------------------------------------------------------------ */
+      const state = {
+        TH: 600,
+        TC: 300,
+        speed: 1.0,
+        playing: true,
+        cycleProgress: 0.0,   // [0, 4) — 0..1: A->B, 1..2: B->C, 2..3: C->D, 3..4: D->A
+        elapsed: 0.0,         // Continuous clock for arrow animations
+        lastFrameTime: 0,
+        lastStroke: 1,
+        // Current derived geometry bounds for particles (in CSS pixels)
+        box: { x: 0, yTop: 0, yBottom: 0, w: 120 },
+        pvAxisVMax: 11.0,     // Smoothly adapts only when VC exceeds 10.6 L
+        // Canvas sizes (CSS px)
+        engW: 480,
+        engH: 400,
+        pvW: 520,
+        pvH: 400
+      };
+
+      /* ------------------------------------------------------------------
+         Theme Palette Helper (Light / Dark / Projector)
+         ------------------------------------------------------------------ */
+      function getMode() {
+        if (document.documentElement.getAttribute("data-projector") === "true") {
+          return "projector";
+        }
+        return document.documentElement.getAttribute("data-theme") === "dark"
+          ? "dark"
+          : "light";
+      }
+
+      function getPalette() {
+        const mode = getMode();
+        if (mode === "projector") {
+          return {
+            mode: "projector",
+            bg: "#FFFFFF",
+            text: "#020617",
+            textMuted: "#1E293B",
+            grid: "#CBD5E1",
+            axis: "#020617",
+            wall: "#020617",
+            wallFill: "#E2E8F0",
+            pistonFill: "#475569",
+            pistonTop: "#1E293B",
+            pistonRod: "#334155",
+            chamberTintAlpha: 0.16,
+            isothExp: "#E60026",
+            adiabExp: "#B45309",
+            isothComp: "#0055FF",
+            adiabComp: "#0F172A",
+            workFill: "rgba(21, 128, 61, 0.22)",
+            workText: "#14532D",
+            refIsotherm: "rgba(15, 23, 42, 0.28)",
+            hotCore: "#E60026",
+            hotGlow: "rgba(230, 0, 38, 0.32)",
+            coldCore: "#0055FF",
+            coldGlow: "rgba(0, 85, 255, 0.30)",
+            padBg: "#CBD5E1",
+            padHatch: "#334155",
+            padBorder: "#020617",
+            lineW: 4.0,
+            axisW: 2.6,
+            dotStroke: "#020617",
+            badgeBg: "#FFFFFF",
+            badgeBorder: "#020617",
+            dotRadius: 8
+          };
+        }
+        if (mode === "dark") {
+          return {
+            mode: "dark",
+            bg: "#0B1120",
+            text: "#F8FAFC",
+            textMuted: "#94A3B8",
+            grid: "rgba(148, 163, 184, 0.18)",
+            axis: "#CBD5E1",
+            wall: "#CBD5E1",
+            wallFill: "#334155",
+            pistonFill: "#64748B",
+            pistonTop: "#94A3B8",
+            pistonRod: "#94A3B8",
+            chamberTintAlpha: 0.2,
+            isothExp: "#F87171",
+            adiabExp: "#FBBF24",
+            isothComp: "#60A5FA",
+            adiabComp: "#94A3B8",
+            workFill: "rgba(34, 197, 94, 0.22)",
+            workText: "#86EFAC",
+            refIsotherm: "rgba(148, 163, 184, 0.30)",
+            hotCore: "#EF4444",
+            hotGlow: "rgba(248, 113, 113, 0.38)",
+            coldCore: "#3B82F6",
+            coldGlow: "rgba(96, 165, 250, 0.38)",
+            padBg: "#334155",
+            padHatch: "#94A3B8",
+            padBorder: "#CBD5E1",
+            lineW: 3.2,
+            axisW: 1.8,
+            dotStroke: "#0B1120",
+            badgeBg: "#1E293B",
+            badgeBorder: "#475569",
+            dotRadius: 6.5
+          };
+        }
+        return {
+          mode: "light",
+          bg: "#F8FAFC",
+          text: "#0F172A",
+          textMuted: "#475569",
+          grid: "#E2E8F0",
+          axis: "#334155",
+          wall: "#334155",
+          wallFill: "#CBD5E1",
+          pistonFill: "#64748B",
+          pistonTop: "#475569",
+          pistonRod: "#475569",
+          chamberTintAlpha: 0.14,
+          isothExp: "#DC2626",
+          adiabExp: "#D97706",
+          isothComp: "#2563EB",
+          adiabComp: "#64748B",
+          workFill: "rgba(22, 163, 74, 0.18)",
+          workText: "#166534",
+          refIsotherm: "rgba(71, 85, 105, 0.26)",
+          hotCore: "#DC2626",
+          hotGlow: "rgba(220, 38, 38, 0.26)",
+          coldCore: "#2563EB",
+          coldGlow: "rgba(37, 99, 235, 0.24)",
+          padBg: "#E2E8F0",
+          padHatch: "#64748B",
+          padBorder: "#475569",
+          lineW: 3.0,
+          axisW: 1.8,
+          dotStroke: "#FFFFFF",
+          badgeBg: "#FFFFFF",
+          badgeBorder: "#94A3B8",
+          dotRadius: 6.5
+        };
+      }
+
+      /* Smooth blue (200 K) -> amber/orange (550 K) -> bright red-orange (900 K) */
+      function tempToRgb(T) {
+        const t = Math.max(0, Math.min(1, (T - 200) / (900 - 200)));
+        const stops = [
+          { t: 0.0,  r: 37,  g: 99,  b: 235 }, // cool blue
+          { t: 0.28, r: 14,  g: 165, b: 233 }, // cyan-blue
+          { t: 0.55, r: 245, g: 158, b: 11  }, // warm amber
+          { t: 0.78, r: 249, g: 115, b: 22  }, // orange
+          { t: 1.0,  r: 220, g: 38,  b: 38  }  // hot red
+        ];
+        for (let i = 0; i < stops.length - 1; i++) {
+          const a = stops[i];
+          const b = stops[i + 1];
+          if (t >= a.t && t <= b.t) {
+            const f = (t - a.t) / (b.t - a.t);
+            return {
+              r: Math.round(a.r + (b.r - a.r) * f),
+              g: Math.round(a.g + (b.g - a.g) * f),
+              b: Math.round(a.b + (b.b - a.b) * f)
+            };
+          }
+        }
+        return stops[stops.length - 1];
+      }
+
+      function tempToColor(T, alpha) {
+        const c = tempToRgb(T);
+        if (alpha === undefined) return "rgb(" + c.r + "," + c.g + "," + c.b + ")";
+        return "rgba(" + c.r + "," + c.g + "," + c.b + "," + alpha + ")";
+      }
+
+      /* ------------------------------------------------------------------
+         Exact Carnot Cycle Thermodynamics
+         ------------------------------------------------------------------ */
+      function computeCycle(TH, TC) {
+        const rAd = Math.pow(TH / TC, INV_GM1);
+        const VC = V_B * rAd;
+        const VD = V_A * rAd;
+
+        // Pressure in kPa (since n*R*T / V[L] = kPa)
+        const PA = (N_MOL * R_GAS * TH) / V_A;
+        const PB = (N_MOL * R_GAS * TH) / V_B;
+        const PC = (N_MOL * R_GAS * TC) / VC;
+        const PD = (N_MOL * R_GAS * TC) / VD;
+
+        const eta = 1 - TC / TH;
+        const QH = N_MOL * R_GAS * TH * LN_RATIO;
+        const W = eta * QH;
+        const QC = QH - W;
+
+        return {
+          TH, TC,
+          VA: V_A, VB: V_B, VC, VD,
+          PA, PB, PC, PD,
+          eta, QH, W, QC
+        };
+      }
+
+      function evaluateState(cyc, progress) {
+        const s = ((progress % 4) + 4) % 4;
+        const stroke = Math.floor(s) + 1; // 1..4
+        const u = s - Math.floor(s);
+        let V, T, P;
+
+        if (stroke === 1) {
+          // Isothermal Expansion: A -> B at TH
+          V = cyc.VA * Math.pow(cyc.VB / cyc.VA, u);
+          T = cyc.TH;
+          P = (N_MOL * R_GAS * T) / V;
+        } else if (stroke === 2) {
+          // Adiabatic Expansion: B -> C
+          V = cyc.VB * Math.pow(cyc.VC / cyc.VB, u);
+          T = cyc.TH * Math.pow(cyc.VB / V, GM1);
+          P = (N_MOL * R_GAS * T) / V;
+        } else if (stroke === 3) {
+          // Isothermal Compression: C -> D at TC
+          V = cyc.VC * Math.pow(cyc.VD / cyc.VC, u);
+          T = cyc.TC;
+          P = (N_MOL * R_GAS * T) / V;
+        } else {
+          // Adiabatic Compression: D -> A
+          V = cyc.VD * Math.pow(cyc.VA / cyc.VD, u);
+          T = cyc.TC * Math.pow(cyc.VD / V, GM1);
+          P = (N_MOL * R_GAS * T) / V;
+        }
+
+        return { s, stroke, u, V, P, T };
+      }
+
+      /* ------------------------------------------------------------------
+         Particles (stored in normalized [0..1] chamber coords for smooth resize)
+         ------------------------------------------------------------------ */
+      const particles = [];
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const angle = (i * 2.3999632297) + (Math.random() - 0.5) * 0.45;
+        const speedSpread = 0.68 + Math.random() * 0.68; // pseudo Maxwell-Boltzmann
+        particles.push({
+          nx: 0.08 + Math.random() * 0.84,
+          ny: 0.1 + Math.random() * 0.8,
+          ux: Math.cos(angle) * speedSpread,
+          uy: Math.sin(angle) * speedSpread,
+          radius: 3.6 + (i % 3) * 0.7
+        });
+      }
+
+      function stepParticles(dt, T, chamberW, chamberH) {
+        if (chamberW <= 10 || chamberH <= 10) return;
+        // RMS speed scales with sqrt(T); reference speed at 300 K looks lively & readable
+        const pxSpeed = 108 * Math.sqrt(T / 300);
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          const padX = (p.radius + 2) / chamberW;
+          const padY = (p.radius + 2) / chamberH;
+
+          p.nx += (p.ux * pxSpeed * dt) / chamberW;
+          p.ny += (p.uy * pxSpeed * dt) / chamberH;
+
+          if (p.nx < padX) {
+            p.nx = padX;
+            p.ux = Math.abs(p.ux);
+          } else if (p.nx > 1 - padX) {
+            p.nx = 1 - padX;
+            p.ux = -Math.abs(p.ux);
+          }
+
+          if (p.ny < padY) {
+            p.ny = padY;
+            p.uy = Math.abs(p.uy);
+          } else if (p.ny > 1 - padY) {
+            p.ny = 1 - padY;
+            p.uy = -Math.abs(p.uy);
+          }
+        }
+      }
+
+      /* ------------------------------------------------------------------
+         Canvas Sizing (HiDPI crisp rendering)
+         ------------------------------------------------------------------ */
+      function resizeCanvas(canvas, ctx) {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const w = Math.max(200, Math.round(rect.width));
+        const h = Math.max(200, Math.round(rect.height));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { w, h };
+      }
+
+      function handleResize() {
+        const eSize = resizeCanvas(engineCanvas, engineCtx);
+        state.engW = eSize.w;
+        state.engH = eSize.h;
+        const pSize = resizeCanvas(pvCanvas, pvCtx);
+        state.pvW = pSize.w;
+        state.pvH = pSize.h;
+      }
+
+      /* ------------------------------------------------------------------
+         Drawing Helper: Rounded Rect
+         ------------------------------------------------------------------ */
+      function roundRectPath(ctx, x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+      }
+
+      function drawArrow(ctx, x1, y1, x2, y2, color, lineW, headSize) {
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = lineW;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headSize * Math.cos(angle - Math.PI / 6), y2 - headSize * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - headSize * Math.cos(angle + Math.PI / 6), y2 - headSize * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawSubText(ctx, segments, x, y, fontPx, weight, color, align) {
+        const mainFont = weight + " " + fontPx + "px Inter, system-ui, sans-serif";
+        const subFont = weight + " " + Math.round(fontPx * 0.74) + "px Inter, system-ui, sans-serif";
+        const subOffset = Math.round(fontPx * 0.24);
+        let totalW = 0;
+        const widths = [];
+        for (let i = 0; i < segments.length; i++) {
+          ctx.font = segments[i].sub ? subFont : mainFont;
+          const w = ctx.measureText(segments[i].t).width;
+          widths.push(w);
+          totalW += w;
+        }
+        let cx = x;
+        if (align === "center") cx = x - totalW / 2;
+        else if (align === "right") cx = x - totalW;
+
+        ctx.fillStyle = color;
+        ctx.textAlign = "left";
+        for (let i = 0; i < segments.length; i++) {
+          ctx.font = segments[i].sub ? subFont : mainFont;
+          ctx.fillText(segments[i].t, cx, segments[i].sub ? y + subOffset : y);
+          cx += widths[i];
+        }
+      }
+
+      /* ------------------------------------------------------------------
+         Render Left Panel: Carnot Piston Engine
+         ------------------------------------------------------------------ */
+      function drawEngine(cyc, gas, pal) {
+        const ctx = engineCtx;
+        const w = state.engW;
+        const h = state.engH;
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = pal.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        const isProj = pal.mode === "projector";
+        const cx = w * 0.5;
+        const cylW = Math.min(240, Math.max(150, w * 0.46));
+        const wallT = isProj ? 10 : 8;
+        const innerX = cx - cylW / 2;
+
+        // Vertical layout
+        const rodTopLimit = 22;
+        const baseH = 56;
+        const baseY = h - baseH - 22;
+        const cylBottomY = baseY - 12; // Small gap/seat resting on base
+        const cylInnerH = Math.max(150, Math.min(260, cylBottomY - rodTopLimit - 52));
+        const cylTopY = cylBottomY - cylInnerH;
+
+        // Log-scaled chamber height fraction so 1.0 L looks roomy & 19 L fits inside cylinder
+        const logNorm =
+          (Math.log(gas.V) - Math.log(V_A)) / (Math.log(V_ABS_MAX) - Math.log(V_A));
+        const heightFrac = 0.23 + 0.71 * Math.max(0, Math.min(1, logNorm));
+        const chamberH = cylInnerH * heightFrac;
+        const pistonH = 22;
+        const pistonBottomY = cylBottomY - chamberH;
+        const pistonTopY = pistonBottomY - pistonH;
+
+        // Save chamber bounds for reference
+        state.box.x = innerX;
+        state.box.yTop = pistonBottomY;
+        state.box.yBottom = cylBottomY;
+        state.box.w = cylW;
+
+        // 1. Subtle gas chamber glow tinted by current temperature
+        ctx.fillStyle = tempToColor(gas.T, pal.chamberTintAlpha);
+        ctx.fillRect(innerX, pistonBottomY, cylW, chamberH);
+
+        // 2. Heat-exchange base underneath the cylinder
+        const baseW = cylW + wallT * 2 + 44;
+        const baseX = cx - baseW / 2;
+        const baseTopY = cylBottomY;
+
+        if (gas.stroke === 1) {
+          // HOT RESERVOIR (TH)
+          const glowGrad = ctx.createLinearGradient(0, baseTopY - 8, 0, baseTopY + baseH + 10);
+          glowGrad.addColorStop(0, pal.hotGlow);
+          glowGrad.addColorStop(1, "rgba(220,38,38,0)");
+          ctx.fillStyle = glowGrad;
+          ctx.fillRect(baseX - 10, baseTopY - 12, baseW + 20, baseH + 22);
+
+          roundRectPath(ctx, baseX, baseTopY, baseW, baseH, 10);
+          const hotGrad = ctx.createLinearGradient(0, baseTopY, 0, baseTopY + baseH);
+          hotGrad.addColorStop(0, isProj ? "#E60026" : "#EF4444");
+          hotGrad.addColorStop(1, isProj ? "#991B1B" : "#B91C1C");
+          ctx.fillStyle = hotGrad;
+          ctx.fill();
+          ctx.lineWidth = isProj ? 2.8 : 1.8;
+          ctx.strokeStyle = isProj ? "#020617" : "#7F1D1D";
+          ctx.stroke();
+
+          ctx.textBaseline = "middle";
+          drawSubText(
+            ctx,
+            [{ t: "HOT RESERVOIR · T" }, { t: "H", sub: true }, { t: " = " + cyc.TH + " K" }],
+            cx,
+            baseTopY + baseH / 2 + 0.5,
+            isProj ? 15.5 : 13.5,
+            "700",
+            "#FFFFFF",
+            "center"
+          );
+
+          // Animated upward QH arrows flowing INTO the cylinder bottom
+          const anim = (state.elapsed * 1.15 * Math.max(0.5, state.speed)) % 1;
+          const arrowCols = [-0.30, 0, 0.30];
+          for (let i = 0; i < arrowCols.length; i++) {
+            const ax = cx + arrowCols[i] * cylW;
+            const shift = anim * 14;
+            const ay1 = baseTopY + 6 - shift * 0.45;
+            const ay2 = baseTopY - 26 - shift * 0.65;
+            const alpha = Math.max(0.35, 1 - Math.abs(anim - 0.5) * 1.15);
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            drawArrow(ctx, ax, ay1, ax, ay2, isProj ? "#E60026" : "#DC2626", isProj ? 4 : 3.2, 8);
+            ctx.restore();
+          }
+          // QH label beside arrows
+          ctx.textBaseline = "middle";
+          drawSubText(
+            ctx,
+            [{ t: "+Q" }, { t: "H", sub: true }],
+            innerX + cylW + wallT + 10,
+            baseTopY - 12,
+            13,
+            "700",
+            isProj ? "#E60026" : (pal.mode === "dark" ? "#FCA5A5" : "#B91C1C"),
+            "left"
+          );
+        } else if (gas.stroke === 3) {
+          // COLD SINK (TC)
+          const glowGrad = ctx.createLinearGradient(0, baseTopY - 6, 0, baseTopY + baseH + 10);
+          glowGrad.addColorStop(0, pal.coldGlow);
+          glowGrad.addColorStop(1, "rgba(37,99,235,0)");
+          ctx.fillStyle = glowGrad;
+          ctx.fillRect(baseX - 10, baseTopY - 10, baseW + 20, baseH + 20);
+
+          roundRectPath(ctx, baseX, baseTopY, baseW, baseH, 10);
+          const coldGrad = ctx.createLinearGradient(0, baseTopY, 0, baseTopY + baseH);
+          coldGrad.addColorStop(0, isProj ? "#0055FF" : "#3B82F6");
+          coldGrad.addColorStop(1, isProj ? "#1E3A8A" : "#1D4ED8");
+          ctx.fillStyle = coldGrad;
+          ctx.fill();
+          ctx.lineWidth = isProj ? 2.8 : 1.8;
+          ctx.strokeStyle = isProj ? "#020617" : "#1E3A8A";
+          ctx.stroke();
+
+          ctx.textBaseline = "middle";
+          drawSubText(
+            ctx,
+            [{ t: "COLD SINK · T" }, { t: "C", sub: true }, { t: " = " + cyc.TC + " K" }],
+            cx,
+            baseTopY + baseH / 2 + 0.5,
+            isProj ? 15.5 : 13.5,
+            "700",
+            "#FFFFFF",
+            "center"
+          );
+
+          // Animated downward QC arrows flowing OUT of the cylinder bottom
+          const anim = (state.elapsed * 1.15 * Math.max(0.5, state.speed)) % 1;
+          const arrowCols = [-0.30, 0, 0.30];
+          for (let i = 0; i < arrowCols.length; i++) {
+            const ax = cx + arrowCols[i] * cylW;
+            const shift = anim * 14;
+            const ay1 = baseTopY - 32 + shift * 0.65;
+            const ay2 = baseTopY + 3 + shift * 0.25;
+            const alpha = Math.max(0.35, 1 - Math.abs(anim - 0.5) * 1.15);
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            drawArrow(ctx, ax, ay1, ax, ay2, isProj ? "#0055FF" : "#2563EB", isProj ? 4 : 3.2, 8);
+            ctx.restore();
+          }
+          ctx.textBaseline = "middle";
+          drawSubText(
+            ctx,
+            [{ t: "−Q" }, { t: "C", sub: true }],
+            innerX + cylW + wallT + 10,
+            baseTopY - 12,
+            13,
+            "700",
+            isProj ? "#0055FF" : (pal.mode === "dark" ? "#93C5FD" : "#1D4ED8"),
+            "left"
+          );
+        } else {
+          // INSULATED PAD (Q = 0)
+          ctx.save();
+          roundRectPath(ctx, baseX, baseTopY, baseW, baseH, 10);
+          ctx.fillStyle = pal.padBg;
+          ctx.fill();
+          ctx.clip();
+
+          // Diagonal insulation hatching
+          ctx.strokeStyle = pal.padHatch;
+          ctx.lineWidth = isProj ? 2.5 : 1.7;
+          ctx.globalAlpha = isProj ? 0.55 : 0.45;
+          for (let hx = baseX - baseH; hx < baseX + baseW + baseH; hx += 14) {
+            ctx.beginPath();
+            ctx.moveTo(hx, baseTopY + baseH);
+            ctx.lineTo(hx + baseH, baseTopY);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          roundRectPath(ctx, baseX, baseTopY, baseW, baseH, 10);
+          ctx.lineWidth = isProj ? 2.8 : 1.8;
+          ctx.strokeStyle = pal.padBorder;
+          ctx.stroke();
+
+          // Crisp pill backdrop behind label so hatching stays legible
+          const labelW = 198;
+          const labelH = 28;
+          roundRectPath(ctx, cx - labelW / 2, baseTopY + baseH / 2 - labelH / 2, labelW, labelH, 6);
+          ctx.fillStyle = pal.badgeBg;
+          ctx.fill();
+          ctx.lineWidth = isProj ? 2 : 1;
+          ctx.strokeStyle = pal.badgeBorder;
+          ctx.stroke();
+
+          ctx.fillStyle = pal.text;
+          ctx.font = (isProj ? "700 15px " : "700 13.5px ") + "Inter, system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("INSULATED PAD · Q = 0", cx, baseTopY + baseH / 2 + 0.5);
+        }
+
+        // 3. Gas particles inside chamber
+        const pColor = tempToColor(gas.T);
+        const pRim = pal.mode === "dark" ? "rgba(255,255,255,0.45)" : "rgba(15,23,42,0.28)";
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          const px = innerX + p.nx * cylW;
+          const py = pistonBottomY + p.ny * chamberH;
+          const rad = isProj ? p.radius + 0.7 : p.radius;
+
+          ctx.beginPath();
+          ctx.arc(px, py, rad, 0, Math.PI * 2);
+          ctx.fillStyle = pColor;
+          ctx.fill();
+          ctx.lineWidth = 0.9;
+          ctx.strokeStyle = pRim;
+          ctx.stroke();
+        }
+
+        // 4. Cylinder side walls & insulating jacket cue on adiabatic strokes
+        ctx.fillStyle = pal.wallFill;
+        ctx.strokeStyle = pal.wall;
+        ctx.lineWidth = isProj ? 2.5 : 1.5;
+
+        // Left wall
+        ctx.fillRect(innerX - wallT, cylTopY - 4, wallT, cylInnerH + 4);
+        ctx.strokeRect(innerX - wallT, cylTopY - 4, wallT, cylInnerH + 4);
+        // Right wall
+        ctx.fillRect(innerX + cylW, cylTopY - 4, wallT, cylInnerH + 4);
+        ctx.strokeRect(innerX + cylW, cylTopY - 4, wallT, cylInnerH + 4);
+
+        // Diathermal (conducting) bottom highlight line
+        ctx.beginPath();
+        ctx.moveTo(innerX - wallT, cylBottomY);
+        ctx.lineTo(innerX + cylW + wallT, cylBottomY);
+        if (gas.stroke === 1) {
+          ctx.strokeStyle = pal.hotCore;
+          ctx.lineWidth = isProj ? 5 : 4;
+        } else if (gas.stroke === 3) {
+          ctx.strokeStyle = pal.coldCore;
+          ctx.lineWidth = isProj ? 5 : 4;
+        } else {
+          ctx.strokeStyle = pal.wall;
+          ctx.lineWidth = isProj ? 5 : 4;
+        }
+        ctx.stroke();
+
+        // Top flared rim accents
+        ctx.fillStyle = pal.wall;
+        ctx.fillRect(innerX - wallT - 7, cylTopY - 8, wallT + 7, 5);
+        ctx.fillRect(innerX + cylW, cylTopY - 8, wallT + 7, 5);
+
+        // 5. Movable piston rod & head
+        const rodW = 16;
+        const rodTopY = Math.max(14, pistonTopY - 76);
+        ctx.fillStyle = pal.pistonRod;
+        ctx.fillRect(cx - rodW / 2, rodTopY, rodW, pistonTopY - rodTopY);
+        ctx.strokeStyle = pal.wall;
+        ctx.lineWidth = isProj ? 2 : 1.2;
+        ctx.strokeRect(cx - rodW / 2, rodTopY, rodW, pistonTopY - rodTopY);
+
+        // Handle cap
+        roundRectPath(ctx, cx - 26, rodTopY - 7, 52, 10, 4);
+        ctx.fillStyle = pal.pistonTop;
+        ctx.fill();
+        ctx.stroke();
+
+        // Piston head
+        roundRectPath(ctx, innerX + 1.5, pistonTopY, cylW - 3, pistonH, 3);
+        ctx.fillStyle = pal.pistonFill;
+        ctx.fill();
+        ctx.strokeStyle = pal.wall;
+        ctx.lineWidth = isProj ? 2.5 : 1.5;
+        ctx.stroke();
+
+        // Piston seal grooves
+        ctx.strokeStyle = isProj ? "#FFFFFF" : "rgba(255,255,255,0.45)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(innerX + 8, pistonTopY + 7);
+        ctx.lineTo(innerX + cylW - 8, pistonTopY + 7);
+        ctx.moveTo(innerX + 8, pistonTopY + 14);
+        ctx.lineTo(innerX + cylW - 8, pistonTopY + 14);
+        ctx.stroke();
+
+        // Piston motion direction arrow (left outside of cylinder)
+        const isExpanding = gas.stroke === 1 || gas.stroke === 2;
+        const dirX = innerX - wallT - 26;
+        const midY = Math.max(cylTopY + 24, Math.min(cylBottomY - 30, pistonTopY + pistonH / 2));
+        if (dirX > 20) {
+          const arrowCol = isExpanding
+            ? (isProj ? "#15803D" : "#16A34A")
+            : (isProj ? "#0055FF" : "#2563EB");
+          drawArrow(
+            ctx,
+            dirX,
+            isExpanding ? midY + 16 : midY - 16,
+            dirX,
+            isExpanding ? midY - 16 : midY + 16,
+            arrowCol,
+            isProj ? 4 : 3,
+            8
+          );
+          ctx.fillStyle = arrowCol;
+          ctx.font = "700 11px Inter, system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(isExpanding ? "EXP" : "COMP", dirX, isExpanding ? midY + 29 : midY - 24);
+        }
+
+        // 6. On-canvas Live Temperature Thermometer (right side of cylinder)
+        const thermX = innerX + cylW + wallT + 26;
+        if (thermX + 18 < w) {
+          const thermTop = cylTopY + 16;
+          const thermH = cylInnerH - 40;
+          const thermW = 12;
+
+          // Tube
+          roundRectPath(ctx, thermX - thermW / 2, thermTop, thermW, thermH, 6);
+          ctx.fillStyle = pal.badgeBg;
+          ctx.fill();
+          ctx.lineWidth = isProj ? 2 : 1.3;
+          ctx.strokeStyle = pal.wall;
+          ctx.stroke();
+
+          // Fluid level mapped 200..900 K
+          const tFrac = Math.max(0.06, Math.min(1, (gas.T - 200) / (900 - 200)));
+          const fillH = thermH * tFrac;
+          roundRectPath(ctx, thermX - thermW / 2 + 2.5, thermTop + thermH - fillH + 2, thermW - 5, Math.max(6, fillH - 4), 4);
+          ctx.fillStyle = pColor;
+          ctx.fill();
+
+          // Bulb
+          ctx.beginPath();
+          ctx.arc(thermX, thermTop + thermH + 5, 11, 0, Math.PI * 2);
+          ctx.fillStyle = pColor;
+          ctx.fill();
+          ctx.lineWidth = isProj ? 2 : 1.3;
+          ctx.strokeStyle = pal.wall;
+          ctx.stroke();
+
+          // T label
+          ctx.fillStyle = pal.text;
+          ctx.font = (isProj ? "700 12.5px " : "700 11.5px ") + "Inter, system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "bottom";
+          ctx.fillText(Math.round(gas.T) + " K", thermX, thermTop - 4);
+        }
+
+        // 7. Subtle volume readout inside piston top or top-left corner badge
+        const badgeW = 112;
+        const badgeH = 30;
+        const bx = 14;
+        const by = 14;
+        roundRectPath(ctx, bx, by, badgeW, badgeH, 8);
+        ctx.fillStyle = pal.badgeBg;
+        ctx.fill();
+        ctx.lineWidth = isProj ? 2 : 1;
+        ctx.strokeStyle = pal.badgeBorder;
+        ctx.stroke();
+
+        ctx.fillStyle = pal.text;
+        ctx.font = (isProj ? "700 13.5px " : "700 12.5px ") + "Inter, system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("State: " + ["A→B", "B→C", "C→D", "D→A"][gas.stroke - 1], bx + badgeW / 2, by + badgeH / 2 + 0.5);
+      }
+
+      /* ------------------------------------------------------------------
+         Render Right Panel: Synchronized P–V Loop
+         ------------------------------------------------------------------ */
+      function chooseNiceStep(maxVal, targetTicks) {
+        const raw = maxVal / targetTicks;
+        const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+        const norm = raw / mag;
+        if (norm <= 1.2) return 1 * mag;
+        if (norm <= 2.5) return 2 * mag;
+        if (norm <= 5.5) return 5 * mag;
+        return 10 * mag;
+      }
+
+      function drawPV(cyc, gas, pal) {
+        const ctx = pvCtx;
+        const w = state.pvW;
+        const h = state.pvH;
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = pal.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        const isProj = pal.mode === "projector";
+
+        // Smooth axis max: stays LOCKED at 11 L for normal classroom TH/TC (so raising TH
+        // visibly grows the enclosed loop!), expands smoothly if VC exceeds 10.6 L.
+        const neededV = cyc.VC > 10.5 ? Math.ceil(cyc.VC + 1) : 11;
+        state.pvAxisVMax += (neededV - state.pvAxisVMax) * 0.25;
+        if (Math.abs(neededV - state.pvAxisVMax) < 0.05) state.pvAxisVMax = neededV;
+
+        const vMax = state.pvAxisVMax;
+        const pMax = 8000; // kPa (8.0 MPa) — covers TH = 900 K, VA = 1.0 L (7483 kPa) cleanly
+
+        const padL = 66;
+        const padR = 26;
+        const padT = 26;
+        const padB = 52;
+        const plotW = Math.max(120, w - padL - padR);
+        const plotH = Math.max(120, h - padT - padB);
+
+        const xOf = function (V) { return padL + (V / vMax) * plotW; };
+        const yOf = function (P) { return padT + plotH - (P / pMax) * plotH; };
+
+        // 1. Gridlines & Tick Labels
+        ctx.font = (isProj ? "700 12.5px " : "600 11.5px ") + "Inter, system-ui, sans-serif";
+        ctx.lineWidth = 1;
+
+        const vStep = chooseNiceStep(vMax, 5);
+        for (let v = vStep; v <= vMax + 0.001; v += vStep) {
+          const x = xOf(v);
+          if (x > padL + plotW + 2) continue;
+          ctx.beginPath();
+          ctx.moveTo(x, padT);
+          ctx.lineTo(x, padT + plotH);
+          ctx.strokeStyle = pal.grid;
+          ctx.stroke();
+
+          ctx.fillStyle = pal.textMuted;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          ctx.fillText(Math.round(v) + "", x, padT + plotH + 8);
+        }
+
+        const pStep = 2000; // 2, 4, 6, 8 MPa
+        for (let p = pStep; p <= pMax + 1; p += pStep) {
+          const y = yOf(p);
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + plotW, y);
+          ctx.strokeStyle = pal.grid;
+          ctx.stroke();
+
+          ctx.fillStyle = pal.textMuted;
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+          ctx.fillText((p / 1000).toFixed(0) + " MPa", padL - 9, y);
+        }
+        // Origin label
+        ctx.fillStyle = pal.textMuted;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "top";
+        ctx.fillText("0", padL - 9, padT + plotH + 6);
+
+        // 2. Axes
+        ctx.beginPath();
+        ctx.moveTo(padL, padT - 4);
+        ctx.lineTo(padL, padT + plotH);
+        ctx.lineTo(padL + plotW + 6, padT + plotH);
+        ctx.strokeStyle = pal.axis;
+        ctx.lineWidth = pal.axisW;
+        ctx.stroke();
+
+        // Axis titles
+        ctx.fillStyle = pal.text;
+        ctx.font = (isProj ? "700 14px " : "700 12.5px ") + "Inter, system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText("Volume, V (L)", padL + plotW / 2, h - 8);
+
+        ctx.save();
+        ctx.translate(18, padT + plotH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("Pressure, P", 0, 0);
+        ctx.restore();
+
+        // 3. Faint dashed reference isotherms (TH & TC)
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(padL, padT, plotW, plotH);
+        ctx.clip();
+
+        ctx.setLineDash([5, 5]);
+        ctx.lineWidth = isProj ? 1.8 : 1.2;
+        ctx.strokeStyle = pal.refIsotherm;
+
+        [cyc.TH, cyc.TC].forEach(function (temp) {
+          ctx.beginPath();
+          let started = false;
+          const vStart = Math.max(0.4, (N_MOL * R_GAS * temp) / pMax);
+          for (let i = 0; i <= 70; i++) {
+            const vv = vStart + ((vMax - vStart) * i) / 70;
+            const pp = (N_MOL * R_GAS * temp) / vv;
+            if (!started) {
+              ctx.moveTo(xOf(vv), yOf(pp));
+              started = true;
+            } else {
+              ctx.lineTo(xOf(vv), yOf(pp));
+            }
+          }
+          ctx.stroke();
+        });
+        ctx.setLineDash([]);
+
+        // 4. Sample the 4 exact curves
+        const samplesPerStroke = 44;
+        const segPts = [[], [], [], []];
+        for (let k = 0; k < 4; k++) {
+          for (let i = 0; i <= samplesPerStroke; i++) {
+            const st = evaluateState(cyc, k + i / samplesPerStroke);
+            segPts[k].push({ x: xOf(st.V), y: yOf(st.P), V: st.V, P: st.P });
+          }
+        }
+
+        // 5. Shaded enclosed interior = Net Work (W)
+        ctx.beginPath();
+        let moved = false;
+        for (let k = 0; k < 4; k++) {
+          const pts = segPts[k];
+          for (let i = 0; i < pts.length; i++) {
+            if (!moved) {
+              ctx.moveTo(pts[i].x, pts[i].y);
+              moved = true;
+            } else {
+              ctx.lineTo(pts[i].x, pts[i].y);
+            }
+          }
+        }
+        ctx.closePath();
+        ctx.fillStyle = pal.workFill;
+        ctx.fill();
+
+        // 6. Draw 4 color-coded edges (emphasize active stroke slightly)
+        const strokeColors = [pal.isothExp, pal.adiabExp, pal.isothComp, pal.adiabComp];
+        for (let k = 0; k < 4; k++) {
+          const pts = segPts[k];
+          const isCurrent = gas.stroke === k + 1;
+          ctx.beginPath();
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length; i++) {
+            ctx.lineTo(pts[i].x, pts[i].y);
+          }
+          ctx.strokeStyle = strokeColors[k];
+          ctx.lineWidth = isCurrent ? pal.lineW + 2.0 : pal.lineW;
+          ctx.lineJoin = "round";
+          ctx.lineCap = "round";
+          ctx.stroke();
+
+          // Small direction chevron at midpoint of each curve
+          const midIdx = Math.floor(pts.length * 0.5);
+          const p0 = pts[Math.max(0, midIdx - 2)];
+          const p1 = pts[Math.min(pts.length - 1, midIdx + 2)];
+          const angle = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+          const hs = isProj ? 9 : 7.5;
+          ctx.beginPath();
+          ctx.moveTo(pts[midIdx].x + hs * 0.5 * Math.cos(angle), pts[midIdx].y + hs * 0.5 * Math.sin(angle));
+          ctx.lineTo(pts[midIdx].x - hs * Math.cos(angle - Math.PI / 6), pts[midIdx].y - hs * Math.sin(angle - Math.PI / 6));
+          ctx.lineTo(pts[midIdx].x - hs * Math.cos(angle + Math.PI / 6), pts[midIdx].y - hs * Math.sin(angle + Math.PI / 6));
+          ctx.closePath();
+          ctx.fillStyle = strokeColors[k];
+          ctx.fill();
+        }
+
+        // Crosshair projection lines from active dot to axes
+        const curX = xOf(gas.V);
+        const curY = yOf(gas.P);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.25;
+        ctx.strokeStyle = tempToColor(gas.T, 0.55);
+        ctx.beginPath();
+        ctx.moveTo(curX, curY);
+        ctx.lineTo(curX, padT + plotH);
+        ctx.moveTo(curX, curY);
+        ctx.lineTo(padL, curY);
+        ctx.stroke();
+        ctx.restore();
+
+        // Centroid-ish label for "Net Work (W)" inside the loop
+        const wLabelX = (xOf(cyc.VA) + xOf(cyc.VB) + xOf(cyc.VC) + xOf(cyc.VD)) / 4;
+        const wLabelY = (yOf(cyc.PA) + yOf(cyc.PB) + yOf(cyc.PC) + yOf(cyc.PD)) / 4;
+        ctx.fillStyle = pal.workText;
+        ctx.font = (isProj ? "700 13.5px " : "700 12px ") + "Inter, system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const wTxt = "Net Work W";
+        const wValTxt = Math.round(cyc.W).toLocaleString("en-US") + " J";
+        const lblX = Math.max(padL + 46, Math.min(padL + plotW - 46, wLabelX + 8));
+        const lblY = Math.max(padT + 28, Math.min(padT + plotH - 22, wLabelY + 4));
+        ctx.fillText(wTxt, lblX, lblY - 7);
+        ctx.fillText(wValTxt, lblX, lblY + 8);
+
+        // Corner State Markers A, B, C, D
+        const corners = [
+          { label: "A", V: cyc.VA, P: cyc.PA, dx: 12, dy: -10, color: pal.isothExp },
+          { label: "B", V: cyc.VB, P: cyc.PB, dx: 13, dy: -10, color: pal.adiabExp },
+          { label: "C", V: cyc.VC, P: cyc.PC, dx: 11, dy: -14, color: pal.isothComp },
+          { label: "D", V: cyc.VD, P: cyc.PD, dx: -14, dy: 14, color: pal.adiabComp }
+        ];
+
+        for (let i = 0; i < corners.length; i++) {
+          const c = corners[i];
+          const cxp = xOf(c.V);
+          const cyp = yOf(c.P);
+          ctx.beginPath();
+          ctx.arc(cxp, cyp, isProj ? 5.2 : 4.2, 0, Math.PI * 2);
+          ctx.fillStyle = pal.badgeBg;
+          ctx.fill();
+          ctx.lineWidth = isProj ? 2.5 : 2;
+          ctx.strokeStyle = c.color;
+          ctx.stroke();
+
+          ctx.fillStyle = pal.text;
+          ctx.font = (isProj ? "700 14px " : "700 12.5px ") + "Inter, system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          const lx = Math.max(padL + 10, Math.min(padL + plotW - 10, cxp + c.dx));
+          const ly = Math.max(padT + 10, Math.min(padT + plotH - 10, cyp + c.dy));
+          ctx.fillText(c.label, lx, ly);
+        }
+
+        // Glowing active dot moving along the exact loop
+        const glowR = pal.dotRadius + 9 + Math.sin(state.elapsed * 5) * 2;
+        ctx.beginPath();
+        ctx.arc(curX, curY, glowR, 0, Math.PI * 2);
+        ctx.fillStyle = tempToColor(gas.T, isProj ? 0.34 : 0.28);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(curX, curY, pal.dotRadius, 0, Math.PI * 2);
+        ctx.fillStyle = tempToColor(gas.T);
+        ctx.fill();
+        ctx.lineWidth = isProj ? 2.6 : 2.2;
+        ctx.strokeStyle = pal.dotStroke;
+        ctx.stroke();
+
+        ctx.restore(); // end clip
+
+        // Small TH / TC curve corner hints
+        ctx.textBaseline = "top";
+        drawSubText(
+          ctx,
+          [{ t: "T" }, { t: "H", sub: true }, { t: " = " + cyc.TH + " K" }],
+          padL + plotW - 6,
+          padT + 6,
+          isProj ? 12.5 : 11.5,
+          "700",
+          pal.isothExp,
+          "right"
+        );
+        drawSubText(
+          ctx,
+          [{ t: "T" }, { t: "C", sub: true }, { t: " = " + cyc.TC + " K" }],
+          padL + plotW - 6,
+          padT + 24,
+          isProj ? 12.5 : 11.5,
+          "700",
+          pal.isothComp,
+          "right"
+        );
+      }
+
+      /* ------------------------------------------------------------------
+         DOM Readout Updates
+         ------------------------------------------------------------------ */
+      const BASE_LABELS = {
+        1: "On Hot Reservoir (T<sub>H</sub>) · Absorbing Q<sub>H</sub>",
+        2: "On Insulated Pad · Q = 0 (Cooling)",
+        3: "On Cold Sink (T<sub>C</sub>) · Rejecting Q<sub>C</sub>",
+        4: "On Insulated Pad · Q = 0 (Heating)"
+      };
+
+      function updateCycleReadouts(cyc) {
+        const etaPct = cyc.eta * 100;
+        const qhInt = Math.round(cyc.QH);
+        const wInt = Math.round(cyc.W);
+        const qcInt = qhInt - wInt; // Guarantees W + QC = QH exactly in display
+        const qcPct = 100 - etaPct;
+
+        readoutEta.textContent = etaPct.toFixed(1) + "%";
+        effFormulaLive.textContent =
+          "1 − (" + cyc.TC + " / " + cyc.TH + ") = " + cyc.eta.toFixed(3);
+
+        readoutQH.textContent = qhInt.toLocaleString("en-US") + " J";
+        readoutW.textContent = wInt.toLocaleString("en-US") + " J";
+        readoutQC.textContent = qcInt.toLocaleString("en-US") + " J";
+        readoutWPct.innerHTML = etaPct.toFixed(1) + "% of Q<sub>H</sub>";
+        readoutQCPct.innerHTML = qcPct.toFixed(1) + "% of Q<sub>H</sub>";
+        splitCheck.textContent =
+          wInt.toLocaleString("en-US") + " + " + qcInt.toLocaleString("en-US") + " = " + qhInt.toLocaleString("en-US") + " J";
+
+        barWork.style.width = etaPct.toFixed(2) + "%";
+        barQC.style.width = qcPct.toFixed(2) + "%";
+        barWork.textContent = etaPct >= 14 ? "W " + Math.round(etaPct) + "%" : "";
+        barQC.innerHTML = qcPct >= 14 ? "Q<sub>C</sub> " + Math.round(qcPct) + "%" : "";
+        energyBarTrack.setAttribute(
+          "aria-label",
+          "Energy split: " + etaPct.toFixed(1) + "% net work out, " + qcPct.toFixed(1) + "% heat rejected"
+        );
+
+        const maxAllowedTC = Math.min(TC_MAX, cyc.TH - MIN_GAP);
+        clampNoteEl.innerHTML =
+          "Rule: T<sub>C</sub> stays at least 50 K below T<sub>H</sub> (max allowed: " + maxAllowedTC + " K).";
+      }
+
+      function updateStrokeUI(stroke) {
+        activeStrokeTag.textContent = "Stroke " + stroke + " of 4";
+        baseStatusLabel.innerHTML = BASE_LABELS[stroke];
+        for (let i = 0; i < strokeChips.length; i++) {
+          const isMatch = Number(strokeChips[i].getAttribute("data-stroke")) === stroke;
+          strokeChips[i].classList.toggle("is-active", isMatch);
+          strokeChips[i].setAttribute("aria-pressed", String(isMatch));
+        }
+      }
+
+      function updateLiveGasBadges(gas) {
+        readoutT.textContent = Math.round(gas.T) + " K";
+        readoutP.textContent = (gas.P / 1000).toFixed(2) + " MPa";
+        readoutV.textContent = gas.V.toFixed(2) + " L";
+      }
+
+      function setPlaying(isPlaying) {
+        state.playing = isPlaying;
+        playPauseBtn.setAttribute("aria-pressed", String(isPlaying));
+        playPauseBtn.textContent = isPlaying ? "⏸ Pause" : "▶ Play";
+      }
+
+      /* ------------------------------------------------------------------
+         Control Listeners
+         ------------------------------------------------------------------ */
+      function syncTemperatureClamps(changed) {
+        let th = Number(thSlider.value);
+        let tc = Number(tcSlider.value);
+
+        if (changed === "TH" && tc > th - MIN_GAP) {
+          tc = Math.max(TC_MIN, th - MIN_GAP);
+          tcSlider.value = String(tc);
+        } else if (changed === "TC" && tc > th - MIN_GAP) {
+          tc = Math.max(TC_MIN, th - MIN_GAP);
+          tcSlider.value = String(tc);
+        }
+
+        state.TH = th;
+        state.TC = tc;
+        thValueEl.textContent = th + " K";
+        tcValueEl.textContent = tc + " K";
+        updateCycleReadouts(computeCycle(state.TH, state.TC));
+      }
+
+      thSlider.addEventListener("input", function () { syncTemperatureClamps("TH"); });
+      tcSlider.addEventListener("input", function () { syncTemperatureClamps("TC"); });
+
+      speedSlider.addEventListener("input", function () {
+        state.speed = Number(speedSlider.value);
+        speedValueEl.textContent = state.speed.toFixed(2) + "×";
+      });
+
+      playPauseBtn.addEventListener("click", function () {
+        setPlaying(!state.playing);
+      });
+
+      stepStrokeBtn.addEventListener("click", function () {
+        // Pause and advance smoothly to the start of the next stroke (1 -> 2 -> 3 -> 4 -> 1)
+        const currentIdx = Math.floor(((state.cycleProgress % 4) + 4) % 4);
+        state.cycleProgress = (currentIdx + 1) % 4;
+        setPlaying(false);
+        const cyc = computeCycle(state.TH, state.TC);
+        const gas = evaluateState(cyc, state.cycleProgress);
+        state.lastStroke = gas.stroke;
+        updateStrokeUI(gas.stroke);
+        updateLiveGasBadges(gas);
+      });
+
+      resetBtn.addEventListener("click", function () {
+        state.TH = 600;
+        state.TC = 300;
+        state.speed = 1.0;
+        state.cycleProgress = 0.0;
+        state.pvAxisVMax = 11.0;
+        thSlider.value = "600";
+        tcSlider.value = "300";
+        speedSlider.value = "1.0";
+        thValueEl.textContent = "600 K";
+        tcValueEl.textContent = "300 K";
+        speedValueEl.textContent = "1.00×";
+        setPlaying(true);
+        const cyc = computeCycle(state.TH, state.TC);
+        updateCycleReadouts(cyc);
+        updateStrokeUI(1);
+        updateLiveGasBadges(evaluateState(cyc, 0));
+      });
+
+      strokeChips.forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          const targetStroke = Number(chip.getAttribute("data-stroke"));
+          state.cycleProgress = targetStroke - 1;
+          setPlaying(false);
+          const cyc = computeCycle(state.TH, state.TC);
+          const gas = evaluateState(cyc, state.cycleProgress);
+          state.lastStroke = gas.stroke;
+          updateStrokeUI(gas.stroke);
+          updateLiveGasBadges(gas);
+        });
+      });
+
+      window.addEventListener("resize", handleResize);
+
+      /* ------------------------------------------------------------------
+         Animation Loop (60 FPS target)
+         ------------------------------------------------------------------ */
+      function frame(now) {
+        if (!state.lastFrameTime) state.lastFrameTime = now;
+        const dt = Math.min(0.05, Math.max(0.001, (now - state.lastFrameTime) / 1000));
+        state.lastFrameTime = now;
+
+        state.elapsed += dt;
+        if (state.playing) {
+          state.cycleProgress = (state.cycleProgress + (dt * 4 * state.speed) / BASE_CYCLE_SECONDS) % 4;
+        }
+
+        const cyc = computeCycle(state.TH, state.TC);
+        const gas = evaluateState(cyc, state.cycleProgress);
+        const pal = getPalette();
+
+        if (gas.stroke !== state.lastStroke) {
+          state.lastStroke = gas.stroke;
+          updateStrokeUI(gas.stroke);
+        }
+        updateLiveGasBadges(gas);
+
+        // Particles keep moving gently even while paused so temperature stays visually clear!
+        const pDt = state.playing ? dt : dt * 0.45;
+        stepParticles(pDt, gas.T, state.box.w, state.box.yBottom - state.box.yTop);
+
+        drawEngine(cyc, gas, pal);
+        drawPV(cyc, gas, pal);
+
+        window.requestAnimationFrame(frame);
+      }
+
+      /* Boot */
+      handleResize();
+      const initialCyc = computeCycle(state.TH, state.TC);
+      updateCycleReadouts(initialCyc);
+      updateStrokeUI(1);
+      updateLiveGasBadges(evaluateState(initialCyc, 0));
+      window.requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>

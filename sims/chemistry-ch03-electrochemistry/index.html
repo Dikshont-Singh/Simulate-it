@@ -1,0 +1,2013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Galvanic / Daniell Cell (Zn–Cu) — 3D — Simulate It</title>
+  <link rel="icon" type="image/png" href="../../websitelogo.png" />
+  <link rel="apple-touch-icon" href="../../websitelogo.png" />
+  <meta
+    name="description"
+    content="Interactive 3D Daniell Cell simulation for Class 12 Chemistry Chapter 3 with live Nernst equation, removable KCl salt bridge, external opposing voltage, and ion migration."
+  />
+  <link rel="stylesheet" href="../../assets/css/classroom.css" />
+  <script src="../../assets/js/classroom.js" defer></script>
+
+  <style>
+    /* Page-scoped layout & smartboard controls for Daniell Cell (3D) */
+    .sim-topbar {
+      background-color: var(--surface);
+      border-bottom: var(--border-width) solid var(--border);
+    }
+
+    .sim-topbar__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1rem;
+      padding-block: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-height: var(--touch-target);
+      padding: 0.5rem 0.95rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .back-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    .sim-heading {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .sim-heading__title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+    }
+
+    .sim-layout {
+      flex: 1 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.8fr) minmax(335px, 1fr);
+      gap: 1.25rem;
+      padding-block: 1.25rem 2rem;
+      align-items: start;
+    }
+
+    /* 3D Stage Card */
+    .stage-card {
+      position: relative;
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stage-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.55rem 0.75rem;
+      padding: 0.68rem 1rem;
+      border-bottom: var(--border-width) solid var(--border);
+      background-color: var(--surface);
+    }
+
+    .hud-pills {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      padding: 0.34rem 0.8rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.88rem;
+      font-weight: 700;
+      background-color: var(--surface-muted);
+      color: var(--text);
+      border: var(--border-width) solid var(--border-strong);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .hud-pill--galvanic {
+      background-color: #DCFCE7;
+      border-color: #16A34A;
+      color: #14532D;
+    }
+
+    .hud-pill--electrolytic {
+      background-color: #FEE2E2;
+      border-color: #DC2626;
+      color: #7F1D1D;
+    }
+
+    .hud-pill--paused {
+      background-color: #FEF3C7;
+      border-color: #D97706;
+      color: #78350F;
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .hud-pill--galvanic {
+      background-color: #14532D;
+      border-color: #4ADE80;
+      color: #DCFCE7;
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .hud-pill--electrolytic {
+      background-color: #7F1D1D;
+      border-color: #F87171;
+      color: #FEE2E2;
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .hud-pill--paused {
+      background-color: #78350F;
+      border-color: #FBBF24;
+      color: #FEF3C7;
+    }
+
+    html[data-projector="true"] .hud-pill {
+      border-color: #020617;
+      color: #020617;
+      font-size: 0.95rem;
+    }
+
+    html[data-projector="true"] .hud-pill--galvanic {
+      background-color: #DCFCE7;
+      border-color: #007A29;
+    }
+
+    html[data-projector="true"] .hud-pill--electrolytic {
+      background-color: #FEE2E2;
+      border-color: #E60026;
+    }
+
+    html[data-projector="true"] .hud-pill--paused {
+      background-color: #FFB000;
+      border-color: #020617;
+    }
+
+    .stage-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: clamp(410px, 62vh, 620px);
+      background-color: #F1F5F9;
+      touch-action: none;
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .stage-canvas-wrap {
+      background-color: #0B1120;
+    }
+
+    html[data-projector="true"] .stage-canvas-wrap {
+      background-color: #FFFFFF;
+    }
+
+    #scene-container,
+    #scene-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .webgl-fallback {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 1.5rem;
+      text-align: center;
+      background-color: var(--surface-muted);
+      color: var(--text);
+    }
+
+    .stage-footer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.6rem 0.85rem;
+      padding: 0.6rem 1rem;
+      border-top: var(--border-width) solid var(--border);
+      background-color: var(--surface);
+    }
+
+    .stage-hint {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .stage-btn {
+      min-height: var(--touch-target);
+      padding: 0.45rem 0.9rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .stage-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    html[data-projector="true"] .stage-btn {
+      background-color: #FFFFFF;
+      border-color: #020617;
+      color: #020617;
+    }
+
+    /* Fullscreen mode overrides (shared classroom.js injects #fullscreen-btn into .stage-actions) */
+    html[data-sim-fullscreen="true"] .stage-card .stage-header {
+      padding: 0.5rem 0.9rem;
+    }
+
+    html[data-sim-fullscreen="true"] .stage-card .stage-canvas-wrap {
+      flex: 1 1 auto;
+      height: auto;
+      min-height: 0;
+    }
+
+    html[data-sim-fullscreen="true"] .stage-card .stage-footer-bar {
+      justify-content: flex-end;
+      padding: 0.55rem 0.9rem;
+    }
+
+    .stage-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem 1.15rem;
+      padding: 0.72rem 1rem;
+      border-top: var(--border-width) solid var(--border);
+      background-color: var(--surface);
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .swatch--e { background-color: #F59E0B; border: 1.5px solid #92400E; }
+    .swatch--k { background-color: #10B981; border: 1.5px solid #065F46; }
+    .swatch--cl { background-color: #8B5CF6; border: 1.5px solid #4C1D95; }
+    .swatch--zn { background-color: #64748B; border: 1.5px solid #1E293B; }
+    .swatch--cu { background-color: #0284C7; border: 1.5px solid #0C4A6E; }
+
+    /* Collapsible "Try This in Class" card */
+    .try-card {
+      margin-top: 1rem;
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .try-card__summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      min-height: 52px;
+      padding: 0.75rem 1.2rem;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+      user-select: none;
+    }
+
+    .try-card__summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .try-card__summary:hover {
+      background-color: var(--bg);
+    }
+
+    .try-card__summary-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+
+    .try-card__badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.15rem 0.55rem;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border: var(--border-width) solid var(--accent-soft-border);
+    }
+
+    .try-card__chevron {
+      width: 18px;
+      height: 18px;
+      transition: transform 150ms ease;
+      flex-shrink: 0;
+    }
+
+    .try-card[open] .try-card__chevron {
+      transform: rotate(180deg);
+    }
+
+    .try-card__body {
+      padding: 0 1.2rem 1.2rem;
+      border-top: var(--border-width) solid var(--border);
+    }
+
+    .try-list {
+      margin: 0.9rem 0 0;
+      padding-left: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .try-list li::marker {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Right Control Panel */
+    .control-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .panel-card {
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.05rem 1.15rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .panel-card__label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    /* Live Readout Grid */
+    .readout-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.55rem;
+    }
+
+    .readout-tile {
+      background-color: var(--surface-muted);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.58rem 0.72rem;
+    }
+
+    .readout-tile--full {
+      grid-column: 1 / -1;
+    }
+
+    .readout-tile--accent {
+      border-color: var(--accent-soft-border);
+      background-color: var(--accent-soft);
+    }
+
+    .readout-tile__label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.14rem;
+    }
+
+    .readout-tile__value {
+      font-size: 1.08rem;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .readout-tile--accent .readout-tile__value {
+      color: var(--accent);
+    }
+
+    .half-reactions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.48rem;
+    }
+
+    .half-rxn {
+      padding: 0.56rem 0.75rem;
+      border-radius: var(--radius-md);
+      background-color: var(--surface-muted);
+      border: var(--border-width) solid var(--border);
+      border-left: 4px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .half-rxn--ox { border-left-color: #DC2626; }
+    .half-rxn--red { border-left-color: #16A34A; }
+
+    .half-rxn__role {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .half-rxn--ox .half-rxn__role { color: #B91C1C; }
+    .half-rxn--red .half-rxn__role { color: #15803D; }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .half-rxn--ox .half-rxn__role { color: #FCA5A5; }
+    html[data-theme="dark"]:not([data-projector="true"]) .half-rxn--red .half-rxn__role { color: #86EFAC; }
+
+    html[data-projector="true"] .half-rxn--ox { border-left-color: #E60026; }
+    html[data-projector="true"] .half-rxn--red { border-left-color: #007A29; }
+    html[data-projector="true"] .half-rxn--ox .half-rxn__role { color: #B9001E; }
+    html[data-projector="true"] .half-rxn--red .half-rxn__role { color: #006121; }
+
+    .half-rxn__eq {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .nernst-formula {
+      padding: 0.5rem 0.72rem;
+      border-radius: var(--radius-md);
+      background-color: var(--bg);
+      border: var(--border-width) dashed var(--border-strong);
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-align: center;
+      color: var(--text-secondary);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    /* Buttons (>= 44px touch targets) */
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      min-height: var(--touch-target);
+      padding: 0.5rem 0.85rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .ctrl-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    .ctrl-btn--primary {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .ctrl-btn--primary:hover {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .bridge-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      min-height: var(--touch-target);
+      padding: 0.5rem 0.9rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .bridge-toggle.is-connected {
+      border-color: #16A34A;
+      background-color: #F0FDF4;
+    }
+
+    .bridge-toggle.is-removed {
+      border-color: #D97706;
+      background-color: #FFFBEB;
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .bridge-toggle.is-connected {
+      background-color: #052E16;
+      border-color: #4ADE80;
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .bridge-toggle.is-removed {
+      background-color: #451A03;
+      border-color: #FBBF24;
+    }
+
+    html[data-projector="true"] .bridge-toggle.is-connected {
+      background-color: #DCFCE7;
+      border-color: #020617;
+      color: #020617;
+    }
+
+    html[data-projector="true"] .bridge-toggle.is-removed {
+      background-color: #FFB000;
+      border-color: #020617;
+      color: #020617;
+    }
+
+    .bridge-pill {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.16rem 0.58rem;
+      border-radius: var(--radius-pill);
+      color: #FFFFFF;
+      background-color: #16A34A;
+      flex-shrink: 0;
+    }
+
+    .bridge-toggle.is-removed .bridge-pill {
+      background-color: #B45309;
+    }
+
+    html[data-projector="true"] .bridge-toggle.is-removed .bridge-pill {
+      background-color: #020617;
+      color: #FFFFFF;
+    }
+
+    /* Quick Presets */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.45rem;
+    }
+
+    .preset-btn {
+      min-height: var(--touch-target);
+      padding: 0.48rem 0.85rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      text-align: left;
+    }
+
+    .preset-btn:hover {
+      background-color: var(--surface-muted);
+    }
+
+    .preset-btn.is-active {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .preset-btn__tag {
+      font-size: 0.76rem;
+      font-weight: 700;
+      opacity: 0.85;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    html[data-projector="true"] .preset-btn.is-active {
+      background-color: #0055FF;
+      border-color: #020617;
+      color: #FFFFFF;
+    }
+
+    /* Sliders (>= 44px touch targets) */
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .slider-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .slider-label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .slider-value {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .touch-slider {
+      width: 100%;
+      min-height: var(--touch-target);
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .slider-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: -0.35rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-banner {
+      padding: 0.58rem 0.78rem;
+      border-radius: var(--radius-md);
+      background-color: var(--surface-muted);
+      border: var(--border-width) solid var(--border);
+      font-size: 0.84rem;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 1040px) {
+      .sim-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .stage-canvas-wrap {
+        height: 360px;
+      }
+
+      .stage-hint {
+        display: none;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Fixed Design Corners Top Bar -->
+  <header class="sim-topbar">
+    <div class="container sim-topbar__inner">
+      <a href="../../index.html" class="back-btn">← Back to Simulate It</a>
+
+      <div class="sim-heading">
+        <img src="../../websitelogo.png" alt="Simulate It" class="sim-brand-logo" />
+        <h1 class="sim-heading__title">Galvanic / Daniell Cell (Zn–Cu)</h1>
+        <span class="badge badge--chapter">Chemistry · Ch 3 · 3D</span>
+      </div>
+
+      <div class="topbar-controls">
+        <button
+          type="button"
+          id="theme-toggle"
+          class="theme-toggle"
+          aria-pressed="false"
+          aria-label="Switch to dark mode"
+        >
+          <span class="theme-toggle__icon" aria-hidden="true">🌙</span>
+          <span class="theme-toggle__label">Dark Mode</span>
+        </button>
+
+        <button
+          type="button"
+          id="projector-toggle"
+          class="projector-toggle"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="13" rx="2" />
+            <path d="M8 21h8" />
+            <path d="M12 17v4" />
+          </svg>
+          <span class="projector-toggle__label">Projector Mode</span>
+          <span class="projector-toggle__state" id="projector-state">Off</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container sim-layout">
+    <!-- Left Column: Interactive 3D Daniell Cell + Try This in Class -->
+    <div class="stage-column">
+      <section class="stage-card" aria-label="Interactive 3D Daniell Cell viewport">
+        <div class="stage-header">
+          <div class="hud-pills">
+            <span class="hud-pill" id="hud-emf">Ecell = 1.10 V</span>
+            <span class="hud-pill hud-pill--galvanic" id="hud-mode">Galvanic · e⁻: Zn → Cu</span>
+          </div>
+          <span class="stage-hint">Drag to rotate · Pinch/scroll to zoom</span>
+        </div>
+
+        <div class="stage-canvas-wrap" id="scene-wrap">
+          <div id="scene-container"></div>
+          <div id="webgl-fallback" class="webgl-fallback" hidden>
+            <div>
+              <p><strong>Could not start the 3D scene.</strong></p>
+              <p style="margin-top:0.4rem;color:var(--text-muted);font-size:0.9rem;">
+                Check your internet connection (Three.js loads from jsDelivr CDN) and ensure WebGL is enabled.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stage Footer Bar (classroom.js auto-injects #fullscreen-btn into .stage-actions) -->
+        <div class="stage-footer-bar">
+          <span class="stage-hint">Tap salt bridge to connect / remove · Esc exits fullscreen</span>
+          <div class="stage-actions">
+            <button type="button" id="stage-play-btn" class="stage-btn" aria-pressed="true">Pause</button>
+            <button type="button" id="stage-bridge-btn" class="stage-btn" aria-pressed="true">Remove Salt Bridge</button>
+            <button type="button" id="lock-camera-btn" class="lock-camera-btn" aria-pressed="false">🔓 Lock View</button>
+            <button type="button" id="reset-view-btn" class="stage-btn">Reset View</button>
+          </div>
+        </div>
+
+        <div class="stage-legend" aria-label="Particle color legend">
+          <span class="legend-item"><span class="swatch swatch--e" aria-hidden="true"></span>Electrons (e⁻)</span>
+          <span class="legend-item"><span class="swatch swatch--k" aria-hidden="true"></span>K⁺ ions</span>
+          <span class="legend-item"><span class="swatch swatch--cl" aria-hidden="true"></span>Cl⁻ ions</span>
+          <span class="legend-item"><span class="swatch swatch--zn" aria-hidden="true"></span>Zn²⁺ ions</span>
+          <span class="legend-item"><span class="swatch swatch--cu" aria-hidden="true"></span>Cu²⁺ ions</span>
+        </div>
+      </section>
+
+      <!-- Collapsible "Try This in Class" Card (exact 3 questions from SPEC.md) -->
+      <details class="try-card" open>
+        <summary class="try-card__summary">
+          <span class="try-card__summary-left">
+            Try This in Class
+            <span class="try-card__badge">3 Practice Questions</span>
+          </span>
+          <svg class="try-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </summary>
+        <div class="try-card__body">
+          <ol class="try-list">
+            <li>Click <strong>Remove Salt Bridge</strong> while the cell is running. Why do both the electron flow and voltmeter current immediately drop to zero?</li>
+            <li>Slowly drag <strong>External Voltage (E<sub>ext</sub>)</strong> from <code>0.00 V</code> past <code>1.10 V</code>. What happens to the <strong>direction of electron flow</strong>, the <strong>Zn/Cu rod reactions</strong>, and the <strong>salt bridge ions</strong>?</li>
+            <li>Increase <strong>[Cu²⁺]</strong> to <code>2.0 M</code> and lower <strong>[Zn²⁺]</strong> to <code>0.1 M</code>. Using the Nernst equation, why does <code>Ecell</code> rise above <code>1.10 V</code>?</li>
+          </ol>
+        </div>
+      </details>
+    </div>
+
+    <!-- Right Column: Live Readout Card + Controls + Presets + Sliders -->
+    <aside class="control-panel" aria-label="Daniell Cell controls and live readouts">
+      <!-- Live Readout Card -->
+      <section class="panel-card" aria-label="Live cell readout">
+        <p class="panel-card__label">Live Readout (298 K)</p>
+        <div class="readout-grid">
+          <div class="readout-tile readout-tile--full readout-tile--accent">
+            <div class="readout-tile__label">Cell Mode</div>
+            <div class="readout-tile__value" id="r-mode">Galvanic</div>
+          </div>
+          <div class="readout-tile">
+            <div class="readout-tile__label">Standard E°cell</div>
+            <div class="readout-tile__value" id="r-e0">1.10 V</div>
+          </div>
+          <div class="readout-tile readout-tile--accent">
+            <div class="readout-tile__label">Live Nernst Ecell</div>
+            <div class="readout-tile__value" id="r-ecell">1.10 V</div>
+          </div>
+          <div class="readout-tile">
+            <div class="readout-tile__label">Net Driving (Ecell − Eext)</div>
+            <div class="readout-tile__value" id="r-net">+1.10 V</div>
+          </div>
+          <div class="readout-tile">
+            <div class="readout-tile__label">External Eext</div>
+            <div class="readout-tile__value" id="r-eext">0.00 V</div>
+          </div>
+        </div>
+
+        <div class="half-reactions">
+          <div class="half-rxn half-rxn--ox" id="rxn-anode">
+            <span class="half-rxn__role" id="rxn-anode-role">Anode (Zn, −) · Oxidation</span>
+            <span class="half-rxn__eq" id="rxn-anode-eq">Zn(s) → Zn²⁺(aq) + 2e⁻</span>
+          </div>
+          <div class="half-rxn half-rxn--red" id="rxn-cathode">
+            <span class="half-rxn__role" id="rxn-cathode-role">Cathode (Cu, +) · Reduction</span>
+            <span class="half-rxn__eq" id="rxn-cathode-eq">Cu²⁺(aq) + 2e⁻ → Cu(s)</span>
+          </div>
+        </div>
+
+        <div class="nernst-formula" id="nernst-line">Ecell = 1.10 − (0.059/2) log₁₀(1.00 / 1.00)</div>
+        <div class="status-banner" id="status-banner">
+          Zn oxidizes and loses mass; Cu²⁺ reduces and plates onto the Cu rod. Cl⁻ moves to ZnSO₄ and K⁺ moves to CuSO₄.
+        </div>
+      </section>
+
+      <!-- Action Buttons & Salt Bridge Toggle -->
+      <section class="panel-card" aria-label="Simulation playback and salt bridge">
+        <p class="panel-card__label">Cell Controls</p>
+        <div class="btn-row">
+          <button type="button" id="btn-play" class="ctrl-btn ctrl-btn--primary" aria-pressed="true">Pause</button>
+          <button type="button" id="btn-reset" class="ctrl-btn">Reset</button>
+        </div>
+        <button type="button" id="btn-bridge" class="bridge-toggle is-connected" aria-pressed="true">
+          <span id="bridge-label">Salt Bridge (KCl): Connected</span>
+          <span class="bridge-pill" id="bridge-pill">In</span>
+        </button>
+      </section>
+
+      <!-- Quick Presets -->
+      <section class="panel-card" aria-label="Quick classroom presets">
+        <p class="panel-card__label">Quick Presets</p>
+        <div class="preset-grid" role="group" aria-label="Preset cell conditions">
+          <button type="button" class="preset-btn is-active" data-preset="standard">
+            <span>Standard (1 M / 1 M)</span>
+            <span class="preset-btn__tag">Eext 0.00 V</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="equilibrium">
+            <span>Equilibrium (1.10 V)</span>
+            <span class="preset-btn__tag">I = 0 mA</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="reversed">
+            <span>Reversed (1.50 V)</span>
+            <span class="preset-btn__tag">Electrolytic</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Sliders -->
+      <section class="panel-card" aria-label="Voltage and concentration sliders">
+        <p class="panel-card__label">Voltage &amp; Concentrations</p>
+
+        <div class="slider-group">
+          <div class="slider-head">
+            <label for="slider-eext" class="slider-label">External Voltage (E<sub>ext</sub>)</label>
+            <span class="slider-value" id="val-eext">0.00 V</span>
+          </div>
+          <input id="slider-eext" class="touch-slider" type="range" min="0" max="200" step="1" value="0" />
+          <div class="slider-scale"><span>0.00 V</span><span>1.10 V</span><span>2.00 V</span></div>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-head">
+            <label for="slider-zn" class="slider-label">[Zn²⁺] Concentration (Anode Beaker)</label>
+            <span class="slider-value" id="val-zn">1.00 M</span>
+          </div>
+          <input id="slider-zn" class="touch-slider" type="range" min="1" max="200" step="1" value="100" />
+          <div class="slider-scale"><span>0.01 M</span><span>1.00 M</span><span>2.00 M</span></div>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-head">
+            <label for="slider-cu" class="slider-label">[Cu²⁺] Concentration (Cathode Beaker)</label>
+            <span class="slider-value" id="val-cu">1.00 M</span>
+          </div>
+          <input id="slider-cu" class="touch-slider" type="range" min="1" max="200" step="1" value="100" />
+          <div class="slider-scale"><span>0.01 M (Pale)</span><span>1.00 M</span><span>2.00 M (Deep Blue)</span></div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="site-credit">
+    Built by <strong>Dikshant Singh</strong> ·
+    <a href="https://github.com/Dikshont-Singh/simulate-it" target="_blank" rel="noopener noreferrer">GitHub</a>
+  </footer>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    /* ======================================================================
+       Chemistry Constants & State (Class 12 Ch. 3: Electrochemistry)
+       ====================================================================== */
+    const E0_CELL = 1.10;
+    const NERNST_COEFF = 0.059 / 2; // 298 K, n = 2
+
+    const state = {
+      playing: true,
+      bridgeConnected: true,
+      eExt: 0.00,
+      znConc: 1.00,
+      cuConc: 1.00,
+      massProgress: 0, // -1 (Zn plated / Cu dissolved) .. +1 (Zn dissolved / Cu plated)
+      bridgeLift: 0,   // 0 (in beakers) .. 1 (lifted above & behind voltmeter)
+      cameraLocked: false,
+      activePreset: "standard"
+    };
+
+    const ui = {
+      sceneWrap: document.getElementById("scene-wrap"),
+      container: document.getElementById("scene-container"),
+      fallback: document.getElementById("webgl-fallback"),
+      hudEmf: document.getElementById("hud-emf"),
+      hudMode: document.getElementById("hud-mode"),
+      rMode: document.getElementById("r-mode"),
+      rE0: document.getElementById("r-e0"),
+      rEcell: document.getElementById("r-ecell"),
+      rNet: document.getElementById("r-net"),
+      rEext: document.getElementById("r-eext"),
+      rxnAnode: document.getElementById("rxn-anode"),
+      rxnAnodeRole: document.getElementById("rxn-anode-role"),
+      rxnAnodeEq: document.getElementById("rxn-anode-eq"),
+      rxnCathode: document.getElementById("rxn-cathode"),
+      rxnCathodeRole: document.getElementById("rxn-cathode-role"),
+      rxnCathodeEq: document.getElementById("rxn-cathode-eq"),
+      nernstLine: document.getElementById("nernst-line"),
+      statusBanner: document.getElementById("status-banner"),
+      btnPlay: document.getElementById("btn-play"),
+      btnReset: document.getElementById("btn-reset"),
+      btnBridge: document.getElementById("btn-bridge"),
+      bridgeLabel: document.getElementById("bridge-label"),
+      bridgePill: document.getElementById("bridge-pill"),
+      stagePlayBtn: document.getElementById("stage-play-btn"),
+      stageBridgeBtn: document.getElementById("stage-bridge-btn"),
+      lockBtn: document.getElementById("lock-camera-btn"),
+      resetViewBtn: document.getElementById("reset-view-btn"),
+      presetBtns: Array.from(document.querySelectorAll(".preset-btn")),
+      sliderEext: document.getElementById("slider-eext"),
+      sliderZn: document.getElementById("slider-zn"),
+      sliderCu: document.getElementById("slider-cu"),
+      valEext: document.getElementById("val-eext"),
+      valZn: document.getElementById("val-zn"),
+      valCu: document.getElementById("val-cu")
+    };
+
+    function computeCell() {
+      const eCell = E0_CELL - NERNST_COEFF * Math.log10(state.znConc / state.cuConc);
+      const diff = eCell - state.eExt;
+      let mode = "galvanic"; // galvanic | equilibrium | electrolytic | no-bridge
+      let flowDir = 0;       // +1: Zn -> Cu, -1: Cu -> Zn, 0: stopped
+
+      if (!state.bridgeConnected) {
+        mode = "no-bridge";
+        flowDir = 0;
+      } else if (Math.abs(state.eExt - eCell) < 0.01) {
+        mode = "equilibrium";
+        flowDir = 0;
+      } else if (state.eExt < eCell) {
+        mode = "galvanic";
+        flowDir = 1;
+      } else {
+        mode = "electrolytic";
+        flowDir = -1;
+      }
+
+      return { eCell, diff, mode, flowDir };
+    }
+
+    function fmtSigned(v) {
+      const sign = v > 0.0005 ? "+" : v < -0.0005 ? "−" : "";
+      return sign + Math.abs(v).toFixed(2) + " V";
+    }
+
+    /* ======================================================================
+       Three.js Scene Variables & Helpers
+       ====================================================================== */
+    let scene, camera, renderer, controls, clock;
+    let benchMat, benchEdgeMat, znLiquidMat, cuLiquidMat, znMeniscusMat, cuMeniscusMat;
+    let znRodMesh, cuRodMesh, znPlateMesh, cuPlateMesh;
+    let bridgeGroup, bridgePickMeshes = [];
+    let wireLeftCurve, wireRightCurve, saltCurve;
+    let electronLeft = [], electronRight = [];
+    let kIons = [], clIons = [], znIons = [], cuIons = [];
+    let meterCanvas, meterCtx, meterTex;
+    let znBadge, cuBadge, leftRoleSprite, rightRoleSprite, bridgeSprite, dirSprite, extSprite;
+    let polPosSprite, polNegSprite;
+    let currentPhys = computeCell();
+    let isDark = false;
+    let isProjector = false;
+
+    const DEFAULT_CAM_POS = new THREE.Vector3(0.0, 2.75, 11.4);
+    const DEFAULT_CAM_TARGET = new THREE.Vector3(0.0, 1.05, 0.0);
+
+    function readTheme() {
+      isProjector = document.documentElement.getAttribute("data-projector") === "true";
+      isDark = !isProjector && document.documentElement.getAttribute("data-theme") === "dark";
+    }
+
+    function getBgHex() {
+      if (isProjector) return 0xffffff;
+      return isDark ? 0x0b1120 : 0xf1f5f9;
+    }
+
+    function makeSprite(text, bg, fg, border, scaleX = 2.25, scaleY = 0.62, fontPx = 40) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 560;
+      canvas.height = 148;
+      const ctx = canvas.getContext("2d");
+
+      const draw = (txt, bgC, fgC, bdC) => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const r = 28;
+        const x = 8, y = 8, w = canvas.width - 16, h = canvas.height - 16;
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+        ctx.fillStyle = bgC;
+        ctx.fill();
+        ctx.lineWidth = 7;
+        ctx.strokeStyle = bdC;
+        ctx.stroke();
+
+        ctx.fillStyle = fgC;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const lines = txt.split("\n");
+        if (lines.length === 1) {
+          ctx.font = "700 " + fontPx + "px system-ui, -apple-system, Segoe UI, sans-serif";
+          ctx.fillText(lines[0], canvas.width / 2, canvas.height / 2 + 2);
+        } else {
+          ctx.font = "700 " + fontPx + "px system-ui, -apple-system, Segoe UI, sans-serif";
+          ctx.fillText(lines[0], canvas.width / 2, canvas.height / 2 - 22);
+          ctx.font = "600 " + Math.round(fontPx * 0.8) + "px system-ui, -apple-system, Segoe UI, sans-serif";
+          ctx.fillText(lines[1], canvas.width / 2, canvas.height / 2 + 28);
+        }
+      };
+
+      draw(text, bg, fg, border);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(scaleX, scaleY, 1);
+      sprite.renderOrder = 10;
+      sprite.userData.update = (txt, bgC, fgC, bdC) => {
+        draw(txt, bgC, fgC, bdC);
+        tex.needsUpdate = true;
+      };
+      return sprite;
+    }
+
+    function updateVoltmeterScreen(phys) {
+      if (!meterCtx) return;
+      const ctx = meterCtx;
+      const w = meterCanvas.width;
+      const h = meterCanvas.height;
+
+      const bg = isProjector ? "#FFFFFF" : isDark ? "#0F172A" : "#ECFEFF";
+      const fg = isProjector ? "#020617" : isDark ? "#F8FAFC" : "#0F172A";
+      const bd = isProjector ? "#020617" : isDark ? "#38BDF8" : "#334155";
+
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = bd;
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, w - 10, h - 10);
+
+      let head = "VOLTMETER · GALVANIC";
+      let accent = isProjector ? "#007A29" : isDark ? "#4ADE80" : "#15803D";
+      if (phys.mode === "electrolytic") {
+        head = "ELECTROLYTIC · REVERSED";
+        accent = isProjector ? "#E60026" : isDark ? "#F87171" : "#DC2626";
+      } else if (phys.mode === "equilibrium") {
+        head = "EQUILIBRIUM · I = 0 mA";
+        accent = isProjector ? "#B45309" : isDark ? "#FBBF24" : "#D97706";
+      } else if (phys.mode === "no-bridge") {
+        head = "NO SALT BRIDGE · I = 0 mA";
+        accent = isProjector ? "#B45309" : isDark ? "#FBBF24" : "#D97706";
+      }
+
+      ctx.fillStyle = accent;
+      ctx.font = "700 28px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(head, w / 2, 48);
+
+      ctx.fillStyle = fg;
+      ctx.font = "700 84px ui-monospace, Menlo, Consolas, monospace";
+      ctx.fillText(phys.eCell.toFixed(2) + " V", w / 2, 134);
+
+      // Galvanometer deflection bar
+      const barX = 44, barY = 178, barW = w - 88, barH = 22;
+      ctx.fillStyle = isDark ? "#1E293B" : "#CBD5E1";
+      ctx.fillRect(barX, barY, barW, barH);
+      const midX = barX + barW / 2;
+      if (phys.flowDir !== 0) {
+        const frac = Math.max(-1, Math.min(1, phys.diff / 1.4));
+        ctx.fillStyle = accent;
+        if (frac >= 0) {
+          ctx.fillRect(midX, barY, (barW / 2) * frac, barH);
+        } else {
+          ctx.fillRect(midX + (barW / 2) * frac, barY, -(barW / 2) * frac, barH);
+        }
+      }
+      ctx.fillStyle = fg;
+      ctx.fillRect(midX - 3, barY - 4, 6, barH + 8);
+
+      ctx.fillStyle = fg;
+      ctx.font = "600 24px system-ui, sans-serif";
+      ctx.fillText(
+        "Eext: " + state.eExt.toFixed(2) + " V   |   Net: " + fmtSigned(phys.diff),
+        w / 2,
+        232
+      );
+
+      meterTex.needsUpdate = true;
+    }
+
+    function updateSceneLabels(phys) {
+      if (!leftRoleSprite) return;
+
+      const bg = isProjector ? "#FFFFFF" : isDark ? "#1E293B" : "#FFFFFF";
+      const fg = isProjector ? "#020617" : isDark ? "#F8FAFC" : "#0F172A";
+      const oxBd = isProjector ? "#E60026" : "#DC2626";
+      const redBd = isProjector ? "#007A29" : "#16A34A";
+      const neuBd = isProjector ? "#020617" : "#64748B";
+      const warnBg = isProjector ? "#FFB000" : isDark ? "#451A03" : "#FEF3C7";
+      const warnFg = isProjector ? "#020617" : isDark ? "#FEF3C7" : "#78350F";
+      const warnBd = isProjector ? "#020617" : "#D97706";
+
+      znBadge.userData.update("ZnSO₄(aq) · " + state.znConc.toFixed(2) + " M", bg, fg, neuBd);
+      cuBadge.userData.update("CuSO₄(aq) · " + state.cuConc.toFixed(2) + " M", bg, fg, isProjector ? "#0055FF" : "#0284C7");
+
+      if (phys.mode === "galvanic") {
+        leftRoleSprite.userData.update("Zn Anode (−)\nOxidation · loses mass", bg, fg, oxBd);
+        rightRoleSprite.userData.update("Cu Cathode (+)\nReduction · gains mass", bg, fg, redBd);
+        dirSprite.userData.update("e⁻ flow:  Zn  ━━━━━▶  Cu", bg, isProjector ? "#007A29" : isDark ? "#4ADE80" : "#15803D", redBd);
+        bridgeSprite.userData.update("KCl Salt Bridge\n← Cl⁻  |  K⁺ →", bg, fg, isProjector ? "#0055FF" : "#0D9488");
+      } else if (phys.mode === "electrolytic") {
+        leftRoleSprite.userData.update("Zn Cathode (−)\nReduction · gains mass", bg, fg, redBd);
+        rightRoleSprite.userData.update("Cu Anode (+)\nOxidation · loses mass", bg, fg, oxBd);
+        dirSprite.userData.update("e⁻ flow:  Zn  ◀━━━━━  Cu", bg, isProjector ? "#E60026" : isDark ? "#F87171" : "#DC2626", oxBd);
+        bridgeSprite.userData.update("KCl Salt Bridge\n← K⁺  |  Cl⁻ →", bg, fg, isProjector ? "#0055FF" : "#0D9488");
+      } else if (phys.mode === "equilibrium") {
+        leftRoleSprite.userData.update("Zn Electrode (−)\nEquilibrium", bg, fg, neuBd);
+        rightRoleSprite.userData.update("Cu Electrode (+)\nEquilibrium", bg, fg, neuBd);
+        dirSprite.userData.update("Eext = Ecell  ·  I = 0 mA", warnBg, warnFg, warnBd);
+        bridgeSprite.userData.update("KCl Salt Bridge\nEquilibrium", bg, fg, neuBd);
+      } else {
+        leftRoleSprite.userData.update("Zn Electrode (−)\nPolarized (+)", warnBg, warnFg, warnBd);
+        rightRoleSprite.userData.update("Cu Electrode (+)\nPolarized (−)", warnBg, warnFg, warnBd);
+        dirSprite.userData.update("Salt Bridge Removed · I = 0", warnBg, warnFg, warnBd);
+        bridgeSprite.userData.update("Salt Bridge Removed\nTap to Reconnect", warnBg, warnFg, warnBd);
+      }
+
+      if (state.eExt > 0.005) {
+        const extColor = phys.mode === "electrolytic" ? oxBd : phys.mode === "equilibrium" ? warnBd : isProjector ? "#0055FF" : "#2563EB";
+        extSprite.userData.update("Opposing Eext = " + state.eExt.toFixed(2) + " V", bg, extColor, extColor);
+        extSprite.visible = true;
+      } else {
+        extSprite.visible = false;
+      }
+    }
+
+    function updateSolutionsAndElectrodes() {
+      if (!cuLiquidMat) return;
+      const effCu = Math.max(0.01, Math.min(2.0, state.cuConc * (1 - state.massProgress * 0.22)));
+      const t = (effCu - 0.01) / (2.0 - 0.01);
+      const cuCol = new THREE.Color().setHSL(0.56, 0.58 + t * 0.38, 0.76 - t * 0.40);
+      cuLiquidMat.color.copy(cuCol);
+      cuLiquidMat.opacity = 0.22 + Math.pow(t, 0.58) * 0.50;
+      cuMeniscusMat.color.copy(cuCol).offsetHSL(0, 0.06, 0.1);
+      cuMeniscusMat.opacity = 0.38 + Math.pow(t, 0.58) * 0.40;
+
+      // Subtle Zn rod thinning / Cu rod thickening
+      if (znRodMesh && cuRodMesh && cuPlateMesh && znPlateMesh) {
+        const znScale = Math.max(0.62, Math.min(1.25, 1.0 - state.massProgress * 0.28));
+        const cuScale = Math.max(0.68, Math.min(1.28, 1.0 + state.massProgress * 0.26));
+        znRodMesh.scale.set(znScale, 1, Math.max(0.75, znScale));
+        cuRodMesh.scale.set(cuScale, 1, 1);
+
+        cuPlateMesh.visible = state.massProgress > 0.04;
+        if (cuPlateMesh.visible) {
+          const d = Math.min(1, state.massProgress);
+          cuPlateMesh.scale.set(1 + d * 0.26, 0.9 + d * 0.1, 1 + d * 0.32);
+        }
+
+        znPlateMesh.visible = state.massProgress < -0.04;
+        if (znPlateMesh.visible) {
+          const d = Math.min(1, -state.massProgress);
+          znPlateMesh.scale.set(1 + d * 0.24, 0.9 + d * 0.1, 1 + d * 0.28);
+        }
+      }
+    }
+
+    function applyTheme() {
+      readTheme();
+      if (!scene) return;
+      scene.background = new THREE.Color(getBgHex());
+      if (benchMat) {
+        benchMat.color.setHex(isProjector ? 0xe2e8f0 : isDark ? 0x1e293b : 0xcbd5e1);
+      }
+      if (benchEdgeMat) {
+        benchEdgeMat.color.setHex(isProjector ? 0x020617 : isDark ? 0x475569 : 0x94a3b8);
+      }
+      updateVoltmeterScreen(currentPhys);
+      updateSceneLabels(currentPhys);
+    }
+
+    /* ======================================================================
+       Build 3D Daniell Cell
+       ====================================================================== */
+    function initThree() {
+      try {
+        readTheme();
+        clock = new THREE.Clock();
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(getBgHex());
+
+        const w = ui.container.clientWidth || 800;
+        const h = ui.container.clientHeight || 500;
+        camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+        camera.position.copy(DEFAULT_CAM_POS);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h);
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        ui.container.appendChild(renderer.domElement);
+
+        controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.07;
+        controls.minDistance = 4.6;
+        controls.maxDistance = 22;
+        controls.maxPolarAngle = Math.PI * 0.49;
+        controls.target.copy(DEFAULT_CAM_TARGET);
+        controls.update();
+
+        // Crisp classroom lighting
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.25));
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.05);
+        keyLight.position.set(5, 9, 8);
+        scene.add(keyLight);
+        const rimLight = new THREE.DirectionalLight(0xdbeafe, 0.45);
+        rimLight.position.set(-6, 4, -6);
+        scene.add(rimLight);
+
+        // Lab bench
+        benchMat = new THREE.MeshStandardMaterial({
+          color: isDark ? 0x1e293b : 0xcbd5e1,
+          roughness: 0.72,
+          metalness: 0.08
+        });
+        benchEdgeMat = new THREE.MeshStandardMaterial({
+          color: isDark ? 0x475569 : 0x94a3b8,
+          roughness: 0.55
+        });
+        const bench = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.34, 4.4), benchMat);
+        bench.position.set(0, -1.52, 0);
+        scene.add(bench);
+        const benchTrim = new THREE.Mesh(new THREE.BoxGeometry(9.86, 0.06, 4.46), benchEdgeMat);
+        benchTrim.position.set(0, -1.36, 0);
+        scene.add(benchTrim);
+
+        // Beakers helper
+        const LEFT_X = -2.35;
+        const RIGHT_X = 2.35;
+        const glassMat = new THREE.MeshPhysicalMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.2,
+          roughness: 0.08,
+          metalness: 0.05,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        const rimMat = new THREE.MeshStandardMaterial({
+          color: 0xe2e8f0,
+          transparent: true,
+          opacity: 0.68,
+          roughness: 0.2
+        });
+        const tickMat = new THREE.MeshBasicMaterial({
+          color: 0x64748b,
+          transparent: true,
+          opacity: 0.38
+        });
+
+        function addBeaker(xPos) {
+          const g = new THREE.Group();
+          g.position.set(xPos, -1.35, 0);
+
+          const wall = new THREE.Mesh(new THREE.CylinderGeometry(1.38, 1.38, 2.7, 44, 1, true), glassMat);
+          wall.position.y = 1.35;
+          g.add(wall);
+
+          const base = new THREE.Mesh(new THREE.CylinderGeometry(1.38, 1.38, 0.08, 44), rimMat);
+          base.position.y = 0.04;
+          g.add(base);
+
+          const rim = new THREE.Mesh(new THREE.TorusGeometry(1.38, 0.048, 12, 48), rimMat);
+          rim.rotation.x = Math.PI / 2;
+          rim.position.y = 2.7;
+          g.add(rim);
+
+          for (let y = 0.62; y <= 2.2; y += 0.5) {
+            const tick = new THREE.Mesh(new THREE.TorusGeometry(1.39, 0.012, 6, 44), tickMat);
+            tick.rotation.x = Math.PI / 2;
+            tick.position.y = y;
+            g.add(tick);
+          }
+          scene.add(g);
+        }
+        addBeaker(LEFT_X);
+        addBeaker(RIGHT_X);
+
+        // Solutions
+        znLiquidMat = new THREE.MeshPhysicalMaterial({
+          color: 0xdbeafe,
+          transparent: true,
+          opacity: 0.22,
+          roughness: 0.14,
+          depthWrite: false
+        });
+        const znLiquid = new THREE.Mesh(new THREE.CylinderGeometry(1.32, 1.32, 1.94, 40), znLiquidMat);
+        znLiquid.position.set(LEFT_X, -0.34, 0);
+        scene.add(znLiquid);
+
+        znMeniscusMat = new THREE.MeshBasicMaterial({ color: 0xeff6ff, transparent: true, opacity: 0.44 });
+        const znMeniscus = new THREE.Mesh(new THREE.CircleGeometry(1.31, 40), znMeniscusMat);
+        znMeniscus.rotation.x = -Math.PI / 2;
+        znMeniscus.position.set(LEFT_X, 0.635, 0);
+        scene.add(znMeniscus);
+
+        cuLiquidMat = new THREE.MeshPhysicalMaterial({
+          color: 0x0284c7,
+          transparent: true,
+          opacity: 0.5,
+          roughness: 0.14,
+          depthWrite: false
+        });
+        const cuLiquid = new THREE.Mesh(new THREE.CylinderGeometry(1.32, 1.32, 1.94, 40), cuLiquidMat);
+        cuLiquid.position.set(RIGHT_X, -0.34, 0);
+        scene.add(cuLiquid);
+
+        cuMeniscusMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.58 });
+        const cuMeniscus = new THREE.Mesh(new THREE.CircleGeometry(1.31, 40), cuMeniscusMat);
+        cuMeniscus.rotation.x = -Math.PI / 2;
+        cuMeniscus.position.set(RIGHT_X, 0.635, 0);
+        scene.add(cuMeniscus);
+
+        // Electrodes (Zn left, Cu right) + subtle plating deposit layers
+        znRodMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.58, 3.04, 0.2),
+          new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.82, roughness: 0.26 })
+        );
+        znRodMesh.position.set(LEFT_X - 0.62, 0.58, 0);
+        scene.add(znRodMesh);
+
+        znPlateMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.64, 1.65, 0.25),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.65, roughness: 0.45 })
+        );
+        znPlateMesh.position.set(LEFT_X - 0.62, -0.22, 0);
+        znPlateMesh.visible = false;
+        scene.add(znPlateMesh);
+
+        cuRodMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.58, 3.04, 0.2),
+          new THREE.MeshStandardMaterial({ color: 0xc2410c, metalness: 0.85, roughness: 0.22 })
+        );
+        cuRodMesh.position.set(RIGHT_X + 0.62, 0.58, 0);
+        scene.add(cuRodMesh);
+
+        cuPlateMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.66, 1.65, 0.26),
+          new THREE.MeshStandardMaterial({ color: 0xea580c, metalness: 0.72, roughness: 0.48 })
+        );
+        cuPlateMesh.position.set(RIGHT_X + 0.62, -0.22, 0);
+        cuPlateMesh.visible = false;
+        scene.add(cuPlateMesh);
+
+        // Terminal clips
+        const negClip = new THREE.Mesh(
+          new THREE.BoxGeometry(0.44, 0.34, 0.34),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
+        );
+        negClip.position.set(LEFT_X - 0.62, 2.12, 0);
+        scene.add(negClip);
+
+        const posClip = new THREE.Mesh(
+          new THREE.BoxGeometry(0.44, 0.34, 0.34),
+          new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 })
+        );
+        posClip.position.set(RIGHT_X + 0.62, 2.12, 0);
+        scene.add(posClip);
+
+        // U-Tube KCl Salt Bridge (grouped so it lifts out cleanly above & behind voltmeter)
+        bridgeGroup = new THREE.Group();
+        scene.add(bridgeGroup);
+
+        saltCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(LEFT_X + 0.78, 0.14, 0),
+          new THREE.Vector3(LEFT_X + 0.78, 1.72, 0),
+          new THREE.Vector3(LEFT_X + 0.86, 2.02, 0),
+          new THREE.Vector3(0, 2.12, 0),
+          new THREE.Vector3(RIGHT_X - 0.86, 2.02, 0),
+          new THREE.Vector3(RIGHT_X - 0.78, 1.72, 0),
+          new THREE.Vector3(RIGHT_X - 0.78, 0.14, 0)
+        ]);
+
+        const bridgeTube = new THREE.Mesh(
+          new THREE.TubeGeometry(saltCurve, 64, 0.23, 16, false),
+          new THREE.MeshPhysicalMaterial({
+            color: 0xe2e8f0,
+            transparent: true,
+            opacity: 0.38,
+            roughness: 0.1,
+            depthWrite: false
+          })
+        );
+        bridgeGroup.add(bridgeTube);
+
+        const gelTube = new THREE.Mesh(
+          new THREE.TubeGeometry(saltCurve, 48, 0.165, 12, false),
+          new THREE.MeshStandardMaterial({
+            color: 0x99f6e4,
+            transparent: true,
+            opacity: 0.3,
+            roughness: 0.3,
+            depthWrite: false
+          })
+        );
+        bridgeGroup.add(gelTube);
+
+        const cottonMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.95 });
+        const plugL = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.185, 0.22, 16), cottonMat);
+        plugL.position.set(LEFT_X + 0.78, 0.09, 0);
+        const plugR = plugL.clone();
+        plugR.position.x = RIGHT_X - 0.78;
+        bridgeGroup.add(plugL, plugR);
+
+        bridgePickMeshes = [bridgeTube, plugL, plugR];
+
+        // K+ (emerald) & Cl- (violet) ions inside salt bridge
+        const ionGeo = new THREE.SphereGeometry(0.09, 14, 14);
+        const kMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.32 });
+        const clMat = new THREE.MeshStandardMaterial({ color: 0x8b5cf6, emissive: 0x6d28d9, emissiveIntensity: 0.32 });
+        for (let i = 0; i < 8; i++) {
+          const km = new THREE.Mesh(ionGeo, kMat);
+          bridgeGroup.add(km);
+          kIons.push({ mesh: km, t: i / 8, j: i * 1.13 });
+
+          const cm = new THREE.Mesh(ionGeo, clMat);
+          bridgeGroup.add(cm);
+          clIons.push({ mesh: cm, t: (i + 0.5) / 8, j: i * 1.71 });
+        }
+
+        // Solution ions (Zn2+ left, Cu2+ right)
+        const znIonMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35 });
+        const cuIonMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.3 });
+        for (let i = 0; i < 9; i++) {
+          const zm = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), znIonMat);
+          scene.add(zm);
+          znIons.push({ mesh: zm, t: i / 9, y: -0.98 + (i % 5) * 0.32, z: Math.sin(i * 2.1) * 0.62 });
+
+          const cm = new THREE.Mesh(new THREE.SphereGeometry(0.078, 12, 12), cuIonMat);
+          scene.add(cm);
+          cuIons.push({ mesh: cm, t: (i + 0.4) / 9, y: -0.98 + (i % 5) * 0.32, z: Math.cos(i * 1.9) * 0.62 });
+        }
+
+        // Digital Voltmeter / Galvanometer centered above salt bridge
+        const meterGroup = new THREE.Group();
+        meterGroup.position.set(0, 3.68, -0.05);
+        scene.add(meterGroup);
+
+        const meterBody = new THREE.Mesh(
+          new THREE.BoxGeometry(2.74, 1.32, 0.72),
+          new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.42, metalness: 0.22 })
+        );
+        meterGroup.add(meterBody);
+
+        meterCanvas = document.createElement("canvas");
+        meterCanvas.width = 512;
+        meterCanvas.height = 256;
+        meterCtx = meterCanvas.getContext("2d");
+        meterTex = new THREE.CanvasTexture(meterCanvas);
+        meterTex.colorSpace = THREE.SRGBColorSpace;
+
+        const screenMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.44, 1.1),
+          new THREE.MeshBasicMaterial({ map: meterTex })
+        );
+        screenMesh.position.set(0, 0, 0.366);
+        meterGroup.add(screenMesh);
+
+        // Terminal jacks on voltmeter sides
+        const jackL = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11, 0.11, 0.12, 16),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35 })
+        );
+        jackL.rotation.z = Math.PI / 2;
+        jackL.position.set(-1.39, -0.02, 0);
+        const jackR = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11, 0.11, 0.12, 16),
+          new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 })
+        );
+        jackR.rotation.z = Math.PI / 2;
+        jackR.position.set(1.39, -0.02, 0);
+        meterGroup.add(jackL, jackR);
+
+        // External curved wires (left Zn -> meter, right meter -> Cu)
+        wireLeftCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(LEFT_X - 0.62, 2.26, 0),
+          new THREE.Vector3(LEFT_X - 0.62, 3.36, 0),
+          new THREE.Vector3(-2.15, 3.68, 0),
+          new THREE.Vector3(-1.39, 3.66, -0.05)
+        ]);
+        wireRightCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(1.39, 3.66, -0.05),
+          new THREE.Vector3(2.15, 3.68, 0),
+          new THREE.Vector3(RIGHT_X + 0.62, 3.36, 0),
+          new THREE.Vector3(RIGHT_X + 0.62, 2.26, 0)
+        ]);
+
+        const wireMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.52 });
+        scene.add(new THREE.Mesh(new THREE.TubeGeometry(wireLeftCurve, 32, 0.055, 12, false), wireMat));
+        scene.add(new THREE.Mesh(new THREE.TubeGeometry(wireRightCurve, 32, 0.055, 12, false), wireMat));
+
+        // Animated electron beads (amber glowing)
+        const eGeo = new THREE.SphereGeometry(0.115, 14, 14);
+        const eMat = new THREE.MeshStandardMaterial({
+          color: 0xfbbf24,
+          emissive: 0xf59e0b,
+          emissiveIntensity: 0.72,
+          roughness: 0.2
+        });
+        for (let i = 0; i < 6; i++) {
+          const ml = new THREE.Mesh(eGeo, eMat);
+          scene.add(ml);
+          electronLeft.push({ mesh: ml, t: i / 6 });
+
+          const mr = new THREE.Mesh(eGeo, eMat);
+          scene.add(mr);
+          electronRight.push({ mesh: mr, t: i / 6 });
+        }
+
+        // Floating 3D sprite labels
+        znBadge = makeSprite("ZnSO₄(aq) · 1.00 M", "#FFFFFF", "#0F172A", "#64748B", 2.05, 0.46, 38);
+        znBadge.position.set(LEFT_X, -0.82, 1.52);
+        scene.add(znBadge);
+
+        cuBadge = makeSprite("CuSO₄(aq) · 1.00 M", "#FFFFFF", "#0F172A", "#0284C7", 2.05, 0.46, 38);
+        cuBadge.position.set(RIGHT_X, -0.82, 1.52);
+        scene.add(cuBadge);
+
+        leftRoleSprite = makeSprite("Zn Anode (−)\nOxidation · loses mass", "#FFFFFF", "#0F172A", "#DC2626", 2.55, 0.72, 36);
+        leftRoleSprite.position.set(LEFT_X, -2.18, 0.85);
+        scene.add(leftRoleSprite);
+
+        rightRoleSprite = makeSprite("Cu Cathode (+)\nReduction · gains mass", "#FFFFFF", "#0F172A", "#16A34A", 2.55, 0.72, 36);
+        rightRoleSprite.position.set(RIGHT_X, -2.18, 0.85);
+        scene.add(rightRoleSprite);
+
+        bridgeSprite = makeSprite("KCl Salt Bridge\n← Cl⁻  |  K⁺ →", "#FFFFFF", "#0F172A", "#0D9488", 2.25, 0.58, 36);
+        bridgeSprite.position.set(0, 2.52, 0.25);
+        scene.add(bridgeSprite);
+
+        dirSprite = makeSprite("e⁻ flow:  Zn  ━━━━━▶  Cu", "#FFFFFF", "#15803D", "#16A34A", 3.1, 0.52, 38);
+        dirSprite.position.set(0, 4.72, 0);
+        scene.add(dirSprite);
+
+        extSprite = makeSprite("Opposing Eext = 0.00 V", "#FFFFFF", "#2563EB", "#2563EB", 2.35, 0.46, 36);
+        extSprite.position.set(0, 2.84, 0.42);
+        extSprite.visible = false;
+        scene.add(extSprite);
+
+        polPosSprite = makeSprite("+ Charge Buildup", "#FEF3C7", "#78350F", "#D97706", 1.9, 0.42, 36);
+        polPosSprite.position.set(LEFT_X, 0.98, 0.75);
+        polPosSprite.visible = false;
+        scene.add(polPosSprite);
+
+        polNegSprite = makeSprite("− Charge Buildup", "#FEF3C7", "#78350F", "#D97706", 1.9, 0.42, 36);
+        polNegSprite.position.set(RIGHT_X, 0.98, 0.75);
+        polNegSprite.visible = false;
+        scene.add(polNegSprite);
+
+        // Tap-to-toggle salt bridge using Raycaster (distinguishing tap vs drag)
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        let downX = 0, downY = 0;
+
+        renderer.domElement.addEventListener("pointerdown", (e) => {
+          downX = e.clientX;
+          downY = e.clientY;
+        });
+        renderer.domElement.addEventListener("pointerup", (e) => {
+          if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+          const rect = renderer.domElement.getBoundingClientRect();
+          pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointer, camera);
+          if (raycaster.intersectObjects(bridgePickMeshes, false).length > 0) {
+            state.bridgeConnected = !state.bridgeConnected;
+            state.activePreset = null;
+            syncUI();
+          }
+        });
+
+        updateVoltmeterScreen(currentPhys);
+        updateSceneLabels(currentPhys);
+        updateSolutionsAndElectrodes();
+        return true;
+      } catch (err) {
+        console.error("Daniell Cell 3D init failed:", err);
+        if (ui.fallback) ui.fallback.hidden = false;
+        return false;
+      }
+    }
+
+    /* ======================================================================
+       UI Sync
+       ====================================================================== */
+    function syncUI() {
+      const phys = computeCell();
+      currentPhys = phys;
+
+      ui.valEext.textContent = state.eExt.toFixed(2) + " V";
+      ui.valZn.textContent = state.znConc.toFixed(2) + " M";
+      ui.valCu.textContent = state.cuConc.toFixed(2) + " M";
+
+      ui.rE0.textContent = E0_CELL.toFixed(2) + " V";
+      ui.rEcell.textContent = phys.eCell.toFixed(2) + " V";
+      ui.rNet.textContent = fmtSigned(phys.diff);
+      ui.rEext.textContent = state.eExt.toFixed(2) + " V";
+      ui.hudEmf.textContent = "Ecell = " + phys.eCell.toFixed(2) + " V";
+      ui.nernstLine.textContent =
+        "Ecell = 1.10 − (0.059/2) log₁₀(" +
+        state.znConc.toFixed(2) +
+        " / " +
+        state.cuConc.toFixed(2) +
+        ")";
+
+      ui.hudMode.classList.remove("hud-pill--galvanic", "hud-pill--electrolytic", "hud-pill--paused");
+
+      if (phys.mode === "galvanic") {
+        ui.hudMode.classList.add("hud-pill--galvanic");
+        ui.hudMode.textContent = "Galvanic · e⁻: Zn → Cu";
+        ui.rMode.textContent = "Galvanic";
+        ui.rxnAnode.className = "half-rxn half-rxn--ox";
+        ui.rxnAnodeRole.textContent = "Anode (Zn, −) · Oxidation";
+        ui.rxnAnodeEq.textContent = "Zn(s) → Zn²⁺(aq) + 2e⁻";
+        ui.rxnCathode.className = "half-rxn half-rxn--red";
+        ui.rxnCathodeRole.textContent = "Cathode (Cu, +) · Reduction";
+        ui.rxnCathodeEq.textContent = "Cu²⁺(aq) + 2e⁻ → Cu(s)";
+        ui.statusBanner.textContent =
+          "Zn oxidizes and loses mass; Cu²⁺ reduces and plates onto the Cu rod. Cl⁻ moves to ZnSO₄ and K⁺ moves to CuSO₄.";
+      } else if (phys.mode === "electrolytic") {
+        ui.hudMode.classList.add("hud-pill--electrolytic");
+        ui.hudMode.textContent = "Electrolytic · e⁻: Cu → Zn";
+        ui.rMode.textContent = "Electrolytic (Reversed)";
+        ui.rxnAnode.className = "half-rxn half-rxn--ox";
+        ui.rxnAnodeRole.textContent = "Anode (Cu, +) · Oxidation";
+        ui.rxnAnodeEq.textContent = "Cu(s) → Cu²⁺(aq) + 2e⁻";
+        ui.rxnCathode.className = "half-rxn half-rxn--red";
+        ui.rxnCathodeRole.textContent = "Cathode (Zn, −) · Reduction";
+        ui.rxnCathodeEq.textContent = "Zn²⁺(aq) + 2e⁻ → Zn(s)";
+        ui.statusBanner.textContent =
+          "Eext exceeds Ecell, reversing the cell! Electrons are pushed Cu → Zn; Cu dissolves and Zn plates onto the left rod.";
+      } else if (phys.mode === "equilibrium") {
+        ui.hudMode.classList.add("hud-pill--paused");
+        ui.hudMode.textContent = "Equilibrium · I = 0 mA";
+        ui.rMode.textContent = "Equilibrium";
+        ui.rxnAnode.className = "half-rxn";
+        ui.rxnAnodeRole.textContent = "Left Half-Cell (Zn) · No Net Reaction";
+        ui.rxnAnodeEq.textContent = "Zn(s) ⇌ Zn²⁺(aq) + 2e⁻";
+        ui.rxnCathode.className = "half-rxn";
+        ui.rxnCathodeRole.textContent = "Right Half-Cell (Cu) · No Net Reaction";
+        ui.rxnCathodeEq.textContent = "Cu²⁺(aq) + 2e⁻ ⇌ Cu(s)";
+        ui.statusBanner.textContent =
+          "Opposing external voltage balances Ecell (|Eext − Ecell| < 0.01 V). Current is zero and particles pause.";
+      } else {
+        ui.hudMode.classList.add("hud-pill--paused");
+        ui.hudMode.textContent = "Halted · Salt Bridge Removed";
+        ui.rMode.textContent = "Halted (No Salt Bridge)";
+        ui.rxnAnode.className = "half-rxn";
+        ui.rxnAnodeRole.textContent = "Left Half-Cell (Zn) · Polarized (+)";
+        ui.rxnAnodeEq.textContent = "Excess Zn²⁺ stops oxidation";
+        ui.rxnCathode.className = "half-rxn";
+        ui.rxnCathodeRole.textContent = "Right Half-Cell (Cu) · Polarized (−)";
+        ui.rxnCathodeEq.textContent = "Excess SO₄²⁻ stops reduction";
+        ui.statusBanner.textContent =
+          "Salt bridge removed! Charge builds up in both beakers immediately, halting electron flow and ion migration.";
+      }
+
+      ui.btnPlay.textContent = state.playing ? "Pause" : "Play";
+      ui.btnPlay.setAttribute("aria-pressed", String(state.playing));
+      if (ui.stagePlayBtn) {
+        ui.stagePlayBtn.textContent = state.playing ? "Pause" : "Play";
+        ui.stagePlayBtn.setAttribute("aria-pressed", String(state.playing));
+      }
+
+      ui.btnBridge.classList.toggle("is-connected", state.bridgeConnected);
+      ui.btnBridge.classList.toggle("is-removed", !state.bridgeConnected);
+      ui.btnBridge.setAttribute("aria-pressed", String(state.bridgeConnected));
+      ui.bridgeLabel.textContent = state.bridgeConnected
+        ? "Salt Bridge (KCl): Connected"
+        : "Salt Bridge (KCl): Removed";
+      ui.bridgePill.textContent = state.bridgeConnected ? "In" : "Out";
+      if (ui.stageBridgeBtn) {
+        ui.stageBridgeBtn.textContent = state.bridgeConnected
+          ? "Remove Salt Bridge"
+          : "Reconnect Salt Bridge";
+        ui.stageBridgeBtn.setAttribute("aria-pressed", String(state.bridgeConnected));
+      }
+
+      ui.presetBtns.forEach((btn) => {
+        btn.classList.toggle("is-active", btn.dataset.preset === state.activePreset);
+      });
+
+      updateVoltmeterScreen(phys);
+      updateSceneLabels(phys);
+      updateSolutionsAndElectrodes();
+    }
+
+    function setPreset(name) {
+      state.activePreset = name;
+      state.bridgeConnected = true;
+      if (name === "standard") {
+        state.znConc = 1.00;
+        state.cuConc = 1.00;
+        state.eExt = 0.00;
+      } else if (name === "equilibrium") {
+        state.znConc = 1.00;
+        state.cuConc = 1.00;
+        state.eExt = 1.10;
+      } else if (name === "reversed") {
+        state.znConc = 1.00;
+        state.cuConc = 1.00;
+        state.eExt = 1.50;
+      }
+      ui.sliderZn.value = String(Math.round(state.znConc * 100));
+      ui.sliderCu.value = String(Math.round(state.cuConc * 100));
+      ui.sliderEext.value = String(Math.round(state.eExt * 100));
+      syncUI();
+    }
+
+    /* ======================================================================
+       Resize Helper & Animation Loop
+       ====================================================================== */
+    function resizeRenderer() {
+      if (!camera || !renderer || !ui.container) return;
+      const w = ui.container.clientWidth || 800;
+      const h = ui.container.clientHeight || 480;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    const tmpPos = new THREE.Vector3();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+      const tNow = clock.elapsedTime;
+      const phys = currentPhys;
+
+      // Smoothly lift salt bridge above beaker rims & tuck back behind voltmeter
+      const targetLift = state.bridgeConnected ? 0 : 1;
+      state.bridgeLift += (targetLift - state.bridgeLift) * Math.min(1, dt * 6);
+      const liftY = state.bridgeLift * 1.48;
+      if (bridgeGroup) {
+        bridgeGroup.position.y = liftY;
+        bridgeGroup.position.z = -1.18 * state.bridgeLift;
+      }
+      if (bridgeSprite) {
+        bridgeSprite.position.y = 2.52 + state.bridgeLift * 0.25;
+        bridgeSprite.position.z = 0.25 - 1.15 * state.bridgeLift;
+      }
+      if (polPosSprite && polNegSprite) {
+        const showPol = !state.bridgeConnected && state.bridgeLift > 0.35;
+        polPosSprite.visible = showPol;
+        polNegSprite.visible = showPol;
+      }
+
+      const isFlowing = state.playing && phys.flowDir !== 0;
+      const speedMag = isFlowing ? Math.min(1.65, Math.max(0.18, Math.abs(phys.diff) * 0.65)) : 0;
+      const signedSpeed = speedMag * phys.flowDir;
+
+      if (isFlowing) {
+        state.massProgress = Math.max(-0.92, Math.min(0.92, state.massProgress + dt * 0.032 * signedSpeed));
+        updateSolutionsAndElectrodes();
+      }
+
+      // Wire electrons
+      for (const e of electronLeft) {
+        if (signedSpeed !== 0) e.t = (e.t + dt * 0.36 * signedSpeed + 10) % 1;
+        wireLeftCurve.getPointAt(e.t, tmpPos);
+        e.mesh.position.copy(tmpPos);
+      }
+      for (const e of electronRight) {
+        if (signedSpeed !== 0) e.t = (e.t + dt * 0.36 * signedSpeed + 10) % 1;
+        wireRightCurve.getPointAt(e.t, tmpPos);
+        e.mesh.position.copy(tmpPos);
+      }
+
+      // Salt bridge ions (Galvanic: K+ -> right, Cl- -> left)
+      for (const k of kIons) {
+        if (signedSpeed !== 0) k.t = (k.t + dt * 0.18 * signedSpeed + 10) % 1;
+        saltCurve.getPointAt(k.t, tmpPos);
+        k.mesh.position.set(
+          tmpPos.x + Math.sin(tNow * 2.4 + k.j) * 0.04,
+          tmpPos.y + Math.cos(tNow * 2.0 + k.j) * 0.04,
+          tmpPos.z + Math.sin(tNow * 1.8 + k.j) * 0.045
+        );
+      }
+      for (const cl of clIons) {
+        if (signedSpeed !== 0) cl.t = (cl.t - dt * 0.18 * signedSpeed + 10) % 1;
+        saltCurve.getPointAt(cl.t, tmpPos);
+        cl.mesh.position.set(
+          tmpPos.x + Math.cos(tNow * 2.2 + cl.j) * 0.04,
+          tmpPos.y + Math.sin(tNow * 1.9 + cl.j) * 0.04,
+          tmpPos.z + Math.cos(tNow * 1.7 + cl.j) * 0.045
+        );
+      }
+
+      // Solution ions
+      for (const z of znIons) {
+        if (signedSpeed !== 0) z.t = (z.t + dt * 0.22 * signedSpeed + 10) % 1;
+        z.mesh.position.set(-2.72 + z.t * 1.25, z.y + Math.sin(tNow * 1.8 + z.t * 6) * 0.06, z.z);
+      }
+      for (const cu of cuIons) {
+        if (signedSpeed !== 0) cu.t = (cu.t + dt * 0.22 * signedSpeed + 10) % 1;
+        cu.mesh.position.set(1.48 + cu.t * 1.25, cu.y + Math.cos(tNow * 1.7 + cu.t * 6) * 0.06, cu.z);
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    /* ======================================================================
+       Event Bindings
+       ====================================================================== */
+    const togglePlay = () => {
+      state.playing = !state.playing;
+      syncUI();
+    };
+    const toggleBridge = () => {
+      state.bridgeConnected = !state.bridgeConnected;
+      state.activePreset = null;
+      syncUI();
+    };
+
+    ui.btnPlay.addEventListener("click", togglePlay);
+    if (ui.stagePlayBtn) ui.stagePlayBtn.addEventListener("click", togglePlay);
+    ui.btnBridge.addEventListener("click", toggleBridge);
+    if (ui.stageBridgeBtn) ui.stageBridgeBtn.addEventListener("click", toggleBridge);
+
+    ui.btnReset.addEventListener("click", () => {
+      state.playing = true;
+      state.massProgress = 0;
+      setPreset("standard");
+    });
+
+    ui.presetBtns.forEach((btn) => {
+      btn.addEventListener("click", () => setPreset(btn.dataset.preset));
+    });
+
+    ui.sliderEext.addEventListener("input", () => {
+      state.eExt = Number(ui.sliderEext.value) / 100;
+      state.activePreset = null;
+      syncUI();
+    });
+    ui.sliderZn.addEventListener("input", () => {
+      state.znConc = Number(ui.sliderZn.value) / 100;
+      state.activePreset = null;
+      syncUI();
+    });
+    ui.sliderCu.addEventListener("input", () => {
+      state.cuConc = Number(ui.sliderCu.value) / 100;
+      state.activePreset = null;
+      syncUI();
+    });
+
+    ui.lockBtn.addEventListener("click", () => {
+      state.cameraLocked = !state.cameraLocked;
+      if (controls) controls.enabled = !state.cameraLocked;
+      ui.lockBtn.classList.toggle("is-locked", state.cameraLocked);
+      ui.lockBtn.setAttribute("aria-pressed", String(state.cameraLocked));
+      ui.lockBtn.textContent = state.cameraLocked ? "🔒 View Locked" : "🔓 Lock View";
+    });
+
+    ui.resetViewBtn.addEventListener("click", () => {
+      if (!camera || !controls) return;
+      camera.position.copy(DEFAULT_CAM_POS);
+      controls.target.copy(DEFAULT_CAM_TARGET);
+      controls.update();
+    });
+
+    window.addEventListener("projector-mode-change", applyTheme);
+    window.addEventListener("theme-change", applyTheme);
+    window.addEventListener("sim-fullscreen-change", () => requestAnimationFrame(resizeRenderer));
+    if (window.ResizeObserver) {
+      new ResizeObserver(resizeRenderer).observe(ui.sceneWrap);
+    } else {
+      window.addEventListener("resize", resizeRenderer);
+    }
+
+    /* Boot */
+    syncUI();
+    if (initThree()) {
+      animate();
+    }
+  </script>
+</body>
+</html>

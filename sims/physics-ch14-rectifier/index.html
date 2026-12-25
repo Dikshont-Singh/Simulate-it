@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Diode as a Rectifier (AC → DC) — Simulate It</title>
+  <title>Diode as a Rectifier (3D · AC → DC) — Simulate It</title>
   <link rel="icon" type="image/png" href="../../websitelogo.png" />
   <link rel="apple-touch-icon" href="../../websitelogo.png" />
   <meta
     name="description"
-    content="Interactive Half-Wave, Center-Tap Full-Wave, and Bridge Full-Wave Rectifier simulation with live oscilloscope waveforms and filter capacitor for Class 12 Physics Chapter 14."
+    content="Interactive 3D Half-Wave, Center-Tap Full-Wave, and Bridge Full-Wave Rectifier simulation with animated current flow, live oscilloscope waveforms, and filter capacitor for Class 12 Physics Chapter 14."
   />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -20,7 +20,7 @@
   <script src="../../assets/js/classroom.js" defer></script>
 
   <style>
-    /* Page-scoped layout & smartboard controls for Diode as a Rectifier */
+    /* Page-scoped layout & smartboard controls for 3D Diode as a Rectifier */
     .sim-topbar {
       background-color: var(--surface);
       border-bottom: var(--border-width) solid var(--border);
@@ -133,7 +133,7 @@
       color: #FFFFFF;
     }
 
-    /* Stage Card (Circuit Diagram + Oscilloscope) */
+    /* Stage Card (3D Circuit Scene + Dual Oscilloscope) */
     .stage-card {
       position: relative;
       background-color: var(--surface);
@@ -146,19 +146,10 @@
     .circuit-wrap {
       position: relative;
       width: 100%;
-      height: clamp(290px, 40vh, 390px);
+      height: clamp(330px, 46vh, 460px);
       background-color: #F1F5F9;
       border-bottom: var(--border-width) solid var(--border);
       touch-action: none;
-      cursor: grab;
-    }
-
-    .circuit-wrap.is-locked {
-      cursor: default;
-    }
-
-    .circuit-wrap:active:not(.is-locked) {
-      cursor: grabbing;
     }
 
     html[data-theme="dark"]:not([data-projector="true"]) .circuit-wrap {
@@ -169,11 +160,29 @@
       background-color: #FFFFFF;
     }
 
-    #circuit-canvas,
+    #scene-container,
+    #scene-container canvas,
     #scope-canvas {
       display: block;
       width: 100%;
       height: 100%;
+    }
+
+    #scene-container canvas {
+      touch-action: none;
+      cursor: grab;
+    }
+
+    .circuit-wrap.is-locked #scene-container canvas {
+      cursor: default;
+    }
+
+    #scene-container canvas:active {
+      cursor: grabbing;
+    }
+
+    .circuit-wrap.is-locked #scene-container canvas:active {
+      cursor: default;
     }
 
     .stage-overlay-top {
@@ -187,6 +196,7 @@
       flex-wrap: wrap;
       gap: 0.45rem;
       pointer-events: none;
+      z-index: 4;
     }
 
     .hud-pill {
@@ -241,6 +251,7 @@
       justify-content: space-between;
       gap: 0.6rem;
       pointer-events: none;
+      z-index: 4;
     }
 
     .stage-hint {
@@ -280,16 +291,16 @@
       border-color: var(--text-muted);
     }
 
-    .stage-btn.is-paused {
-      background-color: var(--accent);
-      border-color: var(--accent);
-      color: #FFFFFF;
+    html[data-theme="dark"]:not([data-projector="true"]) .stage-btn {
+      background-color: rgba(30, 41, 59, 0.94);
+      border-color: var(--border-strong);
+      color: var(--text);
     }
 
-    html[data-projector="true"] .stage-btn.is-paused {
-      background-color: #020617;
+    html[data-projector="true"] .stage-btn {
+      background-color: #FFFFFF;
       border-color: #020617;
-      color: #FFFFFF;
+      color: #020617;
     }
 
     /* Simulation-specific Speed selector (Rectifier only — independent of Frequency f) */
@@ -343,23 +354,6 @@
       font-weight: 700;
     }
 
-    #circuit-canvas {
-      cursor: grab;
-      touch-action: none;
-    }
-
-    .circuit-wrap.is-locked #circuit-canvas {
-      cursor: default;
-    }
-
-    #circuit-canvas:active {
-      cursor: grabbing;
-    }
-
-    .circuit-wrap.is-locked #circuit-canvas:active {
-      cursor: default;
-    }
-
     /* Oscilloscope Section */
     .scope-section {
       padding: 0.85rem 1rem 0.95rem;
@@ -394,7 +388,7 @@
 
     .scope-wrap {
       width: 100%;
-      height: clamp(210px, 28vh, 270px);
+      height: clamp(200px, 26vh, 255px);
       border-radius: var(--radius-md);
       border: var(--border-width) solid var(--border);
       overflow: hidden;
@@ -443,11 +437,18 @@
     }
 
     .swatch--on { background-color: #16A34A; }
-    .swatch--off { background-color: #DC2626; opacity: 0.7; }
+    .swatch--off { background-color: #DC2626; opacity: 0.75; }
     .swatch--flow { background-color: #16A34A; border: 1.5px solid #14532D; }
     .swatch--ac { background-color: #2563EB; }
     .swatch--dc { background-color: #16A34A; }
     .swatch--cap { background-color: #D97706; }
+
+    /* Fullscreen sizing */
+    html[data-sim-fullscreen="true"] .stage-card .circuit-wrap {
+      flex: 1 1 auto;
+      height: auto;
+      min-height: 280px;
+    }
 
     /* Side Control Panel */
     .control-panel {
@@ -814,7 +815,7 @@
 
       <div class="sim-heading">
         <img src="../../websitelogo.png" alt="Simulate It" class="sim-brand-logo" />
-        <h1 class="sim-heading__title">Diode as a Rectifier (AC → DC)</h1>
+        <h1 class="sim-heading__title">Diode as a Rectifier (3D · AC → DC)</h1>
         <span class="badge badge--chapter">Physics · Ch 14</span>
       </div>
 
@@ -849,7 +850,7 @@
   </header>
 
   <main class="container sim-layout">
-    <!-- Left Column: Rectifier Selector + Circuit Schematic + Dual Oscilloscope + Try This in Class -->
+    <!-- Left Column: Rectifier Selector + 3D Circuit Bench + Dual Oscilloscope + Try This in Class -->
     <div class="stage-column">
       <!-- 1. Diode Count / Rectifier Selector -->
       <div class="rect-selector" role="group" aria-label="Rectifier configuration selector">
@@ -867,10 +868,10 @@
         </button>
       </div>
 
-      <section class="stage-card" aria-label="Live rectifier circuit and dual oscilloscope">
-        <!-- 2. Live Animated Circuit Diagram -->
+      <section class="stage-card" aria-label="Interactive 3D rectifier circuit and dual oscilloscope">
+        <!-- 2. Live 3D Interactive Circuit Bench -->
         <div class="circuit-wrap" id="circuit-wrap">
-          <canvas id="circuit-canvas"></canvas>
+          <div id="scene-container"></div>
 
           <div class="stage-overlay-top">
             <span id="phase-pill" class="hud-pill">
@@ -881,7 +882,7 @@
           </div>
 
           <div class="stage-overlay-bottom">
-            <span class="stage-hint">Drag to pan · Scroll to zoom</span>
+            <span class="stage-hint">Drag to orbit · Scroll/Pinch to zoom · Right-drag to pan</span>
             <div class="stage-actions-wrap">
               <div class="stage-actions">
                 <label class="speed-control" for="speed-select" title="Adjust visual switching speed without changing AC frequency">
@@ -947,7 +948,6 @@
 
     <!-- Right Column: Live Readouts & Touch-Friendly Controls -->
     <aside class="control-panel" aria-label="Rectifier readouts and controls">
-      <!-- Live Readout Panel -->
       <section class="panel-card" aria-label="Live measurements">
         <p class="panel-card__label">Live Readout Panel</p>
         <div class="readout-grid">
@@ -970,7 +970,6 @@
         </div>
       </section>
 
-      <!-- Circuit Parameters & Sliders -->
       <section class="panel-card" aria-label="Rectifier parameters">
         <p class="panel-card__label">Diode Model</p>
         <div class="toggle-row" role="group" aria-label="Diode voltage drop model">
@@ -1027,1141 +1026,1548 @@
     </aside>
   </main>
 
-  <script>
-    (function () {
-      "use strict";
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
 
-      /* --------------------------------------------------------------------
-         Simulation State
-         -------------------------------------------------------------------- */
-      const sim = {
-        mode: "half",       // "half" | "center" | "bridge"
-        model: "silicon",   // "ideal" | "silicon"
-        Vm: 10.0,           // Volts
-        freq: 1.5,          // Hz (visual teaching speed)
-        RL: 500,            // Ohms
-        capOn: false,
-        capUf: 300,         // µF
-        speed: 1.0,         // Visual playback speed multiplier (independent of f)
-        simTime: 0.0,       // seconds
-        phaseRad: 0.0,      // continuous accumulated AC phase (avoids jumps when changing f)
-        lastSampleT: -1.0,  // throttles oscilloscope sampling uniformly across refresh rates & speeds
-        vIn: 0.0,
-        vOut: 0.0,
-        vCap: 0.0,
-        vDcAvg: 0.0,
-        vPeakOut: 0.0,
-        diodesOn: [],       // e.g. ["D1"], ["D1", "D3"], []
-        discharging: false,
-        flowPhase: 0.0,
-        capFlowPhase: 0.0
-      };
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-      // Pan / zoom state for the circuit canvas (controlled by Lock View)
-      const view = {
-        locked: false,
-        scale: 1,
-        panX: 0,
-        panY: 0,
-        dragging: false,
-        lastX: 0,
-        lastY: 0
-      };
+    /* --------------------------------------------------------------------
+       Simulation State (Exact same physics as 2D spec)
+       -------------------------------------------------------------------- */
+    const sim = {
+      mode: "half",       // "half" | "center" | "bridge"
+      model: "silicon",   // "ideal" | "silicon"
+      Vm: 10.0,
+      freq: 1.5,
+      RL: 500,
+      capOn: false,
+      capUf: 300,
+      speed: 1.0,
+      simTime: 0.0,
+      phaseRad: 0.0,
+      lastSampleT: -1.0,
+      vIn: 0.0,
+      vOut: 0.0,
+      vCap: 0.0,
+      vDcAvg: 0.0,
+      vPeakOut: 0.0,
+      diodesOn: [],
+      discharging: false,
+      flowPhase: 0.0,
+      capFlowPhase: 0.0
+    };
 
-      // Scrolling oscilloscope history buffer
-      const WINDOW_SEC = 2.6;
-      const MAX_SAMPLES = 420;
-      const history = []; // { t, vIn, vOut }
+    const WINDOW_SEC = 2.6;
+    const MAX_SAMPLES = 420;
+    const history = [];
 
-      /* --------------------------------------------------------------------
-         DOM References
-         -------------------------------------------------------------------- */
-      const ui = {
-        circuitWrap: document.getElementById("circuit-wrap"),
-        circuitCanvas: document.getElementById("circuit-canvas"),
-        scopeWrap: document.getElementById("scope-wrap"),
-        scopeCanvas: document.getElementById("scope-canvas"),
-        rectBtns: document.querySelectorAll(".rect-btn[data-mode]"),
-        modelBtns: document.querySelectorAll(".toggle-btn[data-model]"),
-        vmSlider: document.getElementById("vm-slider"),
-        freqSlider: document.getElementById("freq-slider"),
-        rlSlider: document.getElementById("rl-slider"),
-        capSlider: document.getElementById("cap-slider"),
-        capSliderGroup: document.getElementById("cap-slider-group"),
-        capToggleBtn: document.getElementById("cap-toggle-btn"),
-        vmVal: document.getElementById("vm-val"),
-        freqVal: document.getElementById("freq-val"),
-        rlVal: document.getElementById("rl-val"),
-        capVal: document.getElementById("cap-val"),
-        rVpeak: document.getElementById("readout-vpeak"),
-        rVdc: document.getElementById("readout-vdc"),
-        rRipple: document.getElementById("readout-ripple"),
-        rDiodes: document.getElementById("readout-diodes"),
-        activeTile: document.getElementById("active-diodes-tile"),
-        phasePill: document.getElementById("phase-pill"),
-        phaseLabel: document.getElementById("phase-label"),
-        dropPill: document.getElementById("drop-pill"),
-        eqBox: document.getElementById("equation-box"),
-        scopeOutSwatch: document.getElementById("scope-out-swatch"),
-        speedSelect: document.getElementById("speed-select"),
-        resetViewBtn: document.getElementById("reset-view-btn"),
-        lockCameraBtn: document.getElementById("lock-camera-btn")
-      };
+    const ui = {
+      circuitWrap: document.getElementById("circuit-wrap"),
+      sceneContainer: document.getElementById("scene-container"),
+      scopeWrap: document.getElementById("scope-wrap"),
+      scopeCanvas: document.getElementById("scope-canvas"),
+      rectBtns: document.querySelectorAll(".rect-btn[data-mode]"),
+      modelBtns: document.querySelectorAll(".toggle-btn[data-model]"),
+      vmSlider: document.getElementById("vm-slider"),
+      freqSlider: document.getElementById("freq-slider"),
+      rlSlider: document.getElementById("rl-slider"),
+      capSlider: document.getElementById("cap-slider"),
+      capSliderGroup: document.getElementById("cap-slider-group"),
+      capToggleBtn: document.getElementById("cap-toggle-btn"),
+      vmVal: document.getElementById("vm-val"),
+      freqVal: document.getElementById("freq-val"),
+      rlVal: document.getElementById("rl-val"),
+      capVal: document.getElementById("cap-val"),
+      rVpeak: document.getElementById("readout-vpeak"),
+      rVdc: document.getElementById("readout-vdc"),
+      rRipple: document.getElementById("readout-ripple"),
+      rDiodes: document.getElementById("readout-diodes"),
+      activeTile: document.getElementById("active-diodes-tile"),
+      phasePill: document.getElementById("phase-pill"),
+      phaseLabel: document.getElementById("phase-label"),
+      dropPill: document.getElementById("drop-pill"),
+      eqBox: document.getElementById("equation-box"),
+      scopeOutSwatch: document.getElementById("scope-out-swatch"),
+      speedSelect: document.getElementById("speed-select"),
+      resetViewBtn: document.getElementById("reset-view-btn"),
+      lockCameraBtn: document.getElementById("lock-camera-btn")
+    };
 
-      /* --------------------------------------------------------------------
-         Theme Helpers (Light, Dark, Projector override)
-         -------------------------------------------------------------------- */
-      function getPalette() {
-        const proj = document.documentElement.getAttribute("data-projector") === "true";
-        const dark = !proj && document.documentElement.getAttribute("data-theme") === "dark";
-        if (proj) {
-          return {
-            proj: true,
-            dark: false,
-            bg: "#FFFFFF",
-            wire: "#020617",
-            wireDim: "#64748B",
-            text: "#020617",
-            muted: "#1E293B",
-            grid: "#CBD5E1",
-            axis: "#020617",
-            ac: "#0055FF",
-            dc: "#008000",
-            dcCap: "#B45309",
-            on: "#008000",
-            onFill: "#DCFCE7",
-            off: "#E60026",
-            offFill: "#FEE2E2",
-            flow: "#008000",
-            flowCap: "#B45309",
-            badgeBg: "#FFFFFF",
-            badgeBorder: "#020617",
-            strokeW: 3.4,
-            wireW: 3.2
-          };
-        }
-        if (dark) {
-          return {
-            proj: false,
-            dark: true,
-            bg: "#0B1120",
-            wire: "#CBD5E1",
-            wireDim: "#475569",
-            text: "#F8FAFC",
-            muted: "#94A3B8",
-            grid: "#1E293B",
-            axis: "#94A3B8",
-            ac: "#60A5FA",
-            dc: "#22C55E",
-            dcCap: "#FBBF24",
-            on: "#22C55E",
-            onFill: "#052E16",
-            off: "#F87171",
-            offFill: "#450A0A",
-            flow: "#4ADE80",
-            flowCap: "#FBBF24",
-            badgeBg: "#1E293B",
-            badgeBorder: "#475569",
-            strokeW: 2.5,
-            wireW: 2.4
-          };
-        }
+    /* --------------------------------------------------------------------
+       Palette (Light / Dark / Projector)
+       -------------------------------------------------------------------- */
+    function getPalette() {
+      const proj = document.documentElement.getAttribute("data-projector") === "true";
+      const dark = !proj && document.documentElement.getAttribute("data-theme") === "dark";
+      if (proj) {
         return {
-          proj: false,
-          dark: false,
-          bg: "#F8FAFC",
-          wire: "#334155",
-          wireDim: "#94A3B8",
-          text: "#0F172A",
-          muted: "#475569",
-          grid: "#E2E8F0",
-          axis: "#475569",
-          ac: "#2563EB",
-          dc: "#16A34A",
-          dcCap: "#D97706",
-          on: "#16A34A",
-          onFill: "#DCFCE7",
-          off: "#DC2626",
-          offFill: "#FEE2E2",
-          flow: "#16A34A",
-          flowCap: "#D97706",
-          badgeBg: "#FFFFFF",
-          badgeBorder: "#CBD5E1",
-          strokeW: 2.4,
-          wireW: 2.3
+          proj: true, dark: false,
+          bg: "#FFFFFF", bgHex: 0xffffff,
+          board: 0xf8fafc, boardEdge: 0x020617, boardGrid: "#94A3B8",
+          wire: 0x020617, wireDim: 0x64748b, metal: 0x94a3b8,
+          text: "#020617", muted: "#1E293B", grid: "#CBD5E1", axis: "#020617",
+          ac: "#0055FF", acHex: 0x0055ff,
+          dc: "#008000", dcHex: 0x008000,
+          dcCap: "#B45309", dcCapHex: 0xffb000,
+          on: "#008000", onHex: 0x00aa00,
+          off: "#E60026", offHex: 0xe60026,
+          flowHex: 0x00aa00, flowCapHex: 0xd97706,
+          badgeBg: "#FFFFFF", badgeBorder: "#020617",
+          wireRadius: 0.09,
+          coreHex: 0x334155,
+          copperHex: 0xb45309,
+          resBodyHex: 0xfde68a
         };
       }
-
-      /* --------------------------------------------------------------------
-         Rectifier Physics Engine
-         -------------------------------------------------------------------- */
-      function diodeDropTotal() {
-        if (sim.model === "ideal") return 0.0;
-        return sim.mode === "bridge" ? 1.4 : 0.7;
+      if (dark) {
+        return {
+          proj: false, dark: true,
+          bg: "#0B1120", bgHex: 0x0b1120,
+          board: 0x162235, boardEdge: 0x334155, boardGrid: "#25344D",
+          wire: 0x94a3b8, wireDim: 0x475569, metal: 0xcbd5e1,
+          text: "#F8FAFC", muted: "#94A3B8", grid: "#1E293B", axis: "#94A3B8",
+          ac: "#60A5FA", acHex: 0x3b82f6,
+          dc: "#22C55E", dcHex: 0x22c55e,
+          dcCap: "#FBBF24", dcCapHex: 0xf59e0b,
+          on: "#4ADE80", onHex: 0x22c55e,
+          off: "#F87171", offHex: 0xef4444,
+          flowHex: 0x4ade80, flowCapHex: 0xfbbf24,
+          badgeBg: "#1E293B", badgeBorder: "#475569",
+          wireRadius: 0.068,
+          coreHex: 0x475569,
+          copperHex: 0xd97706,
+          resBodyHex: 0xe7c89b
+        };
       }
+      return {
+        proj: false, dark: false,
+        bg: "#F1F5F9", bgHex: 0xf1f5f9,
+        board: 0xe2e8f0, boardEdge: 0x94a3b8, boardGrid: "#CBD5E1",
+        wire: 0x475569, wireDim: 0x94a3b8, metal: 0xcbd5e1,
+        text: "#0F172A", muted: "#475569", grid: "#E2E8F0", axis: "#475569",
+        ac: "#2563EB", acHex: 0x2563eb,
+        dc: "#16A34A", dcHex: 0x16a34a,
+        dcCap: "#D97706", dcCapHex: 0xd97706,
+        on: "#16A34A", onHex: 0x16a34a,
+        off: "#DC2626", offHex: 0xdc2626,
+        flowHex: 0x16a34a, flowCapHex: 0xf59e0b,
+        badgeBg: "#FFFFFF", badgeBorder: "#94A3B8",
+        wireRadius: 0.068,
+        coreHex: 0x64748b,
+        copperHex: 0xc26d27,
+        resBodyHex: 0xe9cfa4
+      };
+    }
 
-      function evalRectified(vIn) {
-        const drop = diodeDropTotal();
-        if (sim.mode === "half") {
-          return vIn > drop ? vIn - drop : 0.0;
-        }
-        const vAbs = Math.abs(vIn);
-        return vAbs > drop ? vAbs - drop : 0.0;
+    /* --------------------------------------------------------------------
+       Rectifier Physics Engine (Unchanged Exact Equations)
+       -------------------------------------------------------------------- */
+    function diodeDropTotal() {
+      if (sim.model === "ideal") return 0.0;
+      return sim.mode === "bridge" ? 1.4 : 0.7;
+    }
+
+    function evalRectified(vIn) {
+      const drop = diodeDropTotal();
+      if (sim.mode === "half") {
+        return vIn > drop ? vIn - drop : 0.0;
       }
+      const vAbs = Math.abs(vIn);
+      return vAbs > drop ? vAbs - drop : 0.0;
+    }
 
-      function stepPhysics(dt) {
-        const prevCap = sim.vCap;
-        sim.simTime += dt;
-        sim.phaseRad += 2 * Math.PI * sim.freq * dt;
-        const vIn = sim.Vm * Math.sin(sim.phaseRad);
-        const vRect = evalRectified(vIn);
+    function stepPhysics(dt) {
+      const prevCap = sim.vCap;
+      sim.simTime += dt;
+      sim.phaseRad += 2 * Math.PI * sim.freq * dt;
+      const vIn = sim.Vm * Math.sin(sim.phaseRad);
+      const vRect = evalRectified(vIn);
 
-        let vOut;
-        let conducting = false;
-        let discharging = false;
+      let vOut;
+      let conducting = false;
+      let discharging = false;
 
-        if (!sim.capOn) {
+      if (!sim.capOn) {
+        vOut = vRect;
+        sim.vCap = vRect;
+        conducting = vRect > 0.001;
+      } else {
+        const tau = sim.RL * (sim.capUf * 1e-6);
+        const decayed = prevCap * Math.exp(-dt / Math.max(tau, 1e-5));
+        if (vRect >= decayed) {
           vOut = vRect;
           sim.vCap = vRect;
           conducting = vRect > 0.001;
         } else {
-          const tau = sim.RL * (sim.capUf * 1e-6);
-          const decayed = prevCap * Math.exp(-dt / Math.max(tau, 1e-5));
-          if (vRect >= decayed) {
-            vOut = vRect;
-            sim.vCap = vRect;
-            conducting = vRect > 0.001;
+          vOut = decayed;
+          sim.vCap = decayed;
+          conducting = false;
+          discharging = decayed > 0.05;
+        }
+      }
+
+      sim.vIn = vIn;
+      sim.vOut = vOut;
+      sim.discharging = discharging;
+
+      if (!conducting) {
+        sim.diodesOn = [];
+      } else if (sim.mode === "half") {
+        sim.diodesOn = vIn >= 0 ? ["D1"] : [];
+      } else if (sim.mode === "center") {
+        sim.diodesOn = vIn >= 0 ? ["D1"] : ["D2"];
+      } else {
+        sim.diodesOn = vIn >= 0 ? ["D1", "D3"] : ["D2", "D4"];
+      }
+
+      if (conducting) {
+        const normI = Math.min(1, vOut / Math.max(1, sim.Vm));
+        sim.flowPhase = (sim.flowPhase + dt * (0.45 + normI * 1.15)) % 1;
+      }
+      if (discharging || (sim.capOn && vOut > 0.1)) {
+        sim.capFlowPhase = (sim.capFlowPhase + dt * (0.35 + (vOut / Math.max(1, sim.Vm)) * 0.55)) % 1;
+      }
+
+      if (sim.lastSampleT < 0 || sim.simTime - sim.lastSampleT >= 0.008) {
+        sim.lastSampleT = sim.simTime;
+        history.push({ t: sim.simTime, vIn, vOut });
+        while (history.length > 0 && sim.simTime - history[0].t > WINDOW_SEC + 0.15) {
+          history.shift();
+        }
+        if (history.length > MAX_SAMPLES) {
+          history.splice(0, history.length - MAX_SAMPLES);
+        }
+      }
+    }
+
+    function recomputeSummaryMetrics() {
+      const drop = diodeDropTotal();
+      sim.vPeakOut = Math.max(0, sim.Vm - drop);
+      if (!sim.capOn && sim.model === "ideal") {
+        sim.vDcAvg = sim.mode === "half" ? sim.Vm / Math.PI : (2 * sim.Vm) / Math.PI;
+        return;
+      }
+      const period = 1 / sim.freq;
+      const stepsPerCycle = 180;
+      const dt = period / stepsPerCycle;
+      const tau = sim.RL * (sim.capUf * 1e-6);
+      let vC = 0, sum = 0;
+      const totalCycles = sim.capOn ? 5 : 1;
+      for (let c = 0; c < totalCycles; c++) {
+        for (let s = 0; s < stepsPerCycle; s++) {
+          const t = c * period + s * dt;
+          const vIn = sim.Vm * Math.sin(2 * Math.PI * sim.freq * t);
+          const vRect = evalRectified(vIn);
+          if (!sim.capOn) {
+            vC = vRect;
           } else {
-            vOut = decayed;
-            sim.vCap = decayed;
-            conducting = false;
-            discharging = decayed > 0.05;
+            const dec = vC * Math.exp(-dt / Math.max(tau, 1e-5));
+            vC = vRect >= dec ? vRect : dec;
           }
-        }
-
-        sim.vIn = vIn;
-        sim.vOut = vOut;
-        sim.discharging = discharging;
-
-        if (!conducting) {
-          sim.diodesOn = [];
-        } else if (sim.mode === "half") {
-          sim.diodesOn = vIn >= 0 ? ["D1"] : [];
-        } else if (sim.mode === "center") {
-          sim.diodesOn = vIn >= 0 ? ["D1"] : ["D2"];
-        } else {
-          sim.diodesOn = vIn >= 0 ? ["D1", "D3"] : ["D2", "D4"];
-        }
-
-        // Advance animated current dots
-        if (conducting) {
-          const normI = Math.min(1, vOut / Math.max(1, sim.Vm));
-          sim.flowPhase = (sim.flowPhase + dt * (0.45 + normI * 1.15)) % 1;
-        }
-        if (discharging || (sim.capOn && vOut > 0.1)) {
-          sim.capFlowPhase = (sim.capFlowPhase + dt * (0.35 + (vOut / Math.max(1, sim.Vm)) * 0.55)) % 1;
-        }
-
-        // Uniform time-based sampling so waveform never truncates at 120Hz or slow Speed (0.1×)
-        if (sim.lastSampleT < 0 || sim.simTime - sim.lastSampleT >= 0.008) {
-          sim.lastSampleT = sim.simTime;
-          history.push({ t: sim.simTime, vIn, vOut });
-          while (history.length > 0 && sim.simTime - history[0].t > WINDOW_SEC + 0.15) {
-            history.shift();
-          }
-          if (history.length > MAX_SAMPLES) {
-            history.splice(0, history.length - MAX_SAMPLES);
-          }
+          if (c === totalCycles - 1) sum += vC;
         }
       }
+      sim.vDcAvg = sum / stepsPerCycle;
+    }
 
-      // Compute steady-state cycle peak & average DC numerically (exact for filtered + silicon drop)
-      function recomputeSummaryMetrics() {
-        const drop = diodeDropTotal();
-        const vPeak = Math.max(0, sim.Vm - drop);
-        sim.vPeakOut = vPeak;
+    function seedHistory() {
+      history.length = 0;
+      const period = 1 / sim.freq;
+      const warmSec = sim.capOn ? period * 4 : 0;
+      const dt = 0.008;
+      sim.simTime = 0;
+      sim.phaseRad = 0;
+      sim.lastSampleT = -1;
+      sim.vCap = 0;
+      if (warmSec > 0) {
+        const nWarm = Math.floor(warmSec / dt);
+        for (let i = 0; i < nWarm; i++) stepPhysics(dt);
+      }
+      const nFill = Math.floor(WINDOW_SEC / dt);
+      for (let i = 0; i < nFill; i++) stepPhysics(dt);
+      recomputeSummaryMetrics();
+      updateReadouts();
+    }
 
-        if (!sim.capOn && sim.model === "ideal") {
-          sim.vDcAvg = sim.mode === "half" ? sim.Vm / Math.PI : (2 * sim.Vm) / Math.PI;
-          return;
-        }
+    function updateReadouts() {
+      const drop = diodeDropTotal();
+      ui.vmVal.textContent = sim.Vm.toFixed(1) + " V";
+      ui.freqVal.textContent = sim.freq.toFixed(1) + " Hz";
+      ui.rlVal.textContent = sim.RL + " Ω";
+      ui.capVal.textContent = sim.capUf + " µF";
 
-        // Simulate 4 full cycles to reach steady-state RC ripple and average the last cycle
-        const period = 1 / sim.freq;
-        const stepsPerCycle = 180;
-        const dt = period / stepsPerCycle;
-        const tau = sim.RL * (sim.capUf * 1e-6);
-        let vC = 0;
-        let sum = 0;
-        const totalCycles = sim.capOn ? 5 : 1;
-        for (let c = 0; c < totalCycles; c++) {
-          for (let s = 0; s < stepsPerCycle; s++) {
-            const t = (c * period) + s * dt;
-            const vIn = sim.Vm * Math.sin(2 * Math.PI * sim.freq * t);
-            const vRect = evalRectified(vIn);
-            if (!sim.capOn) {
-              vC = vRect;
-            } else {
-              const dec = vC * Math.exp(-dt / Math.max(tau, 1e-5));
-              vC = vRect >= dec ? vRect : dec;
-            }
-            if (c === totalCycles - 1) sum += vC;
-          }
-        }
-        sim.vDcAvg = sum / stepsPerCycle;
+      ui.rVpeak.innerHTML = sim.vPeakOut.toFixed(2) + '<span class="readout-tile__unit">V</span>';
+      ui.rVdc.innerHTML = sim.vDcAvg.toFixed(2) + '<span class="readout-tile__unit">V</span>';
+
+      const rippleMult = sim.mode === "half" ? 1 : 2;
+      const rippleFreq = sim.freq * rippleMult;
+      const rippleLabel = rippleMult === 1 ? "Hz (f)" : "Hz (2f)";
+      ui.rRipple.innerHTML = rippleFreq.toFixed(1) + '<span class="readout-tile__unit">' + rippleLabel + '</span>';
+
+      ui.phasePill.classList.remove("is-negative", "is-blocked", "is-discharge");
+      const onText = sim.diodesOn.length ? sim.diodesOn.join(" & ") + " ON" : (sim.discharging ? "C Discharging" : "ALL OFF");
+      ui.rDiodes.textContent = onText;
+      ui.activeTile.classList.toggle("readout-tile--active-on", sim.diodesOn.length > 0);
+
+      const posHalf = sim.vIn >= 0;
+      if (sim.discharging) {
+        ui.phasePill.classList.add("is-discharge");
+        ui.phaseLabel.textContent = "Cap Holding Output · Diodes OFF";
+      } else if (sim.diodesOn.length === 0) {
+        ui.phasePill.classList.add("is-blocked");
+        ui.phaseLabel.textContent = (posHalf ? "Below " + drop.toFixed(1) + " V Drop" : "Negative Half-Cycle") + " · Blocked";
+      } else if (posHalf) {
+        ui.phaseLabel.textContent = "Positive Half-Cycle · " + onText;
+      } else {
+        ui.phasePill.classList.add("is-negative");
+        ui.phaseLabel.textContent = "Negative Half-Cycle · " + onText;
       }
 
-      // Pre-fill history so the oscilloscope shows a rich waveform immediately on load / parameter change
-      function seedHistory() {
-        history.length = 0;
-        const period = 1 / sim.freq;
-        const warmSec = sim.capOn ? period * 4 : 0;
-        const dt = 0.008;
-        sim.simTime = 0;
-        sim.phaseRad = 0;
-        sim.lastSampleT = -1;
-        sim.vCap = 0;
-        if (warmSec > 0) {
-          const nWarm = Math.floor(warmSec / dt);
-          for (let i = 0; i < nWarm; i++) {
-            stepPhysics(dt);
-          }
-        }
-        const nFill = Math.floor(WINDOW_SEC / dt);
-        for (let i = 0; i < nFill; i++) {
-          stepPhysics(dt);
-        }
-        recomputeSummaryMetrics();
-        updateReadouts();
+      if (sim.model === "ideal") {
+        ui.dropPill.textContent = "Model: Ideal (0 V drop)";
+      } else {
+        ui.dropPill.textContent =
+          sim.mode === "bridge"
+            ? "Model: Silicon (1.4 V total drop)"
+            : "Model: Silicon (0.7 V drop)";
       }
 
-      /* --------------------------------------------------------------------
-         Readouts & UI Sync
-         -------------------------------------------------------------------- */
-      function updateReadouts() {
-        const drop = diodeDropTotal();
-        ui.vmVal.textContent = sim.Vm.toFixed(1) + " V";
-        ui.freqVal.textContent = sim.freq.toFixed(1) + " Hz";
-        ui.rlVal.textContent = sim.RL + " Ω";
-        ui.capVal.textContent = sim.capUf + " µF";
-
-        ui.rVpeak.innerHTML = sim.vPeakOut.toFixed(2) + '<span class="readout-tile__unit">V</span>';
-        ui.rVdc.innerHTML = sim.vDcAvg.toFixed(2) + '<span class="readout-tile__unit">V</span>';
-
-        const rippleMult = sim.mode === "half" ? 1 : 2;
-        const rippleFreq = sim.freq * rippleMult;
-        const rippleLabel = rippleMult === 1 ? "Hz (f)" : "Hz (2f)";
-        ui.rRipple.innerHTML = rippleFreq.toFixed(1) + '<span class="readout-tile__unit">' + rippleLabel + '</span>';
-
-        // Active diodes text & phase pill
-        ui.phasePill.classList.remove("is-negative", "is-blocked", "is-discharge");
-        const onText = sim.diodesOn.length ? sim.diodesOn.join(" & ") + " ON" : (sim.discharging ? "C Discharging" : "ALL OFF");
-        ui.rDiodes.textContent = onText;
-        ui.activeTile.classList.toggle("readout-tile--active-on", sim.diodesOn.length > 0);
-
-        const posHalf = sim.vIn >= 0;
-        if (sim.discharging) {
-          ui.phasePill.classList.add("is-discharge");
-          ui.phaseLabel.textContent = "Cap Holding Output · Diodes OFF";
-        } else if (sim.diodesOn.length === 0) {
-          ui.phasePill.classList.add("is-blocked");
-          ui.phaseLabel.textContent = (posHalf ? "Below " + drop.toFixed(1) + " V Drop" : "Negative Half-Cycle") + " · Blocked";
-        } else if (posHalf) {
-          ui.phaseLabel.textContent = "Positive Half-Cycle · " + onText;
-        } else {
-          ui.phasePill.classList.add("is-negative");
-          ui.phaseLabel.textContent = "Negative Half-Cycle · " + onText;
-        }
-
-        if (sim.model === "ideal") {
-          ui.dropPill.textContent = "Model: Ideal (0 V drop)";
-        } else {
-          ui.dropPill.textContent =
-            sim.mode === "bridge"
-              ? "Model: Silicon (1.4 V total drop)"
-              : "Model: Silicon (0.7 V drop)";
-        }
-
-        // Equation box
-        const tauMs = (sim.RL * (sim.capUf * 1e-6) * 1000).toFixed(0);
-        if (sim.mode === "half") {
-          ui.eqBox.innerHTML =
-            "<strong>v<sub>in</sub>(t) = V<sub>m</sub> sin(2πft)</strong><br />" +
-            "<span>Half-Wave: V<sub>dc</sub> = V<sub>m</sub> / π &nbsp;|&nbsp; Ripple = f</span>" +
-            (sim.capOn ? "<br /><span>Time constant: τ = R<sub>L</sub>C = " + tauMs + " ms</span>" : "");
-        } else {
-          const bridgeNote = sim.mode === "bridge" && sim.model === "silicon"
-            ? "<br /><span>2 series diodes drop 2 × 0.7 V = 1.4 V</span>"
-            : "";
-          ui.eqBox.innerHTML =
-            "<strong>v<sub>in</sub>(t) = V<sub>m</sub> sin(2πft)</strong><br />" +
-            "<span>Full-Wave: V<sub>dc</sub> = 2V<sub>m</sub> / π &nbsp;|&nbsp; Ripple = 2f</span>" +
-            bridgeNote +
-            (sim.capOn ? "<br /><span>Time constant: τ = R<sub>L</sub>C = " + tauMs + " ms</span>" : "");
-        }
-
-        ui.scopeOutSwatch.style.backgroundColor = sim.capOn ? "#D97706" : "#16A34A";
+      const tauMs = (sim.RL * (sim.capUf * 1e-6) * 1000).toFixed(0);
+      if (sim.mode === "half") {
+        ui.eqBox.innerHTML =
+          "<strong>v<sub>in</sub>(t) = V<sub>m</sub> sin(2πft)</strong><br />" +
+          "<span>Half-Wave: V<sub>dc</sub> = V<sub>m</sub> / π &nbsp;|&nbsp; Ripple = f</span>" +
+          (sim.capOn ? "<br /><span>Time constant: τ = R<sub>L</sub>C = " + tauMs + " ms</span>" : "");
+      } else {
+        const bridgeNote = sim.mode === "bridge" && sim.model === "silicon"
+          ? "<br /><span>2 series diodes drop 2 × 0.7 V = 1.4 V</span>"
+          : "";
+        ui.eqBox.innerHTML =
+          "<strong>v<sub>in</sub>(t) = V<sub>m</sub> sin(2πft)</strong><br />" +
+          "<span>Full-Wave: V<sub>dc</sub> = 2V<sub>m</sub> / π &nbsp;|&nbsp; Ripple = 2f</span>" +
+          bridgeNote +
+          (sim.capOn ? "<br /><span>Time constant: τ = R<sub>L</sub>C = " + tauMs + " ms</span>" : "");
       }
 
-      /* --------------------------------------------------------------------
-         HiDPI Canvas Sizing Helper
-         -------------------------------------------------------------------- */
-      function syncCanvasSize(canvas, wrap) {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const w = Math.max(260, wrap.clientWidth);
-        const h = Math.max(180, wrap.clientHeight);
-        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-          canvas.width = Math.round(w * dpr);
-          canvas.height = Math.round(h * dpr);
-        }
-        return { w, h, dpr };
-      }
+      ui.scopeOutSwatch.style.backgroundColor = sim.capOn ? "#D97706" : "#16A34A";
+    }
 
-      /* --------------------------------------------------------------------
-         Circuit Drawing Primitives
-         -------------------------------------------------------------------- */
-      function drawLine(ctx, x1, y1, x2, y2, color, width) {
-        ctx.strokeStyle = color;
-        ctx.lineWidth = width;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-      }
+    /* --------------------------------------------------------------------
+       Three.js 3D Scene Setup
+       -------------------------------------------------------------------- */
+    const scene = new THREE.Scene();
+    const width0 = ui.sceneContainer.clientWidth || 720;
+    const height0 = ui.sceneContainer.clientHeight || 400;
 
-      function drawNodeDot(ctx, x, y, color, r = 4) {
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
+    const camera = new THREE.PerspectiveCamera(40, width0 / height0, 0.1, 100);
+    const DEFAULT_CAM_POS = new THREE.Vector3(0.15, 7.6, 8.9);
+    const DEFAULT_TARGET = new THREE.Vector3(0.0, 0.2, 0.05);
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(width0, height0);
+    renderer.shadowMap.enabled = false; // Fast crisp classroom performance
+    ui.sceneContainer.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.075;
+    controls.minDistance = 4.2;
+    controls.maxDistance = 20;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.target.copy(DEFAULT_TARGET);
+    controls.update();
+
+    let isCameraLocked = false;
+
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.35);
+    scene.add(hemiLight);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.05);
+    keyLight.position.set(5, 11, 7);
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.45);
+    fillLight.position.set(-7, 6, -5);
+    scene.add(fillLight);
+
+    /* Base Lab Breadboard / PCB */
+    const boardGroup = new THREE.Group();
+    scene.add(boardGroup);
+
+    const boardTopMat = new THREE.MeshStandardMaterial({ roughness: 0.72, metalness: 0.05 });
+    const boardSideMat = new THREE.MeshStandardMaterial({ roughness: 0.65, metalness: 0.15 });
+    const boardGeo = new THREE.BoxGeometry(12.2, 0.34, 6.2);
+    const boardMesh = new THREE.Mesh(boardGeo, [
+      boardSideMat, boardSideMat, boardTopMat, boardSideMat, boardSideMat, boardSideMat
+    ]);
+    boardMesh.position.y = -0.17;
+    boardGroup.add(boardMesh);
+
+    // Subtle brass standoffs on the 4 corners
+    const standoffMat = new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.65, roughness: 0.32 });
+    const standoffGeo = new THREE.CylinderGeometry(0.18, 0.2, 0.36, 16);
+    [[-5.65, -2.65], [5.65, -2.65], [-5.65, 2.65], [5.65, 2.65]].forEach(([sx, sz]) => {
+      const foot = new THREE.Mesh(standoffGeo, standoffMat);
+      foot.position.set(sx, -0.52, sz);
+      boardGroup.add(foot);
+    });
+
+    function buildBoardTexture(pal) {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 256;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#" + pal.board.toString(16).padStart(6, "0");
+      ctx.fillRect(0, 0, 512, 256);
+
+      ctx.strokeStyle = pal.boardGrid;
+      ctx.globalAlpha = pal.proj ? 0.55 : 0.45;
+      ctx.lineWidth = pal.proj ? 1.5 : 1;
+      for (let x = 0; x <= 512; x += 24) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke();
+      }
+      for (let y = 0; y <= 256; y += 24) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = "#" + pal.boardEdge.toString(16).padStart(6, "0");
+      ctx.lineWidth = pal.proj ? 6 : 3;
+      ctx.strokeRect(3, 3, 506, 250);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /* Cached Sprite Badge Helper (no wasted texture redraws) */
+    function createLabelSprite(initialText, wWorld = 1.35, hWorld = 0.5) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 256;
+      canvas.height = 96;
+      const ctx = canvas.getContext("2d");
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(wWorld, hWorld, 1);
+      sprite.renderOrder = 20;
+      sprite.userData = { canvas, ctx, tex, key: "" };
+      updateLabelSprite(sprite, initialText, "#0F172A", "#FFFFFF", "#94A3B8", 38);
+      return sprite;
+    }
+
+    function updateLabelSprite(sprite, text, textColor, bgColor, borderColor, fontPx = 40) {
+      const key = text + "|" + textColor + "|" + bgColor + "|" + borderColor + "|" + fontPx;
+      if (sprite.userData.key === key) return;
+      sprite.userData.key = key;
+      const { canvas, ctx, tex } = sprite.userData;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const pad = 10;
+      const r = 22;
+      const w = canvas.width - pad * 2;
+      const h = canvas.height - pad * 2;
+      ctx.beginPath();
+      ctx.moveTo(pad + r, pad);
+      ctx.arcTo(pad + w, pad, pad + w, pad + h, r);
+      ctx.arcTo(pad + w, pad + h, pad, pad + h, r);
+      ctx.arcTo(pad, pad + h, pad, pad, r);
+      ctx.arcTo(pad, pad, pad + w, pad, r);
+      ctx.closePath();
+
+      if (bgColor) {
+        ctx.fillStyle = bgColor;
         ctx.fill();
       }
+      if (borderColor) {
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = borderColor;
+        ctx.stroke();
+      }
 
-      function drawPolylineDots(ctx, pts, phase, color, count = 4, r = 4.6) {
-        const segLens = [];
-        let total = 0;
-        for (let i = 0; i < pts.length - 1; i++) {
-          const len = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
-          segLens.push(len);
-          total += len;
-        }
-        if (total <= 1) return;
-        ctx.fillStyle = color;
-        for (let k = 0; k < count; k++) {
-          let target = ((phase + k / count) % 1) * total;
-          for (let i = 0; i < segLens.length; i++) {
-            if (target <= segLens[i] || i === segLens.length - 1) {
-              const frac = segLens[i] > 0 ? target / segLens[i] : 0;
-              const x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * frac;
-              const y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * frac;
-              ctx.beginPath();
-              ctx.arc(x, y, r, 0, Math.PI * 2);
-              ctx.fill();
-              break;
-            }
-            target -= segLens[i];
+      ctx.font = "800 " + fontPx + "px Inter, system-ui, sans-serif";
+      ctx.fillStyle = textColor;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 2);
+      tex.needsUpdate = true;
+    }
+
+    /* High-Contrast Circular Polarity Badge (+ / −) drawn with crisp vector bars */
+    function createPolarityBadge(initialSign, sizeWorld = 0.78) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 160;
+      canvas.height = 160;
+      const ctx = canvas.getContext("2d");
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(sizeWorld, sizeWorld, 1);
+      sprite.renderOrder = 30;
+      sprite.userData = { canvas, ctx, tex, key: "" };
+      updatePolarityBadge(sprite, initialSign, false, false);
+      return sprite;
+    }
+
+    function updatePolarityBadge(sprite, sign, isProj, isDark) {
+      const isPlus = sign === "+";
+      const key = sign + "|" + isProj + "|" + isDark;
+      if (sprite.userData.key === key) return;
+      sprite.userData.key = key;
+
+      const { canvas, ctx, tex } = sprite.userData;
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const r = 64;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Subtle outer drop halo for instant visibility
+      ctx.beginPath();
+      ctx.arc(cx, cy, r + 6, 0, Math.PI * 2);
+      ctx.fillStyle = isPlus
+        ? (isProj ? "rgba(230,0,38,0.28)" : "rgba(220,38,38,0.30)")
+        : (isProj ? "rgba(0,85,255,0.28)" : "rgba(37,99,235,0.30)");
+      ctx.fill();
+
+      // Solid high-contrast circle fill
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = isPlus
+        ? (isProj ? "#E60026" : "#DC2626")
+        : (isProj ? "#0055FF" : "#2563EB");
+      ctx.fill();
+
+      // Crisp outer ring
+      ctx.lineWidth = isProj ? 10 : 8;
+      ctx.strokeStyle = isProj ? "#020617" : (isDark ? "#F8FAFC" : "#FFFFFF");
+      ctx.stroke();
+
+      // Extra-thick vector + or − symbol (centered perfectly at every zoom level)
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 22;
+      ctx.lineCap = "round";
+      const arm = 34;
+      ctx.beginPath();
+      ctx.moveTo(cx - arm, cy);
+      ctx.lineTo(cx + arm, cy);
+      if (isPlus) {
+        ctx.moveTo(cx, cy - arm);
+        ctx.lineTo(cx, cy + arm);
+      }
+      ctx.stroke();
+
+      tex.needsUpdate = true;
+    }
+
+    /* 3D Component Builders */
+    const Y_WIRE = 0.38;
+
+    function createTerminalPost(x, z, mat) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, Y_WIRE + 0.04, 14), mat);
+      post.position.set(x, (Y_WIRE + 0.04) / 2, z);
+      return post;
+    }
+
+    function createWireTube(points, radius, mat) {
+      const vecs = points.map(([x, y, z]) => new THREE.Vector3(x, y, z));
+      const group = new THREE.Group();
+      for (let i = 0; i < vecs.length - 1; i++) {
+        const a = vecs[i], b = vecs[i + 1];
+        const dir = new THREE.Vector3().subVectors(b, a);
+        const len = dir.length();
+        if (len < 0.001) continue;
+        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 10), mat);
+        cyl.position.copy(a).add(b).multiplyScalar(0.5);
+        cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+        group.add(cyl);
+      }
+      // Corner joints
+      const jGeo = new THREE.SphereGeometry(radius * 1.04, 10, 8);
+      for (let i = 0; i < vecs.length; i++) {
+        const sp = new THREE.Mesh(jGeo, mat);
+        sp.position.copy(vecs[i]);
+        group.add(sp);
+      }
+      return group;
+    }
+
+    function createNodeSphere(x, y, z, radius, mat) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 12, 10), mat);
+      m.position.set(x, y, z);
+      return m;
+    }
+
+    /* Authentic 3D DO-41 style diode oriented from pStart (Anode) -> pEnd (Cathode) */
+    function createDiode3D(label, pStart, pEnd) {
+      const group = new THREE.Group();
+      const a = new THREE.Vector3(pStart[0], pStart[1], pStart[2]);
+      const b = new THREE.Vector3(pEnd[0], pEnd[1], pEnd[2]);
+      const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
+      const dir = new THREE.Vector3().subVectors(b, a).normalize();
+
+      const inner = new THREE.Group();
+      inner.position.copy(mid);
+      // Local +Y axis aligns with anode -> cathode direction
+      inner.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: 0x334155, roughness: 0.42, metalness: 0.15,
+        emissive: 0x000000, emissiveIntensity: 0.0
+      });
+      const bandMat = new THREE.MeshStandardMaterial({
+        color: 0xf1f5f9, roughness: 0.25, metalness: 0.72,
+        emissive: 0x000000, emissiveIntensity: 0.0
+      });
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: 0x22c55e, transparent: true, opacity: 0.0, depthWrite: false
+      });
+
+      const bodyLen = 1.05;
+      const bodyR = 0.26;
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(bodyR, bodyR, bodyLen, 20), bodyMat);
+      inner.add(body);
+
+      // End bevel caps
+      const capGeo = new THREE.CylinderGeometry(bodyR * 0.65, bodyR, 0.08, 20);
+      const capTop = new THREE.Mesh(capGeo, bodyMat);
+      capTop.position.y = bodyLen / 2 + 0.04;
+      inner.add(capTop);
+      const capBot = new THREE.Mesh(new THREE.CylinderGeometry(bodyR, bodyR * 0.65, 0.08, 20), bodyMat);
+      capBot.position.y = -bodyLen / 2 - 0.04;
+      inner.add(capBot);
+
+      // Cathode silver band near +Y end (points toward where current flows)
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(bodyR + 0.012, bodyR + 0.012, 0.17, 20), bandMat);
+      band.position.y = bodyLen * 0.28;
+      inner.add(band);
+
+      // Subtle glowing halo shell when conducting
+      const halo = new THREE.Mesh(new THREE.CylinderGeometry(bodyR + 0.17, bodyR + 0.17, bodyLen + 0.28, 20), haloMat);
+      inner.add(halo);
+
+      // Small arrow cone on top side pointing toward cathode so direction reads immediately
+      const arrowMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.3, emissive: 0x000000 });
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.24, 12), arrowMat);
+      cone.position.set(0, 0.02, 0.32);
+      inner.add(cone);
+
+      group.add(inner);
+
+      // Floating sprite label above diode
+      const sprite = createLabelSprite(label, 1.05, 0.42);
+      sprite.position.set(mid.x, mid.y + 0.72, mid.z);
+      group.add(sprite);
+
+      return { label, group, bodyMat, bandMat, haloMat, arrowMat, sprite };
+    }
+
+    /* 3D AC Function Generator Source */
+    function createACSource3D(x, z) {
+      const group = new THREE.Group();
+      group.position.set(x, 0, z);
+
+      const housingMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.25 });
+      const housing = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.92, 1.85), housingMat);
+      housing.position.y = 0.46;
+      group.add(housing);
+
+      // Glowing top AC sine faceplate
+      const faceCanvas = document.createElement("canvas");
+      faceCanvas.width = 192;
+      faceCanvas.height = 192;
+      const fctx = faceCanvas.getContext("2d");
+      fctx.fillStyle = "#0F172A";
+      fctx.fillRect(0, 0, 192, 192);
+      fctx.strokeStyle = "#3B82F6";
+      fctx.lineWidth = 8;
+      fctx.strokeRect(10, 10, 172, 172);
+      fctx.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const px = 34 + (i / 40) * 124;
+        const py = 86 - Math.sin((i / 40) * Math.PI * 2) * 34;
+        if (i === 0) fctx.moveTo(px, py);
+        else fctx.lineTo(px, py);
+      }
+      fctx.strokeStyle = "#60A5FA";
+      fctx.lineWidth = 10;
+      fctx.stroke();
+      fctx.fillStyle = "#E2E8F0";
+      fctx.font = "800 34px Inter, system-ui, sans-serif";
+      fctx.textAlign = "center";
+      fctx.fillText("AC ~", 96, 152);
+      const faceTex = new THREE.CanvasTexture(faceCanvas);
+      faceTex.colorSpace = THREE.SRGBColorSpace;
+      const screen = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.18, 1.18),
+        new THREE.MeshBasicMaterial({ map: faceTex })
+      );
+      screen.rotation.x = -Math.PI / 2;
+      screen.position.y = 0.93;
+      group.add(screen);
+
+      // High-contrast floating polarity badges (+ / −)
+      const topSign = createPolarityBadge("+", 0.82);
+      topSign.position.set(-0.2, 1.48, -1.28);
+      group.add(topSign);
+      const botSign = createPolarityBadge("−", 0.82);
+      botSign.position.set(-0.2, 1.48, 1.28);
+      group.add(botSign);
+
+      return { group, topSign, botSign, housingMat };
+    }
+
+    /* 3D Laminated Center-Tap Transformer */
+    function createTransformer3D(x, z, pal) {
+      const group = new THREE.Group();
+      group.position.set(x, 0, z);
+
+      // Steel laminated core frame
+      const coreMat = new THREE.MeshStandardMaterial({ color: pal.coreHex, roughness: 0.48, metalness: 0.65 });
+      const coreBlock = new THREE.Mesh(new THREE.BoxGeometry(0.56, 1.25, 3.05), coreMat);
+      coreBlock.position.y = 0.63;
+      group.add(coreBlock);
+
+      // Vertical lamination grooves
+      const ribMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+      for (let i = -3; i <= 3; i++) {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.58, 1.26, 0.04), ribMat);
+        rib.position.set(0, 0.63, i * 0.42);
+        group.add(rib);
+      }
+
+      // Primary copper coil (left) & Secondary copper coil (right)
+      const copperMat = new THREE.MeshStandardMaterial({ color: pal.copperHex, roughness: 0.34, metalness: 0.78 });
+      const priCoil = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 2.3, 20), copperMat);
+      priCoil.rotation.x = Math.PI / 2;
+      priCoil.position.set(-0.52, 0.58, 0);
+      group.add(priCoil);
+
+      const secCoil = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 2.65, 20), copperMat);
+      secCoil.rotation.x = Math.PI / 2;
+      secCoil.position.set(0.54, 0.58, 0);
+      group.add(secCoil);
+
+      // Coil ridge rings for crisp winding silhouette
+      const ringGeo = new THREE.TorusGeometry(0.49, 0.045, 8, 24);
+      for (let i = -3; i <= 3; i++) {
+        const r1 = new THREE.Mesh(ringGeo, copperMat);
+        r1.position.set(0.54, 0.58, i * 0.35);
+        group.add(r1);
+      }
+      for (let i = -2; i <= 2; i++) {
+        const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.042, 8, 24), copperMat);
+        r2.position.set(-0.52, 0.58, i * 0.4);
+        group.add(r2);
+      }
+
+      const ctLabel = createLabelSprite("Center Tap", 1.55, 0.42);
+      ctLabel.position.set(0.75, 1.38, 0);
+      group.add(ctLabel);
+
+      const secTopSign = createPolarityBadge("+", 0.78);
+      secTopSign.position.set(0.54, 1.52, -1.78);
+      group.add(secTopSign);
+
+      const secBotSign = createPolarityBadge("−", 0.78);
+      secBotSign.position.set(0.54, 1.52, 1.78);
+      group.add(secBotSign);
+
+      return { group, coreMat, copperMat, ctLabel, secTopSign, secBotSign };
+    }
+
+    /* 3D Axial Load Resistor (RL) with color bands */
+    function createResistor3D(x, zTop, zBot, pal) {
+      const group = new THREE.Group();
+      const midZ = (zTop + zBot) / 2;
+      group.position.set(x, 0, midZ);
+
+      const bodyMat = new THREE.MeshStandardMaterial({ color: pal.resBodyHex, roughness: 0.45, metalness: 0.08 });
+      const bodyLen = 1.45;
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, bodyLen, 20), bodyMat);
+      body.rotation.x = Math.PI / 2;
+      body.position.y = Y_WIRE + 0.14;
+      group.add(body);
+
+      // Color code bands (classic brown-black-red-gold style)
+      const bandColors = [0x78350f, 0x0f172a, 0xdc2626, 0xd97706];
+      const bandZ = [-0.46, -0.18, 0.10, 0.46];
+      bandColors.forEach((col, idx) => {
+        const band = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.332, 0.332, 0.12, 20),
+          new THREE.MeshStandardMaterial({ color: col, roughness: 0.35 })
+        );
+        band.rotation.x = Math.PI / 2;
+        band.position.set(0, Y_WIRE + 0.14, bandZ[idx]);
+        group.add(band);
+      });
+
+      const label = createLabelSprite("R_L", 0.95, 0.42);
+      label.position.set(0.55, Y_WIRE + 0.85, 0);
+      group.add(label);
+
+      // Current direction arrow beside RL (points + -> - strictly along +Z!)
+      const arrowGroup = new THREE.Group();
+      arrowGroup.position.set(0.75, Y_WIRE + 0.15, 0);
+      const arrowMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, emissive: 0x16a34a, emissiveIntensity: 0.4 });
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.05, 10), arrowMat);
+      shaft.rotation.x = Math.PI / 2;
+      arrowGroup.add(shaft);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.34, 12), arrowMat);
+      tip.rotation.x = Math.PI / 2;
+      tip.position.z = 0.65;
+      arrowGroup.add(tip);
+      group.add(arrowGroup);
+
+      return { group, bodyMat, label, arrowGroup, arrowMat };
+    }
+
+    /* 3D Electrolytic Filter Capacitor (C) with dynamic charge ring */
+    function createCapacitor3D(x, zTop, zBot) {
+      const group = new THREE.Group();
+      const midZ = (zTop + zBot) / 2;
+      group.position.set(x, 0, midZ);
+
+      const canMat = new THREE.MeshStandardMaterial({
+        color: 0xd97706, roughness: 0.35, metalness: 0.35,
+        transparent: true, opacity: 1.0
+      });
+      const topMat = new THREE.MeshStandardMaterial({
+        color: 0xe2e8f0, roughness: 0.25, metalness: 0.82,
+        transparent: true, opacity: 1.0
+      });
+      const chargeMat = new THREE.MeshStandardMaterial({
+        color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 0.55,
+        roughness: 0.2, transparent: true, opacity: 0.9
+      });
+
+      const can = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 1.18, 24), canMat);
+      can.position.y = 0.72;
+      group.add(can);
+
+      // Aluminum top cap
+      const capTop = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.07, 24), topMat);
+      capTop.position.y = 1.33;
+      group.add(capTop);
+
+      // Glowing charge ring that scales in height with vCap / Vm
+      const chargeRing = new THREE.Mesh(new THREE.CylinderGeometry(0.485, 0.485, 0.95, 24), chargeMat);
+      chargeRing.position.y = 0.2 + 0.475;
+      group.add(chargeRing);
+
+      // Side vertical stripe (- pole indicator)
+      const stripe = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 1.12, 0.06),
+        new THREE.MeshBasicMaterial({ color: 0x0f172a })
+      );
+      stripe.position.set(0, 0.72, 0.445);
+      group.add(stripe);
+
+      const label = createLabelSprite("C (OFF)", 1.38, 0.42);
+      label.position.set(0, 1.85, 0);
+      group.add(label);
+
+      return { group, canMat, topMat, chargeMat, chargeRing, label };
+    }
+
+    /* Animated 3D Current Dot System */
+    function createFlowDots(count, radius = 0.13) {
+      const mat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+      const geo = new THREE.SphereGeometry(radius, 12, 10);
+      const dots = [];
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(geo, mat);
+        m.visible = false;
+        dots.push(m);
+      }
+      return { mat, dots };
+    }
+
+    function positionDotsAlongPath(dots, pts, phase, active) {
+      if (!active || !pts || pts.length < 2) {
+        dots.forEach((d) => { d.visible = false; });
+        return;
+      }
+      const vecs = pts.map(([x, y, z]) => new THREE.Vector3(x, y, z));
+      const lens = [];
+      let total = 0;
+      for (let i = 0; i < vecs.length - 1; i++) {
+        const l = vecs[i].distanceTo(vecs[i + 1]);
+        lens.push(l);
+        total += l;
+      }
+      const count = dots.length;
+      for (let k = 0; k < count; k++) {
+        const d = dots[k];
+        d.visible = true;
+        let target = ((phase + k / count) % 1) * total;
+        for (let i = 0; i < lens.length; i++) {
+          if (target <= lens[i] || i === lens.length - 1) {
+            const f = lens[i] > 0 ? target / lens[i] : 0;
+            d.position.lerpVectors(vecs[i], vecs[i + 1], f);
+            break;
           }
+          target -= lens[i];
         }
       }
+    }
 
-      function drawDiode(ctx, cx, cy, angleRad, label, isOn, pal, labelOffset = [0, -24]) {
-        const stroke = isOn ? pal.on : pal.off;
-        const fill = isOn ? pal.onFill : pal.offFill;
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(angleRad);
+    /* --------------------------------------------------------------------
+       Build Active 3D Circuit Topology
+       -------------------------------------------------------------------- */
+    let activeCircuit = null;
+    const circuitRoot = new THREE.Group();
+    scene.add(circuitRoot);
 
-        // Glow halo when conducting
-        if (isOn) {
-          ctx.fillStyle = pal.proj ? "rgba(0, 128, 0, 0.14)" : "rgba(34, 197, 94, 0.22)";
-          ctx.beginPath();
-          ctx.arc(0, 0, 23, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Triangle anode -> cathode
-        ctx.fillStyle = fill;
-        ctx.strokeStyle = stroke;
-        ctx.lineWidth = pal.strokeW;
-        ctx.lineJoin = "round";
-        ctx.beginPath();
-        ctx.moveTo(-12, -11);
-        ctx.lineTo(10, 0);
-        ctx.lineTo(-12, 11);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        // Cathode bar
-        ctx.beginPath();
-        ctx.moveTo(10, -11);
-        ctx.lineTo(10, 11);
-        ctx.stroke();
-
-        ctx.restore();
-
-        // Diode Label
-        ctx.font = (pal.proj ? "700 13.5px" : "700 12.5px") + " Inter, system-ui, sans-serif";
-        ctx.fillStyle = isOn ? pal.on : pal.off;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(label + (isOn ? " ●" : ""), cx + labelOffset[0], cy + labelOffset[1]);
+    function clearCircuit() {
+      while (circuitRoot.children.length > 0) {
+        const obj = circuitRoot.children.pop();
+        circuitRoot.remove(obj);
+        obj.traverse((child) => {
+          if (child.geometry) child.geometry.dispose();
+          if (child.material) {
+            const mats = Array.isArray(child.material) ? child.material : [child.material];
+            mats.forEach((m) => {
+              if (m.map) m.map.dispose();
+              m.dispose();
+            });
+          }
+        });
       }
+      activeCircuit = null;
+    }
 
-      function drawACSource(ctx, cx, cy, r, pal, topSign, botSign) {
-        ctx.save();
-        ctx.fillStyle = pal.badgeBg;
-        ctx.strokeStyle = pal.ac;
-        ctx.lineWidth = pal.strokeW;
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+    function buildCircuit(mode) {
+      clearCircuit();
+      const pal = getPalette();
 
-        // Sine symbol inside
-        ctx.beginPath();
-        for (let i = -14; i <= 14; i++) {
-          const sx = cx + i;
-          const sy = cy - Math.sin((i / 14) * Math.PI) * (r * 0.36);
-          if (i === -14) ctx.moveTo(sx, sy);
-          else ctx.lineTo(sx, sy);
-        }
-        ctx.stroke();
+      const wireMat = new THREE.MeshStandardMaterial({ color: pal.wire, roughness: 0.38, metalness: 0.45 });
+      const dimWireMat = new THREE.MeshStandardMaterial({ color: pal.wireDim, roughness: 0.55, metalness: 0.2, transparent: true, opacity: 0.65 });
+      const metalMat = new THREE.MeshStandardMaterial({ color: pal.metal, roughness: 0.25, metalness: 0.85 });
+      const wr = pal.wireRadius;
 
-        ctx.font = "700 12px Inter, system-ui, sans-serif";
-        ctx.fillStyle = pal.text;
-        ctx.textAlign = "center";
-        ctx.fillText("AC", cx, cy + r + 15);
+      const diodes = {};
+      const paths = {};
+      let ac = null;
+      let xfmr = null;
+      let cap = null;
+      let res = null;
+      let plusLabel = null;
+      let minusLabel = null;
 
-        // Live polarity signs
-        ctx.font = "800 16px Inter, system-ui, sans-serif";
-        ctx.fillStyle = topSign === "+" ? "#DC2626" : pal.ac;
-        ctx.fillText(topSign, cx - r - 12, cy - r * 0.72);
-        ctx.fillStyle = botSign === "+" ? "#DC2626" : pal.ac;
-        ctx.fillText(botSign, cx - r - 12, cy + r * 0.78);
-        ctx.restore();
-      }
+      if (mode === "half") {
+        // Coordinates: x in [-4.2 .. +4.3], z in [-1.75 .. +1.75]
+        const zT = -1.65, zB = 1.65;
+        const xSrc = -4.0, xCap = 2.15, xRL = 4.15;
 
-      function drawResistorV(ctx, cx, yTop, yBot, pal, label = "RL") {
-        const mid = (yTop + yBot) / 2;
-        const h = 44;
-        drawLine(ctx, cx, yTop, cx, mid - h / 2, pal.wire, pal.wireW);
-        drawLine(ctx, cx, mid + h / 2, cx, yBot, pal.wire, pal.wireW);
+        ac = createACSource3D(xSrc, 0);
+        circuitRoot.add(ac.group);
 
-        ctx.strokeStyle = pal.wire;
-        ctx.lineWidth = pal.strokeW;
-        ctx.lineJoin = "round";
-        ctx.beginPath();
-        ctx.moveTo(cx, mid - h / 2);
-        const segs = 6;
-        for (let i = 1; i < segs; i++) {
-          const yy = mid - h / 2 + (i / segs) * h;
-          const xx = cx + (i % 2 === 1 ? -9 : 9);
-          ctx.lineTo(xx, yy);
-        }
-        ctx.lineTo(cx, mid + h / 2);
-        ctx.stroke();
+        // Main loop wires
+        circuitRoot.add(createWireTube([
+          [xSrc, Y_WIRE, -0.9], [xSrc, Y_WIRE, zT], [-1.35, Y_WIRE, zT]
+        ], wr, wireMat));
+        circuitRoot.add(createWireTube([
+          [-0.05, Y_WIRE, zT], [xRL, Y_WIRE, zT], [xRL, Y_WIRE, zB], [xSrc, Y_WIRE, zB], [xSrc, Y_WIRE, 0.9]
+        ], wr, wireMat));
 
-        ctx.font = "700 12.5px Inter, system-ui, sans-serif";
-        ctx.fillStyle = pal.text;
-        ctx.textAlign = "left";
-        ctx.textBaseline = "middle";
-        ctx.fillText("R", cx + 15, mid - 2);
-        ctx.font = "700 9.5px Inter, system-ui, sans-serif";
-        ctx.fillText("L", cx + 25, mid + 3);
-      }
+        // Optional capacitor branch wires
+        const capWires = createWireTube([[xCap, Y_WIRE, zT], [xCap, Y_WIRE, zB]], wr * 0.88, dimWireMat);
+        circuitRoot.add(capWires);
 
-      function drawCapacitorV(ctx, cx, yTop, yBot, pal, enabled) {
-        const mid = (yTop + yBot) / 2;
-        const gap = 8;
-        const col = enabled ? pal.dcCap : pal.wireDim;
-        ctx.save();
-        if (!enabled) ctx.setLineDash([4, 4]);
-        drawLine(ctx, cx, yTop, cx, mid - gap / 2, col, enabled ? pal.wireW : 1.7);
-        drawLine(ctx, cx, mid + gap / 2, cx, yBot, col, enabled ? pal.wireW : 1.7);
-        ctx.restore();
+        circuitRoot.add(createNodeSphere(xCap, Y_WIRE, zT, 0.13, metalMat));
+        circuitRoot.add(createNodeSphere(xCap, Y_WIRE, zB, 0.13, metalMat));
+        circuitRoot.add(createNodeSphere(xRL, Y_WIRE, zT, 0.13, metalMat));
+        circuitRoot.add(createNodeSphere(xRL, Y_WIRE, zB, 0.13, metalMat));
+        circuitRoot.add(createTerminalPost(xCap, zT, metalMat));
+        circuitRoot.add(createTerminalPost(xCap, zB, metalMat));
+        circuitRoot.add(createTerminalPost(xRL, zT, metalMat));
+        circuitRoot.add(createTerminalPost(xRL, zB, metalMat));
 
-        // Plates
-        drawLine(ctx, cx - 14, mid - gap / 2, cx + 14, mid - gap / 2, col, enabled ? pal.strokeW + 0.5 : 1.8);
-        drawLine(ctx, cx - 14, mid + gap / 2, cx + 14, mid + gap / 2, col, enabled ? pal.strokeW + 0.5 : 1.8);
+        diodes.D1 = createDiode3D("D1", [-1.35, Y_WIRE, zT], [-0.05, Y_WIRE, zT]);
+        circuitRoot.add(diodes.D1.group);
 
-        ctx.font = "700 12px Inter, system-ui, sans-serif";
-        ctx.fillStyle = enabled ? pal.dcCap : pal.muted;
-        ctx.textAlign = "center";
-        ctx.fillText(enabled ? "C (" + sim.capUf + "µF)" : "C (OFF)", cx - 2, yBot - 14);
-      }
+        cap = createCapacitor3D(xCap, zT, zB);
+        circuitRoot.add(cap.group);
 
-      function drawLoadArrow(ctx, x, yTop, yBot, active, pal) {
-        if (!active) return;
-        const y1 = yTop + 18;
-        const y2 = yBot - 18;
-        ctx.save();
-        ctx.strokeStyle = sim.discharging ? pal.dcCap : pal.dc;
-        ctx.fillStyle = sim.discharging ? pal.dcCap : pal.dc;
-        ctx.lineWidth = 2.6;
-        ctx.beginPath();
-        ctx.moveTo(x, y1);
-        ctx.lineTo(x, y2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(x, y2 + 4);
-        ctx.lineTo(x - 6, y2 - 6);
-        ctx.lineTo(x + 6, y2 - 6);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
+        res = createResistor3D(xRL, zT, zB, pal);
+        circuitRoot.add(res.group);
 
-      /* --------------------------------------------------------------------
-         3 Schematic Renderers (Normalized 720 × 280 coordinate space)
-         -------------------------------------------------------------------- */
-      function drawCircuit() {
-        const { w, h, dpr } = syncCanvasSize(ui.circuitCanvas, ui.circuitWrap);
-        const ctx = ui.circuitCanvas.getContext("2d");
-        const pal = getPalette();
+        plusLabel = createLabelSprite("+ Vout", 1.38, 0.48);
+        plusLabel.position.set(xRL, 1.05, zT - 0.62);
+        circuitRoot.add(plusLabel);
 
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.fillStyle = pal.bg;
-        ctx.fillRect(0, 0, w, h);
+        paths.D1 = [[xSrc, Y_WIRE, -0.9], [xSrc, Y_WIRE, zT], [xRL, Y_WIRE, zT], [xRL, Y_WIRE, zB], [xSrc, Y_WIRE, zB], [xSrc, Y_WIRE, 0.9]];
+        paths.cap = [[xCap, Y_WIRE, zT], [xRL, Y_WIRE, zT], [xRL, Y_WIRE, zB], [xCap, Y_WIRE, zB], [xCap, Y_WIRE, zT]];
+      } else if (mode === "center") {
+        const zT = -1.75, zM = 0.0, zB = 1.75;
+        const xSrc = -4.5, xXf = -2.45, xSec = -1.9, xJoin = 0.95, xCap = 2.65, xRL = 4.45;
 
-        // Fit normalized 720×280 schematic inside viewport + user pan/zoom
-        const baseScale = Math.min((w - 28) / 720, (h - 56) / 280);
-        const scale = baseScale * view.scale;
-        const ox = w / 2 + view.panX;
-        const oy = h / 2 + 4 + view.panY;
+        ac = createACSource3D(xSrc, 0);
+        circuitRoot.add(ac.group);
 
-        ctx.save();
-        ctx.translate(ox, oy);
-        ctx.scale(scale, scale);
-        ctx.translate(-360, -140);
+        // Primary AC -> Transformer
+        circuitRoot.add(createWireTube([[xSrc, Y_WIRE, -0.9], [xSrc, Y_WIRE, -1.3], [xXf - 0.55, Y_WIRE, -1.3]], wr, wireMat));
+        circuitRoot.add(createWireTube([[xSrc, Y_WIRE, 0.9], [xSrc, Y_WIRE, 1.3], [xXf - 0.55, Y_WIRE, 1.3]], wr, wireMat));
 
-        const pos = sim.vIn >= 0;
-        const onSet = new Set(sim.diodesOn);
-        const hasLoadCurrent = sim.diodesOn.length > 0 || sim.discharging;
+        xfmr = createTransformer3D(xXf, 0, pal);
+        circuitRoot.add(xfmr.group);
 
-        if (sim.mode === "half") {
-          drawHalfWaveSchematic(ctx, pal, pos, onSet, hasLoadCurrent);
-        } else if (sim.mode === "center") {
-          drawCenterTapSchematic(ctx, pal, pos, onSet, hasLoadCurrent);
-        } else {
-          drawBridgeSchematic(ctx, pal, pos, onSet, hasLoadCurrent);
-        }
+        // Top diode branch (D1) & Bottom diode branch (D2)
+        circuitRoot.add(createWireTube([[xSec, Y_WIRE, zT], [-1.05, Y_WIRE, zT]], wr, wireMat));
+        circuitRoot.add(createWireTube([[0.25, Y_WIRE, zT], [xJoin, Y_WIRE, zT], [xRL, Y_WIRE, zT], [xRL, Y_WIRE, zM]], wr, wireMat));
 
-        ctx.restore();
-      }
+        circuitRoot.add(createWireTube([[xSec, Y_WIRE, zB], [-1.05, Y_WIRE, zB]], wr, wireMat));
+        circuitRoot.add(createWireTube([[0.25, Y_WIRE, zB], [xJoin, Y_WIRE, zB], [xJoin, Y_WIRE, zT]], wr, wireMat));
 
-      function drawHalfWaveSchematic(ctx, pal, pos, onSet, hasLoadCurrent) {
-        const yT = 68, yB = 224;
-        const xSrc = 128, xCap = 445, xRL = 580;
+        // Center-tap return wire arching cleanly OVER the vertical join bus in 3D!
+        circuitRoot.add(createWireTube([
+          [xSec, Y_WIRE, zM],
+          [xJoin - 0.42, Y_WIRE, zM],
+          [xJoin - 0.22, Y_WIRE + 0.56, zM],
+          [xJoin + 0.22, Y_WIRE + 0.56, zM],
+          [xJoin + 0.42, Y_WIRE, zM],
+          [xRL, Y_WIRE, zM]
+        ], wr, wireMat));
 
-        // Wires
-        drawLine(ctx, xSrc, yT, xRL, yT, pal.wire, pal.wireW);
-        drawLine(ctx, xSrc, yB, xRL, yB, pal.wire, pal.wireW);
-        drawLine(ctx, xSrc, yT, xSrc, yB, pal.wire, pal.wireW);
+        const capWires = createWireTube([[xCap, Y_WIRE, zT], [xCap, Y_WIRE, zM]], wr * 0.88, dimWireMat);
+        circuitRoot.add(capWires);
 
-        // AC source
-        drawACSource(ctx, xSrc, (yT + yB) / 2, 26, pal, pos ? "+" : "−", pos ? "−" : "+");
+        // Posts & junction nodes
+        [[xSec, zM], [xJoin, zT], [xCap, zT], [xCap, zM], [xRL, zT], [xRL, zM]].forEach(([nx, nz]) => {
+          circuitRoot.add(createNodeSphere(nx, Y_WIRE, nz, 0.13, metalMat));
+          circuitRoot.add(createTerminalPost(nx, nz, metalMat));
+        });
 
-        // Diode D1
-        drawDiode(ctx, 290, yT, 0, "D1", onSet.has("D1"), pal, [0, -26]);
+        diodes.D1 = createDiode3D("D1", [-1.05, Y_WIRE, zT], [0.25, Y_WIRE, zT]);
+        diodes.D2 = createDiode3D("D2", [-1.05, Y_WIRE, zB], [0.25, Y_WIRE, zB]);
+        circuitRoot.add(diodes.D1.group);
+        circuitRoot.add(diodes.D2.group);
 
-        // Optional Filter Capacitor C (parallel with RL)
-        drawCapacitorV(ctx, xCap, yT, yB, pal, sim.capOn);
-        drawNodeDot(ctx, xCap, yT, sim.capOn ? pal.dcCap : pal.wireDim);
-        drawNodeDot(ctx, xCap, yB, sim.capOn ? pal.dcCap : pal.wireDim);
+        cap = createCapacitor3D(xCap, zT, zM);
+        circuitRoot.add(cap.group);
 
-        // Load Resistor RL
-        drawResistorV(ctx, xRL, yT, yB, pal);
-        drawNodeDot(ctx, xRL, yT, pal.wire);
-        drawNodeDot(ctx, xRL, yB, pal.wire);
-        drawLoadArrow(ctx, xRL + 44, yT, yB, hasLoadCurrent, pal);
+        res = createResistor3D(xRL, zT, zM, pal);
+        circuitRoot.add(res.group);
 
-        // Animated current dots
-        if (onSet.has("D1")) {
-          drawPolylineDots(ctx, [[xSrc, yT], [xRL, yT], [xRL, yB], [xSrc, yB], [xSrc, yT]], sim.flowPhase, pal.flow, 7, 5);
-        } else if (sim.discharging && sim.capOn) {
-          drawPolylineDots(ctx, [[xCap, yT], [xRL, yT], [xRL, yB], [xCap, yB], [xCap, yT]], sim.capFlowPhase, pal.flowCap, 5, 4.5);
-        }
+        plusLabel = createLabelSprite("+ DC", 1.25, 0.48);
+        plusLabel.position.set(xJoin + 0.85, 1.0, zT - 0.52);
+        circuitRoot.add(plusLabel);
 
-        // DC output label
-        ctx.font = "700 12px Inter, system-ui, sans-serif";
-        ctx.fillStyle = pal.muted;
-        ctx.textAlign = "center";
-        ctx.fillText("Vout", xRL, yT - 16);
-      }
+        paths.D1 = [[xSec, Y_WIRE, zT], [xRL, Y_WIRE, zT], [xRL, Y_WIRE, zM], [xJoin + 0.42, Y_WIRE, zM], [xJoin + 0.22, Y_WIRE + 0.56, zM], [xJoin - 0.22, Y_WIRE + 0.56, zM], [xJoin - 0.42, Y_WIRE, zM], [xSec, Y_WIRE, zM]];
+        paths.D2 = [[xSec, Y_WIRE, zB], [xJoin, Y_WIRE, zB], [xJoin, Y_WIRE, zT], [xRL, Y_WIRE, zT], [xRL, Y_WIRE, zM], [xJoin + 0.42, Y_WIRE, zM], [xJoin + 0.22, Y_WIRE + 0.56, zM], [xJoin - 0.22, Y_WIRE + 0.56, zM], [xJoin - 0.42, Y_WIRE, zM], [xSec, Y_WIRE, zM]];
+        paths.cap = [[xCap, Y_WIRE, zT], [xRL, Y_WIRE, zT], [xRL, Y_WIRE, zM], [xCap, Y_WIRE, zM], [xCap, Y_WIRE, zT]];
+      } else {
+        // 4-Diode Full-Wave Bridge Diamond
+        const xSrc = -4.55;
+        const A = [-2.5, Y_WIRE, 0.0];
+        const B = [1.1, Y_WIRE, 0.0];
+        const T = [-0.7, Y_WIRE, -1.85];
+        const G = [-0.7, Y_WIRE, 1.85];
+        const xCap = 2.7, xRL = 4.45;
 
-      function drawCenterTapSchematic(ctx, pal, pos, onSet, hasLoadCurrent) {
-        const yT = 56, yM = 144, yB = 232;
-        const xPri = 88, xCore = 136, xSec = 176, xDiode = 290, xJoin = 398, xCap = 485, xRL = 595;
+        ac = createACSource3D(xSrc, 0);
+        circuitRoot.add(ac.group);
 
-        // Primary AC coil & source
-        drawLine(ctx, xPri, yT + 14, xPri + 28, yT + 14, pal.wire, pal.wireW);
-        drawLine(ctx, xPri, yB - 14, xPri + 28, yB - 14, pal.wire, pal.wireW);
-        drawLine(ctx, xPri, yT + 14, xPri, yB - 14, pal.wire, pal.wireW);
-        drawACSource(ctx, xPri, yM, 23, pal, pos ? "+" : "−", pos ? "−" : "+");
+        // AC wires cleanly entering A (left) & B (right with subtle elevated overpass behind board!)
+        circuitRoot.add(createWireTube([[xSrc, Y_WIRE, -0.9], [xSrc, Y_WIRE, -1.35], [A[0] - 0.4, Y_WIRE, -1.35], [A[0] - 0.4, Y_WIRE, 0], A], wr, wireMat));
+        circuitRoot.add(createWireTube([
+          [xSrc, Y_WIRE, 0.9],
+          [xSrc, Y_WIRE, 2.38],
+          [B[0] + 0.45, Y_WIRE, 2.38],
+          [B[0] + 0.45, Y_WIRE + 0.34, 1.6],
+          [B[0] + 0.45, Y_WIRE, 0],
+          B
+        ], wr, wireMat));
 
-        // Transformer iron core
-        drawLine(ctx, xCore, yT + 8, xCore, yB - 8, pal.wireDim, 3);
-        drawLine(ctx, xCore + 9, yT + 8, xCore + 9, yB - 8, pal.wireDim, 3);
+        // 4 Diamond edges
+        circuitRoot.add(createWireTube([A, T], wr, wireMat));
+        circuitRoot.add(createWireTube([B, T], wr, wireMat));
+        circuitRoot.add(createWireTube([G, B], wr, wireMat));
+        circuitRoot.add(createWireTube([G, A], wr, wireMat));
 
-        // Secondary coil arcs spanning seamlessly from yT to yB
-        ctx.strokeStyle = pal.ac;
-        ctx.lineWidth = pal.strokeW;
-        const coilCount = 6;
-        const coilTop = yT + 14;
-        const coilBot = yB - 14;
-        const coilR = (coilBot - coilTop) / (coilCount * 2);
-        for (let i = 0; i < coilCount; i++) {
-          const yy = coilTop + coilR * (2 * i + 1);
-          ctx.beginPath();
-          ctx.arc(xSec, yy, coilR, -Math.PI / 2, Math.PI / 2, true);
-          ctx.stroke();
-        }
-        drawLine(ctx, xSec, yT, xSec, coilTop, pal.wire, pal.wireW);
-        drawLine(ctx, xSec, coilBot, xSec, yB, pal.wire, pal.wireW);
+        // DC output rails T (+), G (-) -> parallel C & RL
+        circuitRoot.add(createWireTube([T, [xRL, Y_WIRE, T[2]], [xRL, Y_WIRE, G[2]], G], wr, wireMat));
 
-        // Secondary top & bottom diode branches
-        drawLine(ctx, xSec, yT, xJoin, yT, pal.wire, pal.wireW);
-        drawLine(ctx, xSec, yB, xJoin, yB, pal.wire, pal.wireW);
-        drawLine(ctx, xJoin, yT, xJoin, yB, pal.wire, pal.wireW);
+        const capWires = createWireTube([[xCap, Y_WIRE, T[2]], [xCap, Y_WIRE, G[2]]], wr * 0.88, dimWireMat);
+        circuitRoot.add(capWires);
 
-        // Center-tap ground/return line straight through middle to bottom of RL
-        // (with clean jump-over arc where it crosses the vertical diode join bus at xJoin)
-        drawLine(ctx, xSec, yM, xJoin - 8, yM, pal.wire, pal.wireW);
-        ctx.strokeStyle = pal.wire;
-        ctx.lineWidth = pal.wireW;
-        ctx.beginPath();
-        ctx.arc(xJoin, yM, 8, Math.PI, 0, false);
-        ctx.stroke();
-        drawLine(ctx, xJoin + 8, yM, xRL, yM, pal.wire, pal.wireW);
-        drawNodeDot(ctx, xSec, yM, pal.wire, 4.5);
-        ctx.font = "700 11px Inter, system-ui, sans-serif";
-        ctx.fillStyle = pal.muted;
-        ctx.textAlign = "left";
-        ctx.fillText("Center Tap", xSec + 10, yM - 10);
-
-        // Common DC output rail (from xJoin,yT to xRL,yT)
-        drawLine(ctx, xJoin, yT, xRL, yT, pal.wire, pal.wireW);
-        drawNodeDot(ctx, xJoin, yT, pal.wire);
-
-        // Diodes D1 (top) & D2 (bottom)
-        drawDiode(ctx, xDiode, yT, 0, "D1", onSet.has("D1"), pal, [0, -24]);
-        drawDiode(ctx, xDiode, yB, 0, "D2", onSet.has("D2"), pal, [0, 25]);
-
-        // Load Resistor RL & Optional Filter Cap C between top rail (yT) and Center Tap (yM)
-        drawCapacitorV(ctx, xCap, yT, yM, pal, sim.capOn);
-        drawNodeDot(ctx, xCap, yT, sim.capOn ? pal.dcCap : pal.wireDim);
-        drawNodeDot(ctx, xCap, yM, sim.capOn ? pal.dcCap : pal.wireDim);
-
-        drawResistorV(ctx, xRL, yT, yM, pal);
-        drawNodeDot(ctx, xRL, yT, pal.wire);
-        drawNodeDot(ctx, xRL, yM, pal.wire);
-        drawLoadArrow(ctx, xRL + 42, yT, yM, hasLoadCurrent, pal);
-
-        // Live polarity labels on secondary
-        ctx.font = "800 15px Inter, system-ui, sans-serif";
-        ctx.fillStyle = pos ? "#DC2626" : pal.ac;
-        ctx.fillText(pos ? "+" : "−", xSec + 8, yT - 12);
-        ctx.fillStyle = !pos ? "#DC2626" : pal.ac;
-        ctx.fillText(!pos ? "+" : "−", xSec + 8, yB + 15);
-
-        // Animated current dots (always top -> bottom through RL!)
-        if (onSet.has("D1")) {
-          drawPolylineDots(ctx, [[xSec, yT], [xRL, yT], [xRL, yM], [xSec, yM]], sim.flowPhase, pal.flow, 7, 4.8);
-        } else if (onSet.has("D2")) {
-          drawPolylineDots(ctx, [[xSec, yB], [xJoin, yB], [xJoin, yT], [xRL, yT], [xRL, yM], [xSec, yM]], sim.flowPhase, pal.flow, 8, 4.8);
-        } else if (sim.discharging && sim.capOn) {
-          drawPolylineDots(ctx, [[xCap, yT], [xRL, yT], [xRL, yM], [xCap, yM], [xCap, yT]], sim.capFlowPhase, pal.flowCap, 5, 4.3);
-        }
-      }
-
-      function drawBridgeSchematic(ctx, pal, pos, onSet, hasLoadCurrent) {
-        // Diamond nodes: Left(A), Right(B), Top(T), Bottom(G)
-        const A = [170, 144], B = [386, 144], T = [278, 52], G = [278, 236];
-        const xSrc = 90, xCap = 492, xRL = 602;
-
-        // AC source connected to left A and right B corners
-        drawLine(ctx, xSrc, 84, xSrc, 204, pal.wire, pal.wireW);
-        drawLine(ctx, xSrc, 84, A[0], 84, pal.wire, pal.wireW);
-        drawLine(ctx, A[0], 84, A[0], A[1], pal.wire, pal.wireW);
-        drawLine(ctx, xSrc, 204, B[0], 204, pal.wire, pal.wireW);
-        drawLine(ctx, B[0], 204, B[0], B[1], pal.wire, pal.wireW);
-        drawACSource(ctx, xSrc, 144, 24, pal, pos ? "+" : "−", pos ? "−" : "+");
-
-        // Diamond wires
-        drawLine(ctx, A[0], A[1], T[0], T[1], pal.wire, pal.wireW);
-        drawLine(ctx, B[0], B[1], T[0], T[1], pal.wire, pal.wireW);
-        drawLine(ctx, G[0], G[1], B[0], B[1], pal.wire, pal.wireW);
-        drawLine(ctx, G[0], G[1], A[0], A[1], pal.wire, pal.wireW);
-
-        // DC output rails (+ top T -> RL top; - bottom G -> RL bottom)
-        drawLine(ctx, T[0], T[1], xRL, T[1], pal.wire, pal.wireW);
-        drawLine(ctx, G[0], G[1], xRL, G[1], pal.wire, pal.wireW);
-
-        // Bridge corner nodes
-        [A, B, T, G].forEach(([nx, ny]) => drawNodeDot(ctx, nx, ny, pal.wire, 4.5));
+        // Nodes & posts
+        [A, B, T, G, [xCap, Y_WIRE, T[2]], [xCap, Y_WIRE, G[2]], [xRL, Y_WIRE, T[2]], [xRL, Y_WIRE, G[2]]].forEach(([nx, , nz]) => {
+          circuitRoot.add(createNodeSphere(nx, Y_WIRE, nz, 0.135, metalMat));
+          circuitRoot.add(createTerminalPost(nx, nz, metalMat));
+        });
 
         // 4 Bridge Diodes:
-        // D1: A -> T (ON when pos)
-        // D2: B -> T (ON when neg)
-        // D3: G -> B (ON when pos)
-        // D4: G -> A (ON when neg)
-        const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-        const ang = (p, q) => Math.atan2(q[1] - p[1], q[0] - p[0]);
+        // D1: A -> T (ON pos) | D2: B -> T (ON neg) | D3: G -> B (ON pos) | D4: G -> A (ON neg)
+        diodes.D1 = createDiode3D("D1", A, T);
+        diodes.D2 = createDiode3D("D2", B, T);
+        diodes.D3 = createDiode3D("D3", G, B);
+        diodes.D4 = createDiode3D("D4", G, A);
+        Object.values(diodes).forEach((d) => circuitRoot.add(d.group));
 
-        const m1 = mid(A, T);
-        drawDiode(ctx, m1[0], m1[1], ang(A, T), "D1", onSet.has("D1"), pal, [-30, -16]);
+        cap = createCapacitor3D(xCap, T[2], G[2]);
+        circuitRoot.add(cap.group);
 
-        const m2 = mid(B, T);
-        drawDiode(ctx, m2[0], m2[1], ang(B, T), "D2", onSet.has("D2"), pal, [30, -16]);
+        res = createResistor3D(xRL, T[2], G[2], pal);
+        circuitRoot.add(res.group);
 
-        const m3 = mid(G, B);
-        drawDiode(ctx, m3[0], m3[1], ang(G, B), "D3", onSet.has("D3"), pal, [32, 16]);
+        plusLabel = createLabelSprite("+ DC", 1.25, 0.48);
+        plusLabel.position.set(1.25, 1.0, T[2] - 0.52);
+        circuitRoot.add(plusLabel);
 
-        const m4 = mid(G, A);
-        drawDiode(ctx, m4[0], m4[1], ang(G, A), "D4", onSet.has("D4"), pal, [-32, 16]);
+        minusLabel = createLabelSprite("− DC", 1.25, 0.48);
+        minusLabel.position.set(1.25, 1.0, G[2] + 0.52);
+        circuitRoot.add(minusLabel);
 
-        // DC polarity labels on output rail
-        ctx.font = "800 13px Inter, system-ui, sans-serif";
-        ctx.fillStyle = pal.dc;
-        ctx.textAlign = "left";
-        ctx.fillText("+ DC", T[0] + 12, T[1] - 12);
-        ctx.fillStyle = pal.muted;
-        ctx.fillText("− DC", G[0] + 12, G[1] + 16);
+        paths.D1D3 = [A, T, [xRL, Y_WIRE, T[2]], [xRL, Y_WIRE, G[2]], G, B];
+        paths.D2D4 = [B, T, [xRL, Y_WIRE, T[2]], [xRL, Y_WIRE, G[2]], G, A];
+        paths.cap = [[xCap, Y_WIRE, T[2]], [xRL, Y_WIRE, T[2]], [xRL, Y_WIRE, G[2]], [xCap, Y_WIRE, G[2]], [xCap, Y_WIRE, T[2]]];
+      }
 
-        // Optional Filter Capacitor C + Load Resistor RL
-        drawCapacitorV(ctx, xCap, T[1], G[1], pal, sim.capOn);
-        drawNodeDot(ctx, xCap, T[1], sim.capOn ? pal.dcCap : pal.wireDim);
-        drawNodeDot(ctx, xCap, G[1], sim.capOn ? pal.dcCap : pal.wireDim);
+      const flowMain = createFlowDots(mode === "bridge" ? 10 : 8, 0.135);
+      flowMain.dots.forEach((d) => circuitRoot.add(d));
+      const flowCap = createFlowDots(6, 0.12);
+      flowCap.dots.forEach((d) => circuitRoot.add(d));
 
-        drawResistorV(ctx, xRL, T[1], G[1], pal);
-        drawNodeDot(ctx, xRL, T[1], pal.wire);
-        drawNodeDot(ctx, xRL, G[1], pal.wire);
-        drawLoadArrow(ctx, xRL + 44, T[1], G[1], hasLoadCurrent, pal);
+      activeCircuit = {
+        mode, wireMat, dimWireMat, metalMat,
+        diodes, ac, xfmr, cap, res,
+        plusLabel, minusLabel,
+        paths, flowMain, flowCap
+      };
 
-        // Animated current flow dots
+      applySceneTheme();
+    }
+
+    let lastAppliedProj = null;
+
+    function applySceneTheme() {
+      const pal = getPalette();
+      scene.background = new THREE.Color(pal.bgHex);
+
+      if (boardTopMat.map) boardTopMat.map.dispose();
+      boardTopMat.map = buildBoardTexture(pal);
+      boardTopMat.needsUpdate = true;
+      boardSideMat.color.setHex(pal.boardEdge);
+
+      hemiLight.intensity = pal.proj ? 1.55 : (pal.dark ? 1.05 : 1.35);
+      keyLight.intensity = pal.proj ? 0.9 : (pal.dark ? 1.15 : 1.05);
+
+      if (lastAppliedProj !== null && lastAppliedProj !== pal.proj) {
+        lastAppliedProj = pal.proj;
+        buildCircuit(sim.mode);
+        return;
+      }
+      lastAppliedProj = pal.proj;
+
+      if (!activeCircuit) return;
+      activeCircuit.wireMat.color.setHex(pal.wire);
+      activeCircuit.dimWireMat.color.setHex(pal.wireDim);
+      activeCircuit.metalMat.color.setHex(pal.metal);
+      if (activeCircuit.xfmr) {
+        activeCircuit.xfmr.coreMat.color.setHex(pal.coreHex);
+        activeCircuit.xfmr.copperMat.color.setHex(pal.copperHex);
+      }
+      if (activeCircuit.res) {
+        activeCircuit.res.bodyMat.color.setHex(pal.resBodyHex);
+      }
+      activeCircuit.flowMain.mat.color.setHex(pal.flowHex);
+      activeCircuit.flowCap.mat.color.setHex(pal.flowCapHex);
+    }
+
+    function update3DCircuit() {
+      if (!activeCircuit) return;
+      const pal = getPalette();
+      const onSet = new Set(sim.diodesOn);
+      const pos = sim.vIn >= 0;
+
+      // Update AC polarity badges (+ / −)
+      if (activeCircuit.ac) {
+        updatePolarityBadge(activeCircuit.ac.topSign, pos ? "+" : "−", pal.proj, pal.dark);
+        updatePolarityBadge(activeCircuit.ac.botSign, pos ? "−" : "+", pal.proj, pal.dark);
+      }
+      if (activeCircuit.xfmr) {
+        updateLabelSprite(
+          activeCircuit.xfmr.ctLabel, "Center Tap",
+          pal.text, pal.badgeBg, pal.badgeBorder, 32
+        );
+        updatePolarityBadge(activeCircuit.xfmr.secTopSign, pos ? "+" : "−", pal.proj, pal.dark);
+        updatePolarityBadge(activeCircuit.xfmr.secBotSign, !pos ? "+" : "−", pal.proj, pal.dark);
+      }
+
+      // Update Diodes ON/OFF glow & labels
+      Object.values(activeCircuit.diodes).forEach((d) => {
+        const isOn = onSet.has(d.label);
+        d.bodyMat.color.setHex(isOn ? pal.onHex : pal.offHex);
+        d.bodyMat.emissive.setHex(isOn ? pal.onHex : 0x000000);
+        d.bodyMat.emissiveIntensity = isOn ? (pal.dark ? 0.85 : 0.45) : 0.0;
+        d.haloMat.color.setHex(pal.onHex);
+        d.haloMat.opacity = isOn ? (pal.dark ? 0.3 : 0.22) : 0.0;
+        d.arrowMat.color.setHex(isOn ? 0xffffff : 0x94a3b8);
+        d.arrowMat.emissive.setHex(isOn ? pal.onHex : 0x000000);
+        d.arrowMat.emissiveIntensity = isOn ? 0.5 : 0.0;
+
+        updateLabelSprite(
+          d.sprite,
+          d.label + (isOn ? " ●" : ""),
+          isOn ? pal.on : pal.off,
+          pal.badgeBg,
+          isOn ? pal.on : pal.off,
+          44
+        );
+      });
+
+      // Output labels (+ Vout / + DC / − DC)
+      if (activeCircuit.plusLabel) {
+        updateLabelSprite(
+          activeCircuit.plusLabel,
+          activeCircuit.mode === "half" ? "+ Vout" : "+ DC",
+          "#FFFFFF",
+          pal.proj ? "#008000" : "#16A34A",
+          pal.proj ? "#020617" : (pal.dark ? "#F8FAFC" : "#14532D"),
+          42
+        );
+      }
+      if (activeCircuit.minusLabel) {
+        updateLabelSprite(
+          activeCircuit.minusLabel,
+          "− DC",
+          "#FFFFFF",
+          pal.proj ? "#0055FF" : "#2563EB",
+          pal.proj ? "#020617" : (pal.dark ? "#F8FAFC" : "#1E3A8A"),
+          42
+        );
+      }
+
+      // Load resistor label & current direction arrow
+      if (activeCircuit.res) {
+        updateLabelSprite(activeCircuit.res.label, "RL", pal.text, pal.badgeBg, pal.badgeBorder, 42);
+        const hasCurrent = sim.diodesOn.length > 0 || sim.discharging;
+        activeCircuit.res.arrowGroup.visible = hasCurrent;
+        if (hasCurrent) {
+          const arrowCol = sim.discharging ? pal.dcCapHex : pal.dcHex;
+          activeCircuit.res.arrowMat.color.setHex(arrowCol);
+          activeCircuit.res.arrowMat.emissive.setHex(arrowCol);
+        }
+      }
+
+      // Filter Capacitor C visibility & dynamic charge glow ring
+      if (activeCircuit.cap) {
+        const cap = activeCircuit.cap;
+        const on = sim.capOn;
+        cap.canMat.opacity = on ? 1.0 : 0.26;
+        cap.topMat.opacity = on ? 1.0 : 0.28;
+        cap.chargeRing.visible = on;
+        if (on) {
+          const chargeFrac = Math.max(0.08, Math.min(1.0, sim.vCap / Math.max(1, sim.Vm)));
+          cap.chargeRing.scale.y = chargeFrac;
+          cap.chargeRing.position.y = 0.2 + 0.475 * chargeFrac;
+          cap.chargeMat.emissiveIntensity = 0.25 + chargeFrac * 0.7;
+          updateLabelSprite(cap.label, "C (" + sim.capUf + "µF)", pal.dcCap, pal.badgeBg, pal.dcCap, 32);
+        } else {
+          updateLabelSprite(cap.label, "C (OFF)", pal.muted, pal.badgeBg, pal.badgeBorder, 34);
+        }
+        activeCircuit.dimWireMat.color.setHex(on ? pal.dcCapHex : pal.wireDim);
+        activeCircuit.dimWireMat.opacity = on ? 1.0 : 0.45;
+      }
+
+      // Animated 3D Current Flow Dots
+      if (activeCircuit.mode === "half") {
+        positionDotsAlongPath(activeCircuit.flowMain.dots, activeCircuit.paths.D1, sim.flowPhase, onSet.has("D1"));
+      } else if (activeCircuit.mode === "center") {
+        if (onSet.has("D1")) {
+          positionDotsAlongPath(activeCircuit.flowMain.dots, activeCircuit.paths.D1, sim.flowPhase, true);
+        } else if (onSet.has("D2")) {
+          positionDotsAlongPath(activeCircuit.flowMain.dots, activeCircuit.paths.D2, sim.flowPhase, true);
+        } else {
+          positionDotsAlongPath(activeCircuit.flowMain.dots, null, 0, false);
+        }
+      } else {
         if (onSet.has("D1") && onSet.has("D3")) {
-          drawPolylineDots(ctx, [A, T, [xRL, T[1]], [xRL, G[1]], G, B], sim.flowPhase, pal.flow, 9, 4.8);
+          positionDotsAlongPath(activeCircuit.flowMain.dots, activeCircuit.paths.D1D3, sim.flowPhase, true);
         } else if (onSet.has("D2") && onSet.has("D4")) {
-          drawPolylineDots(ctx, [B, T, [xRL, T[1]], [xRL, G[1]], G, A], sim.flowPhase, pal.flow, 9, 4.8);
-        } else if (sim.discharging && sim.capOn) {
-          drawPolylineDots(ctx, [[xCap, T[1]], [xRL, T[1]], [xRL, G[1]], [xCap, G[1]], [xCap, T[1]]], sim.capFlowPhase, pal.flowCap, 5, 4.3);
+          positionDotsAlongPath(activeCircuit.flowMain.dots, activeCircuit.paths.D2D4, sim.flowPhase, true);
+        } else {
+          positionDotsAlongPath(activeCircuit.flowMain.dots, null, 0, false);
         }
       }
 
-      /* --------------------------------------------------------------------
-         Dual Oscilloscope Waveform Renderer
-         -------------------------------------------------------------------- */
-      function drawScope() {
-        const { w, h, dpr } = syncCanvasSize(ui.scopeCanvas, ui.scopeWrap);
-        const ctx = ui.scopeCanvas.getContext("2d");
-        const pal = getPalette();
+      positionDotsAlongPath(
+        activeCircuit.flowCap.dots,
+        activeCircuit.paths.cap,
+        sim.capFlowPhase,
+        sim.discharging && sim.capOn
+      );
+    }
 
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.fillStyle = pal.bg;
-        ctx.fillRect(0, 0, w, h);
+    /* --------------------------------------------------------------------
+       Dual Oscilloscope 2D Waveform Renderer (Exact preserved design)
+       -------------------------------------------------------------------- */
+    function syncCanvasSize(canvas, wrap) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(260, wrap.clientWidth);
+      const h = Math.max(180, wrap.clientHeight);
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      return { w, h, dpr };
+    }
 
-        const padL = 44, padR = 14, padT = 12, padB = 22;
-        const pw = w - padL - padR;
-        const totalH = h - padT - padB;
-        const gap = 14;
-        const laneH = (totalH - gap) / 2;
+    function drawScope() {
+      const { w, h, dpr } = syncCanvasSize(ui.scopeCanvas, ui.scopeWrap);
+      const ctx = ui.scopeCanvas.getContext("2d");
+      const pal = getPalette();
 
-        const topY = padT;
-        const botY = padT + laneH + gap;
-        const vMax = Math.max(22, sim.Vm * 1.15);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(0, 0, w, h);
 
-        const drawGrid = (y0, lh, vMin, vHi, title, color) => {
-          ctx.strokeStyle = pal.grid;
-          ctx.lineWidth = 1;
-          for (let g = 0; g <= 5; g++) {
-            const gx = padL + (g / 5) * pw;
-            ctx.beginPath();
-            ctx.moveTo(gx, y0);
-            ctx.lineTo(gx, y0 + lh);
-            ctx.stroke();
-          }
+      const padL = 44, padR = 14, padT = 12, padB = 22;
+      const pw = w - padL - padR;
+      const totalH = h - padT - padB;
+      const gap = 14;
+      const laneH = (totalH - gap) / 2;
+      const topY = padT;
+      const botY = padT + laneH + gap;
+      const vMax = Math.max(22, sim.Vm * 1.15);
 
-          // Zero axis
-          const yZero = y0 + ((vHi - 0) / (vHi - vMin)) * lh;
-          ctx.strokeStyle = pal.axis;
-          ctx.lineWidth = pal.proj ? 1.8 : 1.25;
-          ctx.beginPath();
-          ctx.moveTo(padL, yZero);
-          ctx.lineTo(padL + pw, yZero);
-          ctx.stroke();
-
-          // Frame border
-          ctx.strokeStyle = pal.grid;
-          ctx.lineWidth = 1;
-          ctx.strokeRect(padL, y0, pw, lh);
-
-          // Labels
-          ctx.font = (pal.proj ? "700 10.5px" : "600 10px") + " Inter, system-ui, sans-serif";
-          ctx.fillStyle = pal.muted;
-          ctx.textAlign = "right";
-          ctx.textBaseline = "top";
-          ctx.fillText("+" + Math.round(vHi) + "V", padL - 5, y0 + 1);
-          ctx.textBaseline = "middle";
-          ctx.fillText("0", padL - 5, yZero);
-          if (vMin < 0) {
-            ctx.textBaseline = "bottom";
-            ctx.fillText(Math.round(vMin) + "V", padL - 5, y0 + lh - 1);
-          }
-
-          ctx.textAlign = "left";
-          ctx.textBaseline = "top";
-          ctx.fillStyle = color;
-          ctx.fillText(title, padL + 6, y0 + 3);
-        };
-
-        drawGrid(topY, laneH, -vMax, vMax, "v_in(t) — AC Input", pal.ac);
-        const outColor = sim.capOn ? pal.dcCap : pal.dc;
-        drawGrid(botY, laneH, -vMax * 0.25, vMax, sim.capOn ? "v_out(t) — Filtered DC" : "v_out(t) — Pulsating DC", outColor);
-
-        if (history.length < 2) return;
-        const tEnd = sim.simTime;
-        const tStart = tEnd - WINDOW_SEC;
-        const xOf = (t) => padL + ((t - tStart) / WINDOW_SEC) * pw;
-        const yInOf = (v) => topY + ((vMax - v) / (2 * vMax)) * laneH;
-        const yOutOf = (v) => botY + ((vMax - v) / (1.25 * vMax)) * laneH;
-
-        // Input AC sine trace
-        ctx.strokeStyle = pal.ac;
-        ctx.lineWidth = pal.proj ? 3.2 : 2.3;
-        ctx.lineJoin = "round";
-        ctx.beginPath();
-        let started = false;
-        for (const s of history) {
-          if (s.t < tStart) continue;
-          const x = xOf(s.t), y = yInOf(s.vIn);
-          if (!started) { ctx.moveTo(x, y); started = true; }
-          else ctx.lineTo(x, y);
+      const drawGrid = (y0, lh, vMin, vHi, title, color) => {
+        ctx.strokeStyle = pal.grid;
+        ctx.lineWidth = 1;
+        for (let g = 0; g <= 5; g++) {
+          const gx = padL + (g / 5) * pw;
+          ctx.beginPath(); ctx.moveTo(gx, y0); ctx.lineTo(gx, y0 + lh); ctx.stroke();
         }
-        ctx.stroke();
+        const yZero = y0 + (vHi / (vHi - vMin)) * lh;
+        ctx.strokeStyle = pal.axis;
+        ctx.lineWidth = pal.proj ? 1.8 : 1.25;
+        ctx.beginPath(); ctx.moveTo(padL, yZero); ctx.lineTo(padL + pw, yZero); ctx.stroke();
 
-        // Output DC trace (with subtle soft fill)
-        ctx.save();
-        ctx.strokeStyle = outColor;
-        ctx.lineWidth = pal.proj ? 3.4 : 2.6;
-        ctx.beginPath();
-        started = false;
-        for (const s of history) {
-          if (s.t < tStart) continue;
-          const x = xOf(s.t), y = yOutOf(s.vOut);
-          if (!started) { ctx.moveTo(x, y); started = true; }
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-        ctx.restore();
+        ctx.strokeStyle = pal.grid;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(padL, y0, pw, lh);
 
-        // Dashed V_dc average reference line across bottom lane
-        const yAvg = yOutOf(sim.vDcAvg);
-        ctx.save();
-        ctx.setLineDash([5, 4]);
-        ctx.strokeStyle = pal.dcCap;
-        ctx.lineWidth = pal.proj ? 2.2 : 1.5;
-        ctx.beginPath();
-        ctx.moveTo(padL, yAvg);
-        ctx.lineTo(padL + pw, yAvg);
-        ctx.stroke();
-        ctx.restore();
-
-        ctx.font = "700 10px Inter, system-ui, sans-serif";
-        ctx.fillStyle = pal.dcCap;
-        ctx.textAlign = "right";
-        ctx.textBaseline = "bottom";
-        ctx.fillText("Vdc = " + sim.vDcAvg.toFixed(1) + "V", padL + pw - 5, Math.max(botY + 14, yAvg - 2));
-
-        // Live head markers on right edge
-        const last = history[history.length - 1];
-        const hx = Math.min(padL + pw, xOf(last.t));
-        ctx.fillStyle = pal.ac;
-        ctx.beginPath();
-        ctx.arc(hx, yInOf(last.vIn), pal.proj ? 5 : 4, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = outColor;
-        ctx.beginPath();
-        ctx.arc(hx, yOutOf(last.vOut), pal.proj ? 5 : 4, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Bottom time axis caption
+        ctx.font = (pal.proj ? "700 10.5px" : "600 10px") + " Inter, system-ui, sans-serif";
         ctx.fillStyle = pal.muted;
-        ctx.font = "600 10px Inter, system-ui, sans-serif";
-        ctx.textAlign = "center";
+        ctx.textAlign = "right";
         ctx.textBaseline = "top";
-        ctx.fillText("Time (t) — " + WINDOW_SEC.toFixed(1) + " s window", padL + pw / 2, botY + laneH + 5);
+        ctx.fillText("+" + Math.round(vHi) + "V", padL - 5, y0 + 1);
+        ctx.textBaseline = "middle";
+        ctx.fillText("0", padL - 5, yZero);
+        if (vMin < 0) {
+          ctx.textBaseline = "bottom";
+          ctx.fillText(Math.round(vMin) + "V", padL - 5, y0 + lh - 1);
+        }
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillStyle = color;
+        ctx.fillText(title, padL + 6, y0 + 3);
+      };
+
+      drawGrid(topY, laneH, -vMax, vMax, "v_in(t) — AC Input", pal.ac);
+      const outColor = sim.capOn ? pal.dcCap : pal.dc;
+      drawGrid(botY, laneH, -vMax * 0.25, vMax, sim.capOn ? "v_out(t) — Filtered DC" : "v_out(t) — Pulsating DC", outColor);
+
+      if (history.length < 2) return;
+      const tEnd = sim.simTime;
+      const tStart = tEnd - WINDOW_SEC;
+      const xOf = (t) => padL + ((t - tStart) / WINDOW_SEC) * pw;
+      const yInOf = (v) => topY + ((vMax - v) / (2 * vMax)) * laneH;
+      const yOutOf = (v) => botY + ((vMax - v) / (1.25 * vMax)) * laneH;
+
+      // Input AC sine trace
+      ctx.strokeStyle = pal.ac;
+      ctx.lineWidth = pal.proj ? 3.2 : 2.3;
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      let started = false;
+      for (const s of history) {
+        if (s.t < tStart) continue;
+        const x = xOf(s.t), y = yInOf(s.vIn);
+        if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
       }
+      ctx.stroke();
 
-      /* --------------------------------------------------------------------
-         Animation Loop (60 FPS target)
-         -------------------------------------------------------------------- */
-      let lastTs = performance.now();
-      function animate(now) {
-        requestAnimationFrame(animate);
-        const dtReal = Math.min((now - lastTs) / 1000, 0.045);
-        lastTs = now;
-
-        // Scale visual simulation time by independent Speed control (does NOT alter frequency f!)
-        const dtSim = dtReal * sim.speed;
-        const sub = Math.max(2, Math.ceil(dtSim / 0.008));
-        const subDt = dtSim / sub;
-        for (let i = 0; i < sub; i++) stepPhysics(subDt);
-        updateReadouts();
-
-        drawCircuit();
-        drawScope();
+      // Output DC trace
+      ctx.strokeStyle = outColor;
+      ctx.lineWidth = pal.proj ? 3.4 : 2.6;
+      ctx.beginPath();
+      started = false;
+      for (const s of history) {
+        if (s.t < tStart) continue;
+        const x = xOf(s.t), y = yOutOf(s.vOut);
+        if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
       }
+      ctx.stroke();
 
-      /* --------------------------------------------------------------------
-         Controls & Events
-         -------------------------------------------------------------------- */
-      ui.rectBtns.forEach((btn) => {
-        btn.addEventListener("click", () => {
-          sim.mode = btn.dataset.mode;
-          ui.rectBtns.forEach((b) => {
-            const active = b === btn;
-            b.classList.toggle("is-active", active);
-            b.setAttribute("aria-pressed", String(active));
-          });
-          seedHistory();
+      // Dashed V_dc average reference line
+      const yAvg = yOutOf(sim.vDcAvg);
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = pal.dcCap;
+      ctx.lineWidth = pal.proj ? 2.2 : 1.5;
+      ctx.beginPath(); ctx.moveTo(padL, yAvg); ctx.lineTo(padL + pw, yAvg); ctx.stroke();
+      ctx.restore();
+
+      ctx.font = "700 10px Inter, system-ui, sans-serif";
+      ctx.fillStyle = pal.dcCap;
+      ctx.textAlign = "right";
+      ctx.textBaseline = "bottom";
+      ctx.fillText("Vdc = " + sim.vDcAvg.toFixed(1) + "V", padL + pw - 5, Math.max(botY + 14, yAvg - 2));
+
+      // Live head dots
+      const last = history[history.length - 1];
+      const hx = Math.min(padL + pw, xOf(last.t));
+      ctx.fillStyle = pal.ac;
+      ctx.beginPath(); ctx.arc(hx, yInOf(last.vIn), pal.proj ? 5 : 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = outColor;
+      ctx.beginPath(); ctx.arc(hx, yOutOf(last.vOut), pal.proj ? 5 : 4, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = pal.muted;
+      ctx.font = "600 10px Inter, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillText("Time (t) — " + WINDOW_SEC.toFixed(1) + " s window", padL + pw / 2, botY + laneH + 5);
+    }
+
+    /* --------------------------------------------------------------------
+       Resize & Camera Controls
+       -------------------------------------------------------------------- */
+    function handleResize() {
+      const w = ui.sceneContainer.clientWidth || 720;
+      const h = ui.sceneContainer.clientHeight || 400;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      drawScope();
+    }
+
+    function resetCameraView() {
+      camera.position.copy(DEFAULT_CAM_POS);
+      controls.target.copy(DEFAULT_TARGET);
+      controls.update();
+    }
+
+    function toggleCameraLock() {
+      isCameraLocked = !isCameraLocked;
+      controls.enabled = !isCameraLocked;
+      ui.lockCameraBtn.classList.toggle("is-locked", isCameraLocked);
+      ui.lockCameraBtn.setAttribute("aria-pressed", String(isCameraLocked));
+      ui.lockCameraBtn.textContent = isCameraLocked ? "🔒 View Locked" : "🔓 Lock View";
+      ui.circuitWrap.classList.toggle("is-locked", isCameraLocked);
+    }
+
+    /* --------------------------------------------------------------------
+       Event Listeners
+       -------------------------------------------------------------------- */
+    ui.rectBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        sim.mode = btn.dataset.mode;
+        ui.rectBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("is-active", active);
+          b.setAttribute("aria-pressed", String(active));
         });
-      });
-
-      ui.modelBtns.forEach((btn) => {
-        btn.addEventListener("click", () => {
-          sim.model = btn.dataset.model;
-          ui.modelBtns.forEach((b) => {
-            const active = b === btn;
-            b.classList.toggle("is-active", active);
-            b.setAttribute("aria-pressed", String(active));
-          });
-          seedHistory();
-        });
-      });
-
-      ui.vmSlider.addEventListener("input", () => {
-        sim.Vm = parseFloat(ui.vmSlider.value);
-        recomputeSummaryMetrics();
-        updateReadouts();
-      });
-
-      ui.freqSlider.addEventListener("input", () => {
-        sim.freq = parseFloat(ui.freqSlider.value);
-        recomputeSummaryMetrics();
-        updateReadouts();
-      });
-
-      ui.rlSlider.addEventListener("input", () => {
-        sim.RL = parseInt(ui.rlSlider.value, 10);
-        recomputeSummaryMetrics();
-        updateReadouts();
-      });
-
-      ui.capToggleBtn.addEventListener("click", () => {
-        sim.capOn = !sim.capOn;
-        ui.capToggleBtn.classList.toggle("is-on", sim.capOn);
-        ui.capToggleBtn.setAttribute("aria-pressed", String(sim.capOn));
-        ui.capToggleBtn.textContent = sim.capOn ? "ON" : "OFF";
-        ui.capSlider.disabled = !sim.capOn;
-        ui.capSliderGroup.classList.toggle("is-dimmed", !sim.capOn);
+        buildCircuit(sim.mode);
         seedHistory();
       });
+    });
 
-      ui.capSlider.addEventListener("input", () => {
-        sim.capUf = parseInt(ui.capSlider.value, 10);
-        recomputeSummaryMetrics();
-        updateReadouts();
-      });
-
-      if (ui.speedSelect) {
-        ui.speedSelect.addEventListener("change", () => {
-          const val = parseFloat(ui.speedSelect.value);
-          if (Number.isFinite(val) && val > 0) {
-            sim.speed = val;
-          }
+    ui.modelBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        sim.model = btn.dataset.model;
+        ui.modelBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("is-active", active);
+          b.setAttribute("aria-pressed", String(active));
         });
-      }
-
-      ui.resetViewBtn.addEventListener("click", () => {
-        view.scale = 1;
-        view.panX = 0;
-        view.panY = 0;
-        view.dragging = false;
-        drawCircuit();
+        seedHistory();
       });
+    });
 
-      ui.lockCameraBtn.addEventListener("click", () => {
-        view.locked = !view.locked;
-        view.dragging = false;
-        ui.lockCameraBtn.classList.toggle("is-locked", view.locked);
-        ui.lockCameraBtn.setAttribute("aria-pressed", String(view.locked));
-        ui.lockCameraBtn.textContent = view.locked ? "🔒 View Locked" : "🔓 Lock View";
-        ui.circuitWrap.classList.toggle("is-locked", view.locked);
-      });
+    ui.vmSlider.addEventListener("input", () => {
+      sim.Vm = parseFloat(ui.vmSlider.value);
+      recomputeSummaryMetrics();
+      updateReadouts();
+    });
 
-      // Pan & Zoom interactions bound ONLY to the canvas (never steals clicks from overlay buttons!)
-      ui.circuitCanvas.addEventListener("pointerdown", (e) => {
-        if (view.locked) return;
-        view.dragging = true;
-        view.lastX = e.clientX;
-        view.lastY = e.clientY;
-        try {
-          ui.circuitCanvas.setPointerCapture(e.pointerId);
-        } catch (_err) {
-          /* Ignore unsupported pointer capture environments */
-        }
-      });
+    ui.freqSlider.addEventListener("input", () => {
+      sim.freq = parseFloat(ui.freqSlider.value);
+      recomputeSummaryMetrics();
+      updateReadouts();
+    });
 
-      ui.circuitCanvas.addEventListener("pointermove", (e) => {
-        if (!view.dragging || view.locked) return;
-        view.panX += e.clientX - view.lastX;
-        view.panY += e.clientY - view.lastY;
-        view.lastX = e.clientX;
-        view.lastY = e.clientY;
-      });
+    ui.rlSlider.addEventListener("input", () => {
+      sim.RL = parseInt(ui.rlSlider.value, 10);
+      recomputeSummaryMetrics();
+      updateReadouts();
+    });
 
-      const stopDrag = (e) => {
-        if (!view.dragging) return;
-        view.dragging = false;
-        if (e && typeof e.pointerId === "number") {
-          try {
-            ui.circuitCanvas.releasePointerCapture(e.pointerId);
-          } catch (_err) {
-            /* Already released */
-          }
-        }
-      };
-      ui.circuitCanvas.addEventListener("pointerup", stopDrag);
-      ui.circuitCanvas.addEventListener("pointercancel", stopDrag);
-
-      ui.circuitCanvas.addEventListener("wheel", (e) => {
-        if (view.locked) return;
-        e.preventDefault();
-        const factor = e.deltaY < 0 ? 1.09 : 0.92;
-        view.scale = Math.max(0.65, Math.min(2.2, view.scale * factor));
-      }, { passive: false });
-
-      window.addEventListener("resize", () => {
-        drawCircuit();
-        drawScope();
-      });
-      window.addEventListener("theme-change", () => {
-        drawCircuit();
-        drawScope();
-      });
-      window.addEventListener("projector-mode-change", () => {
-        drawCircuit();
-        drawScope();
-      });
-
-      /* --------------------------------------------------------------------
-         Boot
-         -------------------------------------------------------------------- */
+    ui.capToggleBtn.addEventListener("click", () => {
+      sim.capOn = !sim.capOn;
+      ui.capToggleBtn.classList.toggle("is-on", sim.capOn);
+      ui.capToggleBtn.setAttribute("aria-pressed", String(sim.capOn));
+      ui.capToggleBtn.textContent = sim.capOn ? "ON" : "OFF";
+      ui.capSlider.disabled = !sim.capOn;
+      ui.capSliderGroup.classList.toggle("is-dimmed", !sim.capOn);
       seedHistory();
+    });
+
+    ui.capSlider.addEventListener("input", () => {
+      sim.capUf = parseInt(ui.capSlider.value, 10);
+      recomputeSummaryMetrics();
+      updateReadouts();
+    });
+
+    if (ui.speedSelect) {
+      ui.speedSelect.addEventListener("change", () => {
+        const val = parseFloat(ui.speedSelect.value);
+        if (Number.isFinite(val) && val > 0) sim.speed = val;
+      });
+    }
+
+    ui.resetViewBtn.addEventListener("click", resetCameraView);
+    ui.lockCameraBtn.addEventListener("click", toggleCameraLock);
+    window.addEventListener("resize", handleResize);
+    window.addEventListener("theme-change", () => { if (activeCircuit) { applySceneTheme(); } drawScope(); });
+    window.addEventListener("projector-mode-change", () => { if (activeCircuit) { applySceneTheme(); } drawScope(); });
+
+    /* --------------------------------------------------------------------
+       Animation Loop (60 FPS target)
+       -------------------------------------------------------------------- */
+    let lastTs = performance.now();
+    function animate(now) {
       requestAnimationFrame(animate);
-    })();
+      const dtReal = Math.min((now - lastTs) / 1000, 0.045);
+      lastTs = now;
+
+      const dtSim = dtReal * sim.speed;
+      const sub = Math.max(2, Math.ceil(dtSim / 0.008));
+      const subDt = dtSim / sub;
+      for (let i = 0; i < sub; i++) stepPhysics(subDt);
+
+      updateReadouts();
+      update3DCircuit();
+      controls.update();
+      renderer.render(scene, camera);
+      drawScope();
+    }
+
+    /* Boot */
+    buildCircuit(sim.mode);
+    seedHistory();
+    handleResize();
+    requestAnimationFrame(animate);
   </script>
 
   <footer class="site-credit">

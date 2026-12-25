@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vectors: Dot &amp; Cross Product (3D) — Simulate It</title>
+  <link rel="icon" type="image/png" href="../../websitelogo.png" />
+  <link rel="apple-touch-icon" href="../../websitelogo.png" />
+  <meta
+    name="description"
+    content="Interactive 3D Math simulation for Dot Product scalar projection, angle between vectors, Cross Product normal vector, shaded parallelogram area, and right-hand rule."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="../../assets/css/classroom.css" />
+  <script src="../../assets/js/classroom.js" defer></script>
+
+  <style>
+    /* Page-scoped styles for Vectors: Dot & Cross Product (3D) */
+    .sim-topbar {
+      background-color: var(--surface);
+      border-bottom: var(--border-width) solid var(--border);
+    }
+
+    .sim-topbar__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1rem;
+      padding-block: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-height: var(--touch-target);
+      padding: 0.5rem 0.95rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .back-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    .sim-heading {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .sim-heading__title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+    }
+
+    .sim-layout {
+      flex: 1 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.82fr) minmax(330px, 1fr);
+      gap: 1.25rem;
+      padding-block: 1.25rem 2rem;
+      align-items: start;
+    }
+
+    /* Mode Selector Row above 3D Stage */
+    .mode-bar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .mode-btn {
+      min-height: var(--touch-target);
+      padding: 0.5rem 0.7rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text-secondary);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    .mode-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+      color: var(--text);
+    }
+
+    .mode-btn.is-active {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    html[data-projector="true"] .mode-btn.is-active {
+      background-color: #0055FF;
+      border-color: #020617;
+      color: #FFFFFF;
+    }
+
+    /* 3D Stage Card */
+    .stage-card {
+      position: relative;
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stage-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: clamp(390px, 60vh, 620px);
+      background-color: #F1F5F9;
+      touch-action: none;
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .stage-canvas-wrap {
+      background-color: #0B1120;
+    }
+
+    html[data-projector="true"] .stage-canvas-wrap {
+      background-color: #FFFFFF;
+    }
+
+    #scene-container,
+    #scene-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .stage-overlay-top {
+      position: absolute;
+      top: 0.8rem;
+      left: 0.85rem;
+      right: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      padding: 0.34rem 0.78rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.84rem;
+      font-weight: 700;
+      background-color: rgba(255, 255, 255, 0.94);
+      color: var(--text);
+      border: var(--border-width) solid var(--border-strong);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-pill__dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    html[data-projector="true"] .hud-pill {
+      background-color: #FFFFFF;
+      border-color: #020617;
+      box-shadow: none;
+      font-size: 0.92rem;
+    }
+
+    .stage-overlay-bottom {
+      position: absolute;
+      bottom: 0.75rem;
+      left: 0.85rem;
+      right: 0.85rem;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 0.75rem;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .stage-hint {
+      padding: 0.34rem 0.7rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.79rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      background-color: rgba(255, 255, 255, 0.9);
+      border: var(--border-width) solid var(--border);
+    }
+
+    .reset-view-btn {
+      pointer-events: auto;
+      min-height: var(--touch-target);
+      padding: 0.45rem 0.9rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: rgba(255, 255, 255, 0.96);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .reset-view-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .reset-view-btn {
+      background-color: rgba(30, 41, 59, 0.94);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    html[data-projector="true"] .reset-view-btn {
+      background-color: #FFFFFF;
+      border-color: #020617;
+      color: #020617;
+    }
+
+    .stage-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem 1.15rem;
+      padding: 0.72rem 1rem;
+      border-top: var(--border-width) solid var(--border);
+      background-color: var(--surface);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 3px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .swatch--a { background-color: #0284C7; }
+    .swatch--b { background-color: #EA580C; }
+    .swatch--c { background-color: #C026D3; }
+    .swatch--area { background-color: rgba(16, 185, 129, 0.55); border: 1.5px solid #059669; }
+    .swatch--proj { background-color: #0891B2; }
+
+    /* Side Control Panel */
+    .control-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.95rem;
+    }
+
+    .panel-card {
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 1.05rem 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .panel-card__label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    /* Readout Tiles */
+    .readout-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.5rem;
+    }
+
+    .readout-grid--2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .readout-tile {
+      background-color: var(--surface-muted);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.55rem 0.68rem;
+    }
+
+    .readout-tile__label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 0.12rem;
+    }
+
+    .readout-tile__value {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+    }
+
+    .readout-tile--cross {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .readout-tile--dot .readout-tile__value { color: #0284C7; }
+    .readout-tile--mag-c .readout-tile__value { color: #059669; }
+    .readout-tile--cross .readout-tile__value { color: #A21CAF; }
+
+    html[data-theme="dark"]:not([data-projector="true"]) .readout-tile--dot .readout-tile__value { color: #38BDF8; }
+    html[data-theme="dark"]:not([data-projector="true"]) .readout-tile--mag-c .readout-tile__value { color: #34D399; }
+    html[data-theme="dark"]:not([data-projector="true"]) .readout-tile--cross .readout-tile__value { color: #E879F9; }
+
+    html[data-projector="true"] .readout-tile--dot .readout-tile__value { color: #0055FF; }
+    html[data-projector="true"] .readout-tile--mag-c .readout-tile__value { color: #008000; }
+    html[data-projector="true"] .readout-tile--cross .readout-tile__value { color: #B8004C; }
+
+    /* Order Swap Button */
+    .swap-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    .swap-btn {
+      min-height: var(--touch-target);
+      padding: 0.48rem 0.7rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text-secondary);
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    .swap-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--text-muted);
+    }
+
+    .swap-btn.is-active {
+      background-color: #C026D3;
+      border-color: #A21CAF;
+      color: #FFFFFF;
+    }
+
+    html[data-projector="true"] .swap-btn.is-active {
+      background-color: #E60026;
+      border-color: #020617;
+      color: #FFFFFF;
+    }
+
+    /* Preset Buttons */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.45rem;
+    }
+
+    .preset-btn {
+      min-height: var(--touch-target);
+      padding: 0.45rem 0.65rem;
+      border-radius: var(--radius-md);
+      border: var(--border-width) solid var(--border-strong);
+      background-color: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .preset-btn:hover {
+      background-color: var(--surface-muted);
+      border-color: var(--accent);
+    }
+
+    .preset-btn.is-active {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    html[data-projector="true"] .preset-btn {
+      border-color: #020617;
+    }
+
+    /* Component Slider Groups */
+    .vec-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .vec-group__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+      padding-bottom: 0.15rem;
+    }
+
+    .vec-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .vec-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .vec-tuple {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .comp-row {
+      display: grid;
+      grid-template-columns: 2.2rem minmax(0, 1fr) 2.7rem;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .comp-label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .comp-val {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .touch-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: var(--touch-target);
+      background: transparent;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .touch-slider::-webkit-slider-runnable-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border-strong);
+    }
+
+    .touch-slider::-moz-range-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border-strong);
+    }
+
+    .touch-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--thumb-color, var(--accent));
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      margin-top: -9px;
+    }
+
+    .touch-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--thumb-color, var(--accent));
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+    }
+
+    .vec-group--a .touch-slider { --thumb-color: #0284C7; }
+    .vec-group--b .touch-slider { --thumb-color: #EA580C; }
+
+    html[data-projector="true"] .touch-slider::-webkit-slider-thumb {
+      width: 28px;
+      height: 28px;
+      margin-top: -11px;
+      border-color: #020617;
+    }
+
+    html[data-projector="true"] .touch-slider::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-color: #020617;
+    }
+
+    .divider {
+      height: var(--border-width);
+      background-color: var(--border);
+      margin-block: 0.15rem;
+    }
+
+    /* Collapsible Try This in Class */
+    .try-card {
+      margin-top: 1rem;
+      background-color: var(--surface);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .try-card__summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      min-height: 52px;
+      padding: 0.75rem 1.2rem;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+      user-select: none;
+    }
+
+    .try-card__summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .try-card__summary:hover {
+      background-color: var(--bg);
+    }
+
+    .try-card__summary-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .try-card__badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.15rem 0.55rem;
+      border-radius: var(--radius-pill);
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border: var(--border-width) solid var(--accent-soft-border);
+    }
+
+    .try-card__chevron {
+      width: 18px;
+      height: 18px;
+      transition: transform 150ms ease;
+      flex-shrink: 0;
+    }
+
+    .try-card[open] .try-card__chevron {
+      transform: rotate(180deg);
+    }
+
+    .try-card__body {
+      padding: 0 1.2rem 1.2rem;
+      border-top: var(--border-width) solid var(--border);
+    }
+
+    .try-list {
+      margin: 0.9rem 0 0;
+      padding-left: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .try-list li::marker {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    @media (max-width: 1024px) {
+      .sim-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .mode-bar {
+        grid-template-columns: 1fr;
+      }
+      .stage-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Fixed Design Corners Top Bar -->
+  <header class="sim-topbar">
+    <div class="container sim-topbar__inner">
+      <a href="../../index.html" class="back-btn">← Back to Simulate It</a>
+
+      <div class="sim-heading">
+        <img src="../../websitelogo.png" alt="Simulate It" class="sim-brand-logo" />
+        <h1 class="sim-heading__title">Vectors: Dot &amp; Cross Product (3D)</h1>
+        <span class="badge badge--chapter">Math · Class 12 · Ch 10</span>
+      </div>
+
+      <div class="topbar-controls">
+        <button
+          type="button"
+          id="theme-toggle"
+          class="theme-toggle"
+          aria-pressed="false"
+          aria-label="Switch to dark mode"
+        >
+          <span class="theme-toggle__icon" aria-hidden="true">🌙</span>
+          <span class="theme-toggle__label">Dark Mode</span>
+        </button>
+
+        <button
+          type="button"
+          id="projector-toggle"
+          class="projector-toggle"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="13" rx="2" />
+            <path d="M8 21h8" />
+            <path d="M12 17v4" />
+          </svg>
+          <span class="projector-toggle__label">Projector Mode</span>
+          <span class="projector-toggle__state" id="projector-state">Off</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container sim-layout">
+    <!-- Left Column: Mode Bar + 3D Stage + Try This in Class -->
+    <div class="stage-column">
+      <div class="mode-bar" role="group" aria-label="Visualization mode">
+        <button type="button" class="mode-btn is-active" data-mode="both" aria-pressed="true">Both</button>
+        <button type="button" class="mode-btn" data-mode="dot" aria-pressed="false">Dot Product</button>
+        <button type="button" class="mode-btn" data-mode="cross" aria-pressed="false">Cross Product</button>
+      </div>
+
+      <section class="stage-card" aria-label="Interactive 3D vectors viewport">
+        <div class="stage-canvas-wrap">
+          <div id="scene-container"></div>
+
+          <div class="stage-overlay-top">
+            <span class="hud-pill" id="angle-pill">
+              <span class="hud-pill__dot" style="background:#0284C7" aria-hidden="true"></span>
+              <span id="hud-angle">θ = 72.5°</span>
+            </span>
+            <span class="hud-pill" id="order-pill">
+              <span class="hud-pill__dot" style="background:#C026D3" aria-hidden="true"></span>
+              <span id="hud-order">Order: a × b</span>
+            </span>
+          </div>
+
+          <div class="stage-overlay-bottom">
+            <span class="stage-hint">Drag to rotate · Scroll/Pinch to zoom · Right-drag to pan</span>
+            <div class="stage-actions">
+              <button type="button" id="lock-camera-btn" class="lock-camera-btn" aria-pressed="false">🔓 Lock View</button>
+              <button type="button" id="reset-view-btn" class="reset-view-btn">Reset Camera</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-legend" aria-label="Vector color legend">
+          <span class="legend-item"><span class="swatch swatch--a"></span>Vector a</span>
+          <span class="legend-item"><span class="swatch swatch--b"></span>Vector b</span>
+          <span class="legend-item"><span class="swatch swatch--proj"></span>Projection (a · b)/|b|</span>
+          <span class="legend-item"><span class="swatch swatch--area"></span>Parallelogram Area</span>
+          <span class="legend-item"><span class="swatch swatch--c"></span>Normal (a × b)</span>
+        </div>
+      </section>
+
+      <!-- Collapsible "Try This in Class" Card (exact 3 questions from SPEC.md) -->
+      <details class="try-card" open>
+        <summary class="try-card__summary">
+          <span class="try-card__summary-left">
+            Try This in Class
+            <span class="try-card__badge">3 Practice Questions</span>
+          </span>
+          <svg class="try-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </summary>
+        <div class="try-card__body">
+          <ol class="try-list">
+            <li>Click <strong>Perpendicular (90°)</strong>. Why does the projection shadow collapse to a point (<strong>a·b = 0</strong>) while the parallelogram area is maximized?</li>
+            <li>Click <strong>Parallel (0°)</strong>. Why does the cross product arrow disappear completely (<strong>a×b = 0</strong>)?</li>
+            <li>Click <strong>Swap (<code>a × b</code> ↔ <code>b × a</code>)</strong> and orbit around the plane. Why do the magnitudes stay equal while the direction flips upside down?</li>
+          </ol>
+        </div>
+      </details>
+    </div>
+
+    <!-- Right Column: Live Readouts & Touch-Friendly Controls -->
+    <aside class="control-panel" aria-label="Vector controls and live readout">
+      <!-- Live Readout Card -->
+      <section class="panel-card" aria-label="Live vector calculations">
+        <p class="panel-card__label">Live Readout</p>
+
+        <div class="readout-grid">
+          <div class="readout-tile">
+            <div class="readout-tile__label">|a|</div>
+            <div class="readout-tile__value" id="readout-maga">3.16</div>
+          </div>
+          <div class="readout-tile">
+            <div class="readout-tile__label">|b|</div>
+            <div class="readout-tile__value" id="readout-magb">3.16</div>
+          </div>
+          <div class="readout-tile">
+            <div class="readout-tile__label">Angle θ</div>
+            <div class="readout-tile__value" id="readout-theta">72.5°</div>
+          </div>
+        </div>
+
+        <div class="readout-grid readout-grid--2">
+          <div class="readout-tile readout-tile--dot">
+            <div class="readout-tile__label">Dot Product (a · b)</div>
+            <div class="readout-tile__value" id="readout-dot">3.00</div>
+          </div>
+          <div class="readout-tile readout-tile--dot">
+            <div class="readout-tile__label">Scalar Proj (a·b)/|b|</div>
+            <div class="readout-tile__value" id="readout-proj">0.95</div>
+          </div>
+          <div class="readout-tile readout-tile--mag-c" style="grid-column: 1 / -1;">
+            <div class="readout-tile__label">Magnitude |a × b| (Parallelogram Area)</div>
+            <div class="readout-tile__value" id="readout-area">9.54 sq units</div>
+          </div>
+          <div class="readout-tile readout-tile--cross">
+            <span class="readout-tile__label" id="cross-vec-label">Cross Product (a × b)</span>
+            <span class="readout-tile__value" id="readout-cross">(−3.0, 1.0, 9.0)</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Order Swap & Quick Presets -->
+      <section class="panel-card" aria-label="Cross product order and presets">
+        <p class="panel-card__label">Cross Product Order</p>
+        <div class="swap-row" role="group" aria-label="Vector order">
+          <button type="button" class="swap-btn is-active" id="btn-order-ab" aria-pressed="true">a × b</button>
+          <button type="button" class="swap-btn" id="btn-order-ba" aria-pressed="false">b × a</button>
+        </div>
+
+        <p class="panel-card__label" style="margin-top: 0.25rem;">Quick Presets</p>
+        <div class="preset-grid">
+          <button type="button" class="preset-btn is-active" data-preset="general">General 3D</button>
+          <button type="button" class="preset-btn" data-preset="perp">Perpendicular (90°)</button>
+          <button type="button" class="preset-btn" data-preset="parallel">Parallel (0°)</button>
+          <button type="button" class="preset-btn" data-preset="antiparallel">Anti-Parallel (180°)</button>
+        </div>
+      </section>
+
+      <!-- Vector Component Sliders -->
+      <section class="panel-card" aria-label="Vector component sliders">
+        <div class="vec-group vec-group--a">
+          <div class="vec-group__head">
+            <span class="vec-chip"><span class="vec-dot" style="background:#0284C7"></span>Vector a</span>
+            <span class="vec-tuple" id="tuple-a">(3.0, 0.0, 1.0)</span>
+          </div>
+          <div class="comp-row">
+            <label for="ax-slider" class="comp-label">a<sub>x</sub></label>
+            <input id="ax-slider" class="touch-slider" type="range" min="-4" max="4" step="0.5" value="3" />
+            <span class="comp-val" id="ax-val">3.0</span>
+          </div>
+          <div class="comp-row">
+            <label for="ay-slider" class="comp-label">a<sub>y</sub></label>
+            <input id="ay-slider" class="touch-slider" type="range" min="-4" max="4" step="0.5" value="0" />
+            <span class="comp-val" id="ay-val">0.0</span>
+          </div>
+          <div class="comp-row">
+            <label for="az-slider" class="comp-label">a<sub>z</sub></label>
+            <input id="az-slider" class="touch-slider" type="range" min="-4" max="4" step="0.5" value="1" />
+            <span class="comp-val" id="az-val">1.0</span>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="vec-group vec-group--b">
+          <div class="vec-group__head">
+            <span class="vec-chip"><span class="vec-dot" style="background:#EA580C"></span>Vector b</span>
+            <span class="vec-tuple" id="tuple-b">(1.0, 3.0, 0.0)</span>
+          </div>
+          <div class="comp-row">
+            <label for="bx-slider" class="comp-label">b<sub>x</sub></label>
+            <input id="bx-slider" class="touch-slider" type="range" min="-4" max="4" step="0.5" value="1" />
+            <span class="comp-val" id="bx-val">1.0</span>
+          </div>
+          <div class="comp-row">
+            <label for="by-slider" class="comp-label">b<sub>y</sub></label>
+            <input id="by-slider" class="touch-slider" type="range" min="-4" max="4" step="0.5" value="3" />
+            <span class="comp-val" id="by-val">3.0</span>
+          </div>
+          <div class="comp-row">
+            <label for="bz-slider" class="comp-label">b<sub>z</sub></label>
+            <input id="bz-slider" class="touch-slider" type="range" min="-4" max="4" step="0.5" value="0" />
+            <span class="comp-val" id="bz-val">0.0</span>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    /* --------------------------------------------------------------------
+       State & Presets
+       -------------------------------------------------------------------- */
+    const state = {
+      a: new THREE.Vector3(3, 0, 1),
+      b: new THREE.Vector3(1, 3, 0),
+      mode: "both",       // "both" | "dot" | "cross"
+      orderAB: true,      // true: a × b, false: b × a
+      flipAnim: 1.0,      // smoothly interpolates between +1 and -1
+      flipTarget: 1.0,
+      cameraLocked: false
+    };
+
+    const PRESETS = {
+      general:      { a: [3, 0, 1],    b: [1, 3, 0] },
+      perp:         { a: [3, 0, 0],    b: [0, 3, 0] },
+      parallel:     { a: [3, 1.5, 0],  b: [2, 1, 0] },
+      antiparallel: { a: [3, 0, 1],    b: [-3, 0, -1] }
+    };
+
+    /* DOM References */
+    const container = document.getElementById("scene-container");
+    const lockCameraBtn = document.getElementById("lock-camera-btn");
+    const resetViewBtn = document.getElementById("reset-view-btn");
+    const modeBtns = Array.from(document.querySelectorAll(".mode-btn[data-mode]"));
+    const presetBtns = Array.from(document.querySelectorAll(".preset-btn[data-preset]"));
+    const btnOrderAB = document.getElementById("btn-order-ab");
+    const btnOrderBA = document.getElementById("btn-order-ba");
+
+    const sliders = {
+      ax: document.getElementById("ax-slider"),
+      ay: document.getElementById("ay-slider"),
+      az: document.getElementById("az-slider"),
+      bx: document.getElementById("bx-slider"),
+      by: document.getElementById("by-slider"),
+      bz: document.getElementById("bz-slider")
+    };
+    const vals = {
+      ax: document.getElementById("ax-val"),
+      ay: document.getElementById("ay-val"),
+      az: document.getElementById("az-val"),
+      bx: document.getElementById("bx-val"),
+      by: document.getElementById("by-val"),
+      bz: document.getElementById("bz-val")
+    };
+
+    const ui = {
+      tupleA: document.getElementById("tuple-a"),
+      tupleB: document.getElementById("tuple-b"),
+      hudAngle: document.getElementById("hud-angle"),
+      hudOrder: document.getElementById("hud-order"),
+      magA: document.getElementById("readout-maga"),
+      magB: document.getElementById("readout-magb"),
+      theta: document.getElementById("readout-theta"),
+      dot: document.getElementById("readout-dot"),
+      proj: document.getElementById("readout-proj"),
+      area: document.getElementById("readout-area"),
+      crossLabel: document.getElementById("cross-vec-label"),
+      cross: document.getElementById("readout-cross")
+    };
+
+    /* --------------------------------------------------------------------
+       Theme Palette (Light / Dark / Projector)
+       -------------------------------------------------------------------- */
+    function getPalette() {
+      const proj = document.documentElement.getAttribute("data-projector") === "true";
+      const dark = !proj && document.documentElement.getAttribute("data-theme") === "dark";
+      if (proj) {
+        return {
+          proj: true, dark: false,
+          bgHex: 0xffffff,
+          gridMain: 0x64748b, gridSub: 0xcbd5e1,
+          axisX: 0xdc2626, axisY: 0x15803d, axisZ: 0x0055ff,
+          vecA: 0x0055ff, vecAHex: "#0055FF",
+          vecB: 0xd97706, vecBHex: "#B45309",
+          vecC: 0xe60026, vecCHex: "#E60026",
+          area: 0x008000, areaAlpha: 0.34, areaEdge: 0x006400,
+          projSeg: 0x0e7490, dropLine: 0x020617,
+          arcColor: 0x020617, arcFillAlpha: 0.14,
+          rightAngle: 0x020617,
+          badgeBg: "#FFFFFF", badgeBorder: "#020617",
+          text: "#020617",
+          shaftR: 0.088, tipR: 0.21, tipH: 0.48
+        };
+      }
+      if (dark) {
+        return {
+          proj: false, dark: true,
+          bgHex: 0x0b1120,
+          gridMain: 0x475569, gridSub: 0x1e293b,
+          axisX: 0xf87171, axisY: 0x4ade80, axisZ: 0x60a5fa,
+          vecA: 0x38bdf8, vecAHex: "#38BDF8",
+          vecB: 0xfb923c, vecBHex: "#FB923C",
+          vecC: 0xe879f9, vecCHex: "#E879F9",
+          area: 0x34d399, areaAlpha: 0.30, areaEdge: 0x6ee7b7,
+          projSeg: 0x22d3ee, dropLine: 0x94a3b8,
+          arcColor: 0xf8fafc, arcFillAlpha: 0.16,
+          rightAngle: 0xe2e8f0,
+          badgeBg: "#1E293B", badgeBorder: "#475569",
+          text: "#F8FAFC",
+          shaftR: 0.068, tipR: 0.175, tipH: 0.42
+        };
+      }
+      return {
+        proj: false, dark: false,
+        bgHex: 0xf1f5f9,
+        gridMain: 0x94a3b8, gridSub: 0xcbd5e1,
+        axisX: 0xdc2626, axisY: 0x16a34a, axisZ: 0x2563eb,
+        vecA: 0x0284c7, vecAHex: "#0284C7",
+        vecB: 0xea580c, vecBHex: "#EA580C",
+        vecC: 0xc026d3, vecCHex: "#C026D3",
+        area: 0x10b981, areaAlpha: 0.28, areaEdge: 0x059669,
+        projSeg: 0x0891b2, dropLine: 0x475569,
+        arcColor: 0x0f172a, arcFillAlpha: 0.12,
+        rightAngle: 0x334155,
+        badgeBg: "#FFFFFF", badgeBorder: "#94A3B8",
+        text: "#0F172A",
+        shaftR: 0.068, tipR: 0.175, tipH: 0.42
+      };
+    }
+
+    /* --------------------------------------------------------------------
+       Three.js Scene Setup
+       -------------------------------------------------------------------- */
+    const scene = new THREE.Scene();
+    const w0 = container.clientWidth || 760;
+    const h0 = container.clientHeight || 500;
+
+    const camera = new THREE.PerspectiveCamera(42, w0 / h0, 0.1, 100);
+    const DEFAULT_CAM_POS = new THREE.Vector3(7.2, 6.2, 8.6);
+    const DEFAULT_TARGET = new THREE.Vector3(0.4, 0.8, 0.1);
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(w0, h0);
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.075;
+    controls.minDistance = 4;
+    controls.maxDistance = 28;
+    controls.target.copy(DEFAULT_TARGET);
+    controls.update();
+
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.35);
+    scene.add(hemiLight);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 0.95);
+    keyLight.position.set(7, 12, 8);
+    scene.add(keyLight);
+
+    /* Cached Sprite Badge Helper */
+    function createLabelSprite(text, wWorld = 0.95, hWorld = 0.44) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 256;
+      canvas.height = 112;
+      const ctx = canvas.getContext("2d");
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(wWorld, hWorld, 1);
+      sprite.renderOrder = 25;
+      sprite.userData = { canvas, ctx, tex, key: "" };
+      updateLabelSprite(sprite, text, "#0F172A", "#FFFFFF", "#94A3B8", 48);
+      return sprite;
+    }
+
+    function updateLabelSprite(sprite, text, textColor, bgColor, borderColor, fontPx = 48) {
+      const key = text + "|" + textColor + "|" + bgColor + "|" + borderColor + "|" + fontPx;
+      if (sprite.userData.key === key) return;
+      sprite.userData.key = key;
+      const { canvas, ctx, tex } = sprite.userData;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const pad = 10, r = 24;
+      const cw = canvas.width - pad * 2, ch = canvas.height - pad * 2;
+      ctx.beginPath();
+      ctx.moveTo(pad + r, pad);
+      ctx.arcTo(pad + cw, pad, pad + cw, pad + ch, r);
+      ctx.arcTo(pad + cw, pad + ch, pad, pad + ch, r);
+      ctx.arcTo(pad, pad + ch, pad, pad, r);
+      ctx.arcTo(pad, pad, pad + cw, pad, r);
+      ctx.closePath();
+
+      if (bgColor) { ctx.fillStyle = bgColor; ctx.fill(); }
+      if (borderColor) { ctx.lineWidth = 7; ctx.strokeStyle = borderColor; ctx.stroke(); }
+
+      ctx.font = "800 " + fontPx + "px Inter, system-ui, sans-serif";
+      ctx.fillStyle = textColor;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 2);
+      tex.needsUpdate = true;
+    }
+
+    /* --------------------------------------------------------------------
+       Coordinate Grid & X, Y, Z Axes
+       -------------------------------------------------------------------- */
+    let gridHelper = new THREE.GridHelper(10, 10, 0x94a3b8, 0xcbd5e1);
+    scene.add(gridHelper);
+
+    const originSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 16, 12),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35 })
+    );
+    scene.add(originSphere);
+
+    function createAxisBar(dirVec, len, colorHex, labelText) {
+      const group = new THREE.Group();
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, len * 2, 10), mat);
+      const up = new THREE.Vector3(0, 1, 0);
+      shaft.quaternion.setFromUnitVectors(up, dirVec);
+      group.add(shaft);
+
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.24, 12), mat);
+      cone.position.copy(dirVec).multiplyScalar(len);
+      cone.quaternion.setFromUnitVectors(up, dirVec);
+      group.add(cone);
+
+      const lbl = createLabelSprite(labelText, 0.56, 0.42);
+      lbl.position.copy(dirVec).multiplyScalar(len + 0.52);
+      group.add(lbl);
+      return { group, mat, lbl, labelText };
+    }
+
+    const axisX = createAxisBar(new THREE.Vector3(1, 0, 0), 5.0, 0xdc2626, "X");
+    const axisY = createAxisBar(new THREE.Vector3(0, 1, 0), 5.0, 0x16a34a, "Y");
+    const axisZ = createAxisBar(new THREE.Vector3(0, 0, 1), 5.0, 0x2563eb, "Z");
+    scene.add(axisX.group, axisY.group, axisZ.group);
+
+    /* --------------------------------------------------------------------
+       Thick 3D Vector Arrow Builder (Cylinder Shaft + Cone Tip + Label)
+       -------------------------------------------------------------------- */
+    function createVectorArrow(colorHex, labelText, wLabel = 0.86) {
+      const group = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.3, metalness: 0.12 });
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 18), mat);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 20), mat);
+      group.add(shaft, tip);
+
+      const label = createLabelSprite(labelText, wLabel, 0.44);
+      scene.add(group, label);
+      return { group, mat, shaft, tip, label };
+    }
+
+    const UP = new THREE.Vector3(0, 1, 0);
+    function setVectorArrow(arrow, vec, radius, tipR, tipH, labelText, colorHex, textCol, pal, labelOffset = 0.48) {
+      const len = vec.length();
+      if (len < 0.03) {
+        arrow.group.visible = false;
+        arrow.label.visible = false;
+        return;
+      }
+      arrow.group.visible = true;
+      arrow.label.visible = true;
+
+      arrow.mat.color.setHex(colorHex);
+      const dir = vec.clone().divideScalar(len);
+      const actualTipH = Math.min(tipH, len * 0.48);
+      const shaftLen = Math.max(0.01, len - actualTipH);
+
+      arrow.shaft.scale.set(radius, shaftLen, radius);
+      arrow.shaft.position.copy(dir).multiplyScalar(shaftLen * 0.5);
+      arrow.shaft.quaternion.setFromUnitVectors(UP, dir);
+
+      arrow.tip.scale.set(tipR, actualTipH, tipR);
+      arrow.tip.position.copy(dir).multiplyScalar(shaftLen + actualTipH * 0.5);
+      arrow.tip.quaternion.setFromUnitVectors(UP, dir);
+
+      arrow.label.position.copy(dir).multiplyScalar(len + labelOffset);
+      updateLabelSprite(arrow.label, labelText, textCol, pal.badgeBg, textCol, labelText.length > 3 ? 38 : 54);
+    }
+
+    const arrowA = createVectorArrow(0x0284c7, "a", 0.62);
+    const arrowB = createVectorArrow(0xea580c, "b", 0.62);
+    const arrowC = createVectorArrow(0xc026d3, "a × b", 1.25);
+
+    /* --------------------------------------------------------------------
+       Dot Product Visuals (Angle Arc + Drop-Line + Projection Segment)
+       -------------------------------------------------------------------- */
+    const dotGroup = new THREE.Group();
+    scene.add(dotGroup);
+
+    const projSegMat = new THREE.MeshStandardMaterial({ color: 0x0891b2, roughness: 0.25, emissive: 0x0891b2, emissiveIntensity: 0.28 });
+    const projSegMesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 14), projSegMat);
+    dotGroup.add(projSegMesh);
+
+    const projFootDot = new THREE.Mesh(
+      new THREE.SphereGeometry(0.13, 14, 10),
+      new THREE.MeshBasicMaterial({ color: 0x0891b2 })
+    );
+    dotGroup.add(projFootDot);
+
+    const dropGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+    const dropMat = new THREE.LineDashedMaterial({ color: 0x475569, dashSize: 0.2, gapSize: 0.14 });
+    const dropLine = new THREE.Line(dropGeo, dropMat);
+    dotGroup.add(dropLine);
+
+    const negExtGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+    const negExtMat = new THREE.LineDashedMaterial({ color: 0xea580c, dashSize: 0.18, gapSize: 0.14, transparent: true, opacity: 0.72 });
+    const negExtLine = new THREE.Line(negExtGeo, negExtMat);
+    dotGroup.add(negExtLine);
+
+    const projRightAngleGeo = new THREE.BufferGeometry();
+    const projRightAngleMat = new THREE.LineBasicMaterial({ color: 0x334155 });
+    const projRightAngle = new THREE.Line(projRightAngleGeo, projRightAngleMat);
+    dotGroup.add(projRightAngle);
+
+    const arcGeo = new THREE.BufferGeometry();
+    const arcMat = new THREE.LineBasicMaterial({ color: 0x0f172a });
+    const angleArc = new THREE.Line(arcGeo, arcMat);
+    dotGroup.add(angleArc);
+
+    const arcFillGeo = new THREE.BufferGeometry();
+    const arcFillMat = new THREE.MeshBasicMaterial({ color: 0x0284c7, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false });
+    const angleSector = new THREE.Mesh(arcFillGeo, arcFillMat);
+    dotGroup.add(angleSector);
+
+    const thetaLabel = createLabelSprite("θ = 72°", 1.25, 0.44);
+    dotGroup.add(thetaLabel);
+
+    /* --------------------------------------------------------------------
+       Cross Product Visuals (Parallelogram + Edge Outline + Right-Angle Marker)
+       -------------------------------------------------------------------- */
+    const crossGroup = new THREE.Group();
+    scene.add(crossGroup);
+
+    const paraGeo = new THREE.BufferGeometry();
+    const paraMat = new THREE.MeshBasicMaterial({
+      color: 0x10b981, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false
+    });
+    const paraMesh = new THREE.Mesh(paraGeo, paraMat);
+    crossGroup.add(paraMesh);
+
+    const paraEdgeGeo = new THREE.BufferGeometry();
+    const paraEdgeMat = new THREE.LineBasicMaterial({ color: 0x059669 });
+    const paraEdges = new THREE.LineLoop(paraEdgeGeo, paraEdgeMat);
+    crossGroup.add(paraEdges);
+
+    const raCrossAGeo = new THREE.BufferGeometry();
+    const raCrossBGeo = new THREE.BufferGeometry();
+    const raCrossMat = new THREE.LineBasicMaterial({ color: 0x334155 });
+    const raCrossA = new THREE.Line(raCrossAGeo, raCrossMat);
+    const raCrossB = new THREE.Line(raCrossBGeo, raCrossMat);
+    crossGroup.add(raCrossA, raCrossB);
+
+    function setRightAngleSquare(line, dir1, dir2, cornerPt, size = 0.42) {
+      const p1 = cornerPt.clone().addScaledVector(dir1, size);
+      const p2 = p1.clone().addScaledVector(dir2, size);
+      const p3 = cornerPt.clone().addScaledVector(dir2, size);
+      line.geometry.setFromPoints([p1, p2, p3]);
+      line.visible = true;
+    }
+
+    /* --------------------------------------------------------------------
+       Theme Update
+       -------------------------------------------------------------------- */
+    function applyTheme() {
+      const pal = getPalette();
+      scene.background = new THREE.Color(pal.bgHex);
+
+      scene.remove(gridHelper);
+      gridHelper.geometry.dispose();
+      gridHelper.material.dispose();
+      gridHelper = new THREE.GridHelper(10, 10, pal.gridMain, pal.gridSub);
+      scene.add(gridHelper);
+
+      originSphere.material.color.setHex(pal.proj ? 0x020617 : (pal.dark ? 0xf8fafc : 0x334155));
+
+      const axisColor = (ax, hex) => {
+        ax.mat.color.setHex(hex);
+        const css = "#" + hex.toString(16).padStart(6, "0");
+        updateLabelSprite(ax.lbl, ax.labelText, css, pal.badgeBg, css, 54);
+      };
+      axisColor(axisX, pal.axisX);
+      axisColor(axisY, pal.axisY);
+      axisColor(axisZ, pal.axisZ);
+
+      projSegMat.color.setHex(pal.projSeg);
+      projSegMat.emissive.setHex(pal.projSeg);
+      projFootDot.material.color.setHex(pal.projSeg);
+      dropMat.color.setHex(pal.dropLine);
+      negExtMat.color.setHex(pal.vecB);
+      projRightAngleMat.color.setHex(pal.rightAngle);
+      arcMat.color.setHex(pal.arcColor);
+      arcFillMat.color.setHex(pal.vecA);
+      arcFillMat.opacity = pal.arcFillAlpha;
+      paraMat.color.setHex(pal.area);
+      paraMat.opacity = pal.areaAlpha;
+      paraEdgeMat.color.setHex(pal.areaEdge);
+      raCrossMat.color.setHex(pal.rightAngle);
+    }
+
+    /* --------------------------------------------------------------------
+       Update Math Readouts & 3D Geometry
+       -------------------------------------------------------------------- */
+    function fmtNum(v, digits = 2) {
+      const rounded = Math.abs(v) < 1e-4 ? 0 : v;
+      return rounded.toFixed(digits).replace("-", "−");
+    }
+
+    function fmtTuple(v, digits = 1) {
+      return "(" + fmtNum(v.x, digits) + ", " + fmtNum(v.y, digits) + ", " + fmtNum(v.z, digits) + ")";
+    }
+
+    function updateSceneAndReadouts() {
+      const pal = getPalette();
+      const a = state.a;
+      const b = state.b;
+      const magA = a.length();
+      const magB = b.length();
+      const dot = a.dot(b);
+
+      const rawCross = new THREE.Vector3().crossVectors(a, b);
+      const displayCross = state.orderAB ? rawCross.clone() : rawCross.clone().negate();
+      const magC = rawCross.length();
+
+      let thetaDeg = NaN;
+      if (magA > 1e-5 && magB > 1e-5) {
+        const cosT = Math.max(-1, Math.min(1, dot / (magA * magB)));
+        thetaDeg = (Math.acos(cosT) * 180) / Math.PI;
+      }
+      const scalarProj = magB > 1e-5 ? dot / magB : NaN;
+
+      // Update live readout DOM
+      ui.tupleA.textContent = fmtTuple(a, 1);
+      ui.tupleB.textContent = fmtTuple(b, 1);
+      ui.magA.textContent = fmtNum(magA, 2);
+      ui.magB.textContent = fmtNum(magB, 2);
+      ui.theta.textContent = Number.isFinite(thetaDeg) ? thetaDeg.toFixed(1) + "°" : "—";
+      ui.hudAngle.textContent = Number.isFinite(thetaDeg) ? "θ = " + thetaDeg.toFixed(1) + "°" : "θ = —";
+      ui.hudOrder.textContent = state.orderAB ? "Order: a × b" : "Order: b × a";
+      ui.dot.textContent = fmtNum(dot, 2);
+      ui.proj.textContent = Number.isFinite(scalarProj) ? fmtNum(scalarProj, 2) : "—";
+      ui.area.textContent = fmtNum(magC, 2) + " sq units";
+      ui.crossLabel.textContent = state.orderAB ? "Cross Product (a × b)" : "Cross Product (b × a)";
+      ui.cross.textContent = fmtTuple(displayCross, 1);
+
+      // Update a & b 3D arrows
+      setVectorArrow(arrowA, a, pal.shaftR, pal.tipR, pal.tipH, "a", pal.vecA, pal.vecAHex, pal);
+      setVectorArrow(arrowB, b, pal.shaftR, pal.tipR, pal.tipH, "b", pal.vecB, pal.vecBHex, pal);
+
+      // Show/Hide Dot & Cross groups per selected Mode
+      const showDot = state.mode === "both" || state.mode === "dot";
+      const showCross = state.mode === "both" || state.mode === "cross";
+
+      // --- DOT PRODUCT VISUALS ---
+      dotGroup.visible = showDot && magA > 0.05 && magB > 0.05;
+      if (dotGroup.visible) {
+        const bHat = b.clone().divideScalar(magB);
+        const projVec = bHat.clone().multiplyScalar(scalarProj);
+
+        // Highlighted projection segment along line of b
+        const projAbs = Math.abs(scalarProj);
+        if (projAbs > 0.04) {
+          projSegMesh.visible = true;
+          const pDir = projVec.clone().normalize();
+          const segR = pal.shaftR * 1.38;
+          projSegMesh.scale.set(segR, projAbs, segR);
+          projSegMesh.position.copy(projVec).multiplyScalar(0.5);
+          projSegMesh.quaternion.setFromUnitVectors(UP, pDir);
+        } else {
+          projSegMesh.visible = false;
+        }
+        projFootDot.position.copy(projVec);
+
+        // Dashed drop-line from tip of a to projVec
+        const dropLen = a.distanceTo(projVec);
+        if (dropLen > 0.05) {
+          dropLine.visible = true;
+          dropLine.geometry.setFromPoints([a.clone(), projVec.clone()]);
+          dropLine.computeLineDistances();
+
+          const dropDir = new THREE.Vector3().subVectors(a, projVec).normalize();
+          const bToOrigin = scalarProj >= 0 ? bHat.clone().negate() : bHat.clone();
+          setRightAngleSquare(projRightAngle, dropDir, bToOrigin, projVec, Math.min(0.36, dropLen * 0.45));
+        } else {
+          dropLine.visible = false;
+          projRightAngle.visible = false;
+        }
+
+        // Negative extension line when θ > 90°
+        if (scalarProj < -0.05) {
+          negExtLine.visible = true;
+          negExtLine.geometry.setFromPoints([new THREE.Vector3(0, 0, 0), projVec.clone()]);
+          negExtLine.computeLineDistances();
+        } else {
+          negExtLine.visible = false;
+        }
+
+        // Angle θ Arc & translucent sector
+        const arcR = Math.min(1.45, Math.min(magA, magB) * 0.56);
+        const aHat = a.clone().divideScalar(magA);
+        const thetaRad = (thetaDeg * Math.PI) / 180;
+        if (thetaRad > 0.03) {
+          // Build orthonormal basis in plane of a & b
+          let ortho = new THREE.Vector3().crossVectors(aHat, bHat);
+          if (ortho.lengthSq() < 1e-6) {
+            // Exactly 180° — pick stable perpendicular axis
+            ortho = Math.abs(aHat.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+            ortho.cross(aHat);
+          }
+          ortho.normalize();
+          const tangent = new THREE.Vector3().crossVectors(ortho, aHat).normalize();
+
+          const steps = 28;
+          const arcPts = [];
+          const triVerts = [];
+          for (let i = 0; i <= steps; i++) {
+            const t = (i / steps) * thetaRad;
+            const pt = aHat.clone().multiplyScalar(Math.cos(t) * arcR).addScaledVector(tangent, Math.sin(t) * arcR);
+            arcPts.push(pt);
+            if (i > 0) {
+              triVerts.push(0, 0, 0, arcPts[i - 1].x, arcPts[i - 1].y, arcPts[i - 1].z, pt.x, pt.y, pt.z);
+            }
+          }
+          arcGeo.setFromPoints(arcPts);
+          arcFillGeo.setAttribute("position", new THREE.Float32BufferAttribute(triVerts, 3));
+          arcFillGeo.computeVertexNormals();
+          angleArc.visible = true;
+          angleSector.visible = true;
+
+          const midT = thetaRad * 0.5;
+          const midPt = aHat.clone().multiplyScalar(Math.cos(midT) * (arcR + 0.42)).addScaledVector(tangent, Math.sin(midT) * (arcR + 0.42));
+          thetaLabel.position.copy(midPt);
+          thetaLabel.visible = true;
+          updateLabelSprite(thetaLabel, "θ = " + thetaDeg.toFixed(0) + "°", pal.text, pal.badgeBg, pal.badgeBorder, 42);
+        } else {
+          angleArc.visible = false;
+          angleSector.visible = false;
+          thetaLabel.visible = false;
+        }
+      }
+
+      // --- CROSS PRODUCT VISUALS ---
+      crossGroup.visible = showCross && magC > 0.03;
+      if (crossGroup.visible) {
+        const ab = new THREE.Vector3().addVectors(a, b);
+        const verts = new Float32Array([
+          0, 0, 0,   a.x, a.y, a.z,   ab.x, ab.y, ab.z,
+          0, 0, 0,   ab.x, ab.y, ab.z, b.x, b.y, b.z
+        ]);
+        paraGeo.setAttribute("position", new THREE.BufferAttribute(verts, 3));
+        paraGeo.computeVertexNormals();
+        paraEdgeGeo.setFromPoints([new THREE.Vector3(0, 0, 0), a.clone(), ab.clone(), b.clone()]);
+
+        // Smoothly flip c vector using flipAnim ∈ [-1, 1]
+        const animVec = rawCross.clone().multiplyScalar(state.flipAnim);
+        const animMag = animVec.length();
+        // Keep exact 1:1 visual scale for small magnitudes, gently cap at 5.2 units so large cross products stay framed
+        const visualScale = magC > 5.2 ? 5.2 / magC : 1.0;
+        const drawnC = animVec.clone().multiplyScalar(visualScale);
+
+        if (animMag * visualScale > 0.05) {
+          setVectorArrow(
+            arrowC, drawnC,
+            pal.shaftR * 1.15, pal.tipR * 1.12, pal.tipH * 1.08,
+            state.orderAB ? "a × b" : "b × a",
+            pal.vecC, pal.vecCHex, pal, 0.56
+          );
+
+          const cDir = drawnC.clone().normalize();
+          setRightAngleSquare(raCrossA, cDir, a.clone().normalize(), new THREE.Vector3(0, 0, 0), 0.44);
+          setRightAngleSquare(raCrossB, cDir, b.clone().normalize(), new THREE.Vector3(0, 0, 0), 0.44);
+        } else {
+          arrowC.group.visible = false;
+          arrowC.label.visible = false;
+          raCrossA.visible = false;
+          raCrossB.visible = false;
+        }
+      } else {
+        arrowC.group.visible = false;
+        arrowC.label.visible = false;
+      }
+    }
+
+    /* --------------------------------------------------------------------
+       Controls & Sync Helpers
+       -------------------------------------------------------------------- */
+    function syncSlidersFromState() {
+      const map = { ax: state.a.x, ay: state.a.y, az: state.a.z, bx: state.b.x, by: state.b.y, bz: state.b.z };
+      Object.keys(map).forEach((k) => {
+        sliders[k].value = String(map[k]);
+        vals[k].textContent = fmtNum(map[k], 1);
+      });
+    }
+
+    function clearActivePresets() {
+      presetBtns.forEach((b) => b.classList.remove("is-active"));
+    }
+
+    Object.keys(sliders).forEach((k) => {
+      sliders[k].addEventListener("input", () => {
+        const v = parseFloat(sliders[k].value);
+        vals[k].textContent = fmtNum(v, 1);
+        if (k[0] === "a") state.a[k[1]] = v;
+        else state.b[k[1]] = v;
+        clearActivePresets();
+        updateSceneAndReadouts();
+      });
+    });
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.mode = btn.dataset.mode;
+        modeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("is-active", active);
+          b.setAttribute("aria-pressed", String(active));
+        });
+        updateSceneAndReadouts();
+      });
+    });
+
+    function setOrder(orderAB) {
+      state.orderAB = orderAB;
+      state.flipTarget = orderAB ? 1.0 : -1.0;
+      btnOrderAB.classList.toggle("is-active", orderAB);
+      btnOrderAB.setAttribute("aria-pressed", String(orderAB));
+      btnOrderBA.classList.toggle("is-active", !orderAB);
+      btnOrderBA.setAttribute("aria-pressed", String(!orderAB));
+      updateSceneAndReadouts();
+    }
+
+    btnOrderAB.addEventListener("click", () => setOrder(true));
+    btnOrderBA.addEventListener("click", () => setOrder(false));
+
+    presetBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = PRESETS[btn.dataset.preset];
+        if (!p) return;
+        state.a.set(p.a[0], p.a[1], p.a[2]);
+        state.b.set(p.b[0], p.b[1], p.b[2]);
+        syncSlidersFromState();
+        presetBtns.forEach((b) => b.classList.toggle("is-active", b === btn));
+        updateSceneAndReadouts();
+      });
+    });
+
+    function toggleCameraLock() {
+      state.cameraLocked = !state.cameraLocked;
+      controls.enabled = !state.cameraLocked;
+      lockCameraBtn.classList.toggle("is-locked", state.cameraLocked);
+      lockCameraBtn.setAttribute("aria-pressed", String(state.cameraLocked));
+      lockCameraBtn.textContent = state.cameraLocked ? "🔒 View Locked" : "🔓 Lock View";
+    }
+
+    function resetCameraView() {
+      camera.position.copy(DEFAULT_CAM_POS);
+      controls.target.copy(DEFAULT_TARGET);
+      controls.update();
+    }
+
+    lockCameraBtn.addEventListener("click", toggleCameraLock);
+    resetViewBtn.addEventListener("click", resetCameraView);
+
+    window.addEventListener("theme-change", () => { applyTheme(); updateSceneAndReadouts(); });
+    window.addEventListener("projector-mode-change", () => { applyTheme(); updateSceneAndReadouts(); });
+    window.addEventListener("resize", () => {
+      const w = container.clientWidth || 760;
+      const h = container.clientHeight || 500;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+
+    /* --------------------------------------------------------------------
+       Animation Loop (smooth 180° normal flip + 60 FPS damping)
+       -------------------------------------------------------------------- */
+    let lastTs = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTs) / 1000, 0.05);
+      lastTs = now;
+
+      if (Math.abs(state.flipTarget - state.flipAnim) > 0.002) {
+        const step = Math.min(1, dt * 8.5);
+        state.flipAnim += (state.flipTarget - state.flipAnim) * step;
+        if (Math.abs(state.flipTarget - state.flipAnim) < 0.004) state.flipAnim = state.flipTarget;
+        updateSceneAndReadouts();
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    /* Boot */
+    applyTheme();
+    syncSlidersFromState();
+    updateSceneAndReadouts();
+    requestAnimationFrame(animate);
+  </script>
+
+  <footer class="site-credit">
+    Built by <strong>Dikshant Singh</strong> ·
+    <a href="https://github.com/Dikshont-Singh/simulate-it" target="_blank" rel="noopener noreferrer">GitHub</a>
+  </footer>
+</body>
+</html>

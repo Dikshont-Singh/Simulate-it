@@ -4,6 +4,24 @@
   "description": "Free and open-source interactive 3D simulation catalog for classrooms.",
   "simulations": [
     {
+      "id": "chemistry-ch03-electrochemistry",
+      "subject": "Chemistry",
+      "class": "12",
+      "chapterNumber": 3,
+      "chapter": "Ch. 3: Electrochemistry",
+      "title": "Galvanic / Daniell Cell (Zn–Cu)",
+      "description": "Watch electrons flow through the wire, ions migrate in the salt bridge, electrodes change mass, and test external opposing voltage (< 1.1 V, = 1.1 V, > 1.1 V).",
+      "path": "sims/chemistry-ch03-electrochemistry/index.html",
+      "status": "live",
+      "explanation": "A Daniell cell converts chemical energy from the spontaneous redox reaction between Zinc and Copper ions into electrical energy. Applying an opposing external voltage can pause or even reverse the cell.",
+      "derivation": "E°cell = E°cathode − E°anode = 0.34 − (−0.76) = 1.10 V  |  Nernst: Ecell = E°cell − (0.059/2) log([Zn²⁺]/[Cu²⁺])",
+      "concepts": [
+        "Anode (Zn, negative): oxidation happens here (Zn → Zn²⁺ + 2e⁻), so the Zn rod gradually loses mass.",
+        "Cathode (Cu, positive): reduction happens here (Cu²⁺ + 2e⁻ → Cu), so copper plates onto the Cu rod.",
+        "The salt bridge (KCl / KNO₃) maintains electrical neutrality by supplying Cl⁻ to the anode half-cell and K⁺ to the cathode half-cell."
+      ]
+    },
+    {
       "id": "chemistry-ch04-vsepr",
       "subject": "Chemistry",
       "class": "11",
@@ -40,6 +58,24 @@
       ]
     },
     {
+      "id": "math-ch10-vectors-products",
+      "subject": "Math",
+      "class": "12",
+      "chapterNumber": 10,
+      "chapter": "Ch. 10: Vector Algebra",
+      "title": "Vectors: Dot & Cross Product (3D)",
+      "description": "Rotate two 3D vectors to visualize scalar projection (dot product), the perpendicular normal vector and shaded parallelogram area (cross product), and the right-hand rule.",
+      "path": "sims/math-ch10-vectors-products/index.html",
+      "status": "live",
+      "explanation": "The dot product measures how much two vectors point in the same direction (yielding a scalar), while the cross product produces a new vector perpendicular to both whose length equals the area of the parallelogram they span.",
+      "derivation": "a·b = |a||b|cosθ  |  |a×b| = |a||b|sinθ  |  a×b = (aybz−azby)i − (axbz−azbx)j + (axby−aybx)k",
+      "concepts": [
+        "When θ = 90° (perpendicular), the dot product is 0 and the cross product magnitude is at its maximum.",
+        "Swapping the order (b × a instead of a × b) flips the resulting normal vector by 180°.",
+        "The scalar projection of a onto b equals (a·b) / |b|, visible as a perpendicular drop-shadow onto b."
+      ]
+    },
+    {
       "id": "physics-ch10-ydse",
       "subject": "Physics",
       "class": "12",
@@ -73,6 +109,24 @@
         "Frequency (ν) controls the maximum kinetic energy of ejected electrons.",
         "Intensity controls the number of photons hitting the metal per second (current).",
         "Below the threshold frequency (ν₀), no electrons are emitted regardless of brightness."
+      ]
+    },
+    {
+      "id": "physics-ch12-carnot-engine",
+      "subject": "Physics",
+      "class": "11",
+      "chapterNumber": 12,
+      "chapter": "Ch. 12: Thermodynamics",
+      "title": "Carnot Heat Engine & Efficiency Cycle",
+      "description": "Run a 4-stroke Carnot cycle (2 Isothermal + 2 Adiabatic) with a live gas piston, hot/cold reservoirs, enclosed P–V work loop, and real-time efficiency readout.",
+      "path": "sims/physics-ch12-carnot-engine/index.html",
+      "status": "live",
+      "explanation": "A Carnot engine is an idealized reversible heat engine that operates between a hot reservoir (TH) and a cold reservoir (TC), converting heat into mechanical work over a repeating 4-stroke cycle.",
+      "derivation": "η = 1 − (TC / TH) = W / QH  |  W = QH − QC",
+      "concepts": [
+        "The enclosed area inside the 4-step P–V loop equals the net mechanical work (W) produced per cycle.",
+        "No heat engine can reach 100% efficiency unless the cold sink is at absolute zero (TC = 0 K).",
+        "Two strokes are Isothermal (heat absorbed/rejected) and two are Adiabatic (insulated expansion/compression)."
       ]
     },
     {
