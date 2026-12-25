@@ -4,6 +4,24 @@
   "description": "Free and open-source interactive 3D simulation catalog for classrooms.",
   "simulations": [
     {
+      "id": "chemistry-ch01-unit-cells",
+      "subject": "Chemistry",
+      "class": "12",
+      "chapterNumber": 1,
+      "chapter": "Ch. 1: The Solid State",
+      "title": "Crystal Lattice & Unit Cells (3D)",
+      "description": "Rotate 3D Simple Cubic (SC), Body-Centered (BCC), and Face-Centered (FCC) unit cells, slice atoms inside the cube boundary, and inspect live atom count (Z) and packing efficiency.",
+      "path": "sims/chemistry-ch01-unit-cells/index.html",
+      "status": "live",
+      "explanation": "A unit cell is the smallest repeating 3D building block of a crystal lattice. Slicing the spheres along the cube faces reveals the exact fraction of each atom inside a single cell.",
+      "derivation": "SC: Z = 8×(1/8) = 1 (52.4%)  |  BCC: Z = 8×(1/8) + 1 = 2 (68.0%)  |  FCC: Z = 8×(1/8) + 6×(1/2) = 4 (74.0%)",
+      "concepts": [
+        "Each corner atom is shared by 8 adjacent cubes, contributing 1/8 inside one unit cell.",
+        "Each face-centered atom is shared by 2 adjacent cubes, contributing 1/2 inside one unit cell.",
+        "FCC (CCP) is the closest-packed cubic lattice, filling 74% of the cube volume."
+      ]
+    },
+    {
       "id": "chemistry-ch03-electrochemistry",
       "subject": "Chemistry",
       "class": "12",
@@ -73,6 +91,24 @@
         "When θ = 90° (perpendicular), the dot product is 0 and the cross product magnitude is at its maximum.",
         "Swapping the order (b × a instead of a × b) flips the resulting normal vector by 180°.",
         "The scalar projection of a onto b equals (a·b) / |b|, visible as a perpendicular drop-shadow onto b."
+      ]
+    },
+    {
+      "id": "math-ch11-conic-sections",
+      "subject": "Math",
+      "class": "11",
+      "chapterNumber": 11,
+      "chapter": "Ch. 11: Conic Sections",
+      "title": "Conic Sections (3D Cone Slicer)",
+      "description": "Slice a 3D double cone at different angles to form a Circle, Ellipse, Parabola, or Hyperbola alongside the live 2D equation.",
+      "path": "sims/math-ch11-conic-sections/index.html",
+      "status": "coming-soon",
+      "explanation": "Conic sections are the curves obtained by intersecting a plane with a double right circular cone at different angles relative to the cone's axis and generator.",
+      "derivation": "Circle: e = 0  |  Ellipse: 0 < e < 1  |  Parabola: e = 1  |  Hyperbola: e > 1",
+      "concepts": [
+        "Cutting perpendicular to the cone axis produces a circle (eccentricity e = 0).",
+        "Tilting the plane slightly produces an ellipse; matching the slant angle yields a parabola (e = 1).",
+        "Tilting steeper than the cone generator intersects both nappes to form a hyperbola (e > 1)."
       ]
     },
     {

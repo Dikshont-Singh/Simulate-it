@@ -10,14 +10,20 @@
   const THEME_STORAGE_KEY = "simulate-it-theme";
 
   const ID_ICON_MAP = {
+    "chemistry-ch01-unit-cells": "lattice",
+    "chemistry-ch03-electrochemistry": "electrochem",
+    "chemistry-ch04-vsepr": "molecule",
+    "chemistry-ch07-titration": "titration",
+    "math-ch10-vectors-products": "vectors",
+    "math-ch11-conic-sections": "conic",
+    "math-ch11-vectors-3d": "axes",
+    "physics-ch04-magnetic-field": "magnet",
     "physics-ch10-ydse": "waves",
     "physics-ch11-photoelectric": "photon",
+    "physics-ch12-carnot-engine": "carnot",
     "physics-ch12-rutherford": "atom",
     "physics-ch14-pn-diode": "diode",
-    "physics-ch14-rectifier": "diode",
-    "physics-ch04-magnetic-field": "magnet",
-    "chemistry-ch04-vsepr": "molecule",
-    "math-ch11-vectors-3d": "axes"
+    "physics-ch14-rectifier": "diode"
   };
 
   const DEFAULT_HELP = {
@@ -91,6 +97,73 @@
       '<ellipse cx="24" cy="24" rx="17" ry="6.5" />' +
       '<ellipse cx="24" cy="24" rx="17" ry="6.5" transform="rotate(60 24 24)" />' +
       '<ellipse cx="24" cy="24" rx="17" ry="6.5" transform="rotate(-60 24 24)" />' +
+      "</svg>",
+    lattice:
+      '<svg viewBox="0 0 48 48" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<rect x="10" y="16" width="20" height="20" rx="1" />' +
+      '<rect x="18" y="10" width="20" height="20" rx="1" stroke-dasharray="2.5 2.5" />' +
+      '<line x1="10" y1="16" x2="18" y2="10" />' +
+      '<line x1="30" y1="16" x2="38" y2="10" />' +
+      '<line x1="30" y1="36" x2="38" y2="30" />' +
+      '<line x1="10" y1="36" x2="18" y2="30" stroke-dasharray="2.5 2.5" />' +
+      '<circle cx="10" cy="16" r="2.6" fill="currentColor" stroke="none" />' +
+      '<circle cx="30" cy="16" r="2.6" fill="currentColor" stroke="none" />' +
+      '<circle cx="10" cy="36" r="2.6" fill="currentColor" stroke="none" />' +
+      '<circle cx="30" cy="36" r="2.6" fill="currentColor" stroke="none" />' +
+      '<circle cx="38" cy="10" r="2.6" fill="currentColor" stroke="none" />' +
+      '<circle cx="38" cy="30" r="2.6" fill="currentColor" stroke="none" />' +
+      '<circle cx="24" cy="23" r="3.4" fill="currentColor" stroke="none" />' +
+      "</svg>",
+    electrochem:
+      '<svg viewBox="0 0 48 48" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M5 24v13a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3V24" />' +
+      '<path d="M26 24v13a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3V24" />' +
+      '<line x1="5" y1="30" x2="22" y2="30" />' +
+      '<line x1="26" y1="30" x2="43" y2="30" />' +
+      '<line x1="10" y1="16" x2="10" y2="34" />' +
+      '<line x1="38" y1="16" x2="38" y2="34" />' +
+      '<path d="M10 16V9h28v7" />' +
+      '<path d="M18 33V20a6 6 0 0 1 12 0v13" />' +
+      "</svg>",
+    titration:
+      '<svg viewBox="0 0 48 48" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<rect x="20" y="5" width="8" height="12" rx="1" />' +
+      '<line x1="24" y1="17" x2="24" y2="23" />' +
+      '<line x1="18" y1="13" x2="30" y2="13" />' +
+      '<circle cx="24" cy="26.5" r="1.5" fill="currentColor" stroke="none" />' +
+      '<path d="M20 29v4l-8 10a2 2 0 0 0 1.6 3.2h20.8A2 2 0 0 0 36 43l-8-10v-4" />' +
+      '<line x1="16.5" y1="38" x2="31.5" y2="38" />' +
+      "</svg>",
+    vectors:
+      '<svg viewBox="0 0 48 48" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<line x1="12" y1="36" x2="12" y2="9" />' +
+      '<polyline points="8,14 12,9 16,14" />' +
+      '<line x1="12" y1="36" x2="36" y2="36" />' +
+      '<polyline points="31,32 36,36 31,40" />' +
+      '<line x1="12" y1="36" x2="39" y2="18" />' +
+      '<polyline points="33,17.5 39,18 37.5,24" />' +
+      '<path d="M20 36v-4.5h4" stroke-width="2" />' +
+      '<line x1="12" y1="36" x2="26" y2="20" stroke-dasharray="3 3" stroke-width="1.8" opacity="0.7" />' +
+      "</svg>",
+    conic:
+      '<svg viewBox="0 0 48 48" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<line x1="11" y1="8" x2="37" y2="40" />' +
+      '<line x1="37" y1="8" x2="11" y2="40" />' +
+      '<ellipse cx="24" cy="8" rx="13" ry="3.2" />' +
+      '<ellipse cx="24" cy="40" rx="13" ry="3.2" />' +
+      '<ellipse cx="24" cy="17" rx="8.8" ry="3.2" transform="rotate(-18 24 17)" stroke-width="2.8" />' +
+      "</svg>",
+    carnot:
+      '<svg viewBox="0 0 48 48" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<line x1="24" y1="6" x2="24" y2="18" />' +
+      '<line x1="19" y1="6" x2="29" y2="6" />' +
+      '<path d="M13 13v22h22V13" />' +
+      '<rect x="13" y="18" width="22" height="5" fill="currentColor" fill-opacity="0.25" />' +
+      '<circle cx="19" cy="29" r="1.4" fill="currentColor" stroke="none" />' +
+      '<circle cx="26" cy="27" r="1.4" fill="currentColor" stroke="none" />' +
+      '<circle cx="29" cy="31" r="1.4" fill="currentColor" stroke="none" />' +
+      '<line x1="11" y1="40" x2="37" y2="40" stroke-width="3" />' +
+      '<polyline points="20,44 24,41 28,44" stroke-width="2" />' +
       "</svg>",
     default:
       '<svg viewBox="0 0 48 48" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
